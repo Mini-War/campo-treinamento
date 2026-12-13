@@ -21,7 +21,7 @@
   <div id="tl" class="hm" data-hid="tl">
     <button class="hb" id="gear" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="hb" id="camBtn" aria-label="Trocar câmera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
-    <button class="hb" id="chatBtn" aria-label="Bate-papo rápido"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></button><div class="bars"><div class="bar"><i id="hpf"></i><span id="hpt">100</span></div><div class="bar fuel"><i id="fuf"></i></div></div>
+    <button class="hb" id="chatBtn" aria-label="Bate-papo rápido"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></button><div class="bars"><div class="bar"><i id="hpf"></i><span id="hpt">100</span></div><div class="bar fuel"><i id="fuf"></i></div><div class="bar armor"><i id="arf"></i><span id="art"></span></div></div>
   </div>
   <div id="feed" class="hm" data-hid="feed"></div>
   <div id="tc" class="hm" data-hid="tc"><b id="t1">Onda 1</b><span id="t2">00:00</span><span id="t3">0 abates</span><span id="ping"></span></div>
@@ -73,7 +73,7 @@
     <div><kbd>WASD</kbd> andar · <kbd>mouse</kbd> mirar</div><div><kbd>clique</kbd> atirar · <kbd>botão direito</kbd> mira</div>
     <div><kbd>Espaço</kbd> pular (2x e segure: voar)</div><div><kbd>R</kbd> recarregar · <kbd>Q</kbd> trocar arma · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> principal, pistola, faca</div>
     <div><kbd>G</kbd> granada · <kbd>B</kbd> ou <kbd>4</kbd> trocar granada</div><div><kbd>E</kbd> ação (portas secretas, alçapões)</div>
-    <div><kbd>C</kbd> agachar (correndo: deslizar) · <kbd>X</kbd> deitar · <kbd>P</kbd> primeira pessoa</div><div><kbd>Espaço</kbd> perto de uma borda: escalar · <kbd>K</kbd> usar recompensa</div><div><kbd>M</kbd> mapa inteiro (no celular: segure o mapa) · <kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
+    <div><kbd>C</kbd> agachar (correndo: deslizar) · <kbd>X</kbd> deitar · <kbd>P</kbd> primeira pessoa</div><div><kbd>Espaço</kbd> perto de uma borda: escalar · <kbd>K</kbd> usar recompensa</div><div><kbd>Tab</kbd> segurar: ver o ranking (no celular: toque no placar)</div><div><kbd>M</kbd> mapa inteiro (no celular: segure o mapa) · <kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
   </div>
   <div class="acts"><button class="btn g" id="mCfg">Configurações</button></div>
 </div></div>
@@ -82,7 +82,7 @@
 <div class="ov" id="setup"><div class="card wide">
   <h2 id="setupTitle">Partida contra bots</h2>
   <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button><button data-v="bomba">Plante a bomba</button><button data-v="zombi">Zumbis 3×3</button><button data-v="ctf">Capturar a bandeira</button><button data-v="dom">Domínio</button><button data-v="rei">Caça ao rei</button><button data-v="infec">Infecção</button><button data-v="coop">Sobrevivência</button></div><p id="modeDesc" class="mdesc"></p></div>
-  <div class="opt"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button><button data-v="navio">Navio</button><button data-v="neve">Neve</button><button data-v="shopping">Shopping</button><button data-v="lua">Base Lunar</button><button data-v="represa">Represa</button><button data-v="fazenda">Fazenda</button><button data-v="metro">Metrô</button><button data-v="castelo">Castelo</button><button data-v="custom">Meu mapa</button></div></div>
+  <div class="opt" id="oMapW"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button><button data-v="navio">Navio</button><button data-v="neve">Neve</button><button data-v="shopping">Shopping</button><button data-v="lua">Base Lunar</button><button data-v="represa">Represa</button><button data-v="fazenda">Fazenda</button><button data-v="metro">Metrô</button><button data-v="castelo">Castelo</button><button data-v="custom">Meu mapa</button></div></div>
   <div class="opt"><span>Dificuldade dos bots</span><div class="seg" id="oDiff"><button data-v="facil">Fácil</button><button data-v="medio">Médio</button><button data-v="dificil">Difícil</button></div></div>
   <div class="grid2">
     <label class="opt"><span id="oSizeL">Jogadores por time</span><select id="oSize"></select></label>
@@ -114,6 +114,7 @@
 <div class="ov glass" id="load"><div class="card wide">
   <h2 id="loadTitle">Escolha sua arma</h2>
   <p id="loadSub" class="status"></p>
+  <div id="specRow"><button class="arw" id="specPrev" aria-label="Aliado anterior">‹</button><b id="specName"></b><button class="arw" id="specNext" aria-label="Próximo aliado">›</button></div>
   <div class="weps" id="weps"></div>
   <div class="acts"><button class="btn" id="loadGo">Começar</button><button class="btn g" id="loadMenu">Menu</button></div>
 </div></div>
@@ -168,7 +169,6 @@
         <label class="chk"><input type="checkbox" id="xOutline"> Contorno preto</label>
         <label class="chk"><input type="checkbox" id="xDot"> Ponto no meio</label>
         <label class="chk"><input type="checkbox" id="xDyn"> Abre quando anda e atira</label>
-        <label class="chk"><input type="checkbox" id="xRed"> Fica vermelha no inimigo</label>
       </div>
       <div id="xGridW"><p class="whint">Toque ou arraste nos quadradinhos para desenhar sua mira.</p><div id="xGrid"></div><button class="btn g" type="button" id="xClear">Limpar desenho</button></div>
     </div>

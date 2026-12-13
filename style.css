@@ -293,3 +293,20 @@ body.replay::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 .edtools i{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.5)}
 #mapEd .field input{width:10em}
 @media (orientation:portrait){.edwrap{flex-direction:column}.edgrid{width:min(96vw,60vh);height:min(96vw,60vh);align-self:center}}
+
+/* v19: ranking escondido, espectador, colete */
+#board{display:none!important}
+body.showboard #board,body.editing #board{display:grid!important}
+#tc{pointer-events:auto;cursor:pointer}
+body.ovopen.showboard #board{visibility:visible}
+#specRow{display:none;align-items:center;gap:10px;justify-content:center;margin:4px 0 6px}
+#specRow b{min-width:9em;text-align:center;color:#7dff8a;font-size:16px}
+body.spec #specRow{display:flex}
+#load.compact{background:transparent;align-items:flex-end;pointer-events:none}
+#load.compact .card{pointer-events:auto;margin:auto auto 8px;width:min(520px,96vw);padding:8px 14px;background:rgba(10,24,28,.78)}
+#load.compact h2{font-size:18px}#load.compact .weps{display:none}#load.compact #loadSub{margin:0 0 4px;font-size:13px}
+#load.compact .acts{margin-top:6px}
+.bar.armor{height:6px;display:none}.bar.armor i{background:linear-gradient(90deg,#6a8cff,#b8c8ff)}.bar.armor span{top:-5px;font-size:10px}
+body.hasarmor .bar.armor{display:block}
+body.bmode #camBtn{display:none}
+body.spec .ctl{display:none!important}

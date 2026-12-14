@@ -1282,11 +1282,12 @@ const CHARS={
   ana:kn('Ana','female-a'),
   leo:kn('Léo','male-b'),
   agente:{name:'Agente',kind:'proc',color:0x6a2a2a,visor:0xffbf3c},
-  estelar:{name:'Estelar',kind:'parts',file:'models/tripo/estelar.glb',height:1.9},
+  robo1:{name:'Robô Nível 1',kind:'parts',file:'models/tripo/robo1.glb',height:1.9},
+  robo2:{name:'Robô Nível 2',kind:'parts',file:'models/tripo/robo2.glb',height:1.9},
   robo:{name:'Robô',kind:'gltf',file:'models/robot.glb',height:1.95,turn:Math.PI,bones:QB,anim:{idle:'Idle',walk:'Walking',run:'Running',jump:'Jump',death:'Death'}}
 };
 const CHAR_IDS=Object.keys(CHARS);
-if(!CHARS[S.char])S.char='ninja';
+if(S.char==='estelar')S.char='robo1';if(!CHARS[S.char])S.char='ninja';
 const gltfLoader=T.GLTFLoader?new T.GLTFLoader():null;
 function ensureChar(id){
   const C=CHARS[id];if(!C||(C.kind!=='gltf'&&C.kind!=='parts')||!gltfLoader||C.loading)return;C.loading=true;
@@ -1367,18 +1368,28 @@ function prepParts(C,g){
   const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2,sc=C.height/Math.max(.01,bb.max.y-bb.min.y);
   for(const k in P){const geo=P[k].geo;geo.translate(-cx,-bb.min.y,-cz);geo.scale(sc,sc,sc);geo.rotateY(Math.PI);geo.computeBoundingBox();geo.computeBoundingSphere()}
   const mat=(P.corpo||Object.values(P)[0]).mat;if(mat.map)mat.map.encoding=T.sRGBEncoding;mat.metalness=Math.min(mat.metalness==null?0:mat.metalness,.3);mat.roughness=Math.max(mat.roughness==null?1:mat.roughness,.45);
+  if(!P.pernas){splitParts(C,Object.values(P)[0].geo,mat);return}
   const lg=P.pernas.geo,hip=lg.boundingBox.max.y*.92,idx=lg.index.array,pos=lg.attributes.position.array,L=[],R=[];
   for(let i=0;i<idx.length;i+=3){const x=(pos[idx[i]*3]+pos[idx[i+1]*3]+pos[idx[i+2]*3])/3;(x<0?L:R).push(idx[i],idx[i+1],idx[i+2])}
   const leg=a=>{const g2=new T.BufferGeometry();for(const k in lg.attributes)g2.setAttribute(k,lg.attributes[k].clone());g2.setIndex(a);g2.translate(0,-hip,0);return g2};
   const cb=P.corpo.geo.boundingBox;
   C.parts={mat,head:P.capacete.geo,body:P.corpo.geo,legL:leg(L),legR:leg(R),hip,shoulder:cb.min.y+(cb.max.y-cb.min.y)*.58,half:Math.max(.3,(cb.max.x-cb.min.x)/2*.8)};C.src=true;
 }
+// modelo de uma peça só: corta em cabeça, corpo, braços e pernas pela posição
+function splitParts(C,geo,mat){
+  const H=C.height,bb=geo.boundingBox,hw=Math.max(bb.max.x,-bb.min.x),armX=hw*.5,hip=H*.37,neck=H*.62,sh=H*.54;
+  const idx=geo.index?geo.index.array:[...Array(geo.attributes.position.count).keys()],pos=geo.attributes.position.array,B={head:[],body:[],armL:[],armR:[],legL:[],legR:[]};
+  for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,cx=(pos[a]+pos[b]+pos[c])/3,cy=(pos[a+1]+pos[b+1]+pos[c+1])/3;
+    const k=cy>neck&&Math.abs(cx)<armX*1.4?'head':cy<hip?(cx<0?'legL':'legR'):Math.abs(cx)>armX?(cx<0?'armL':'armR'):'body';B[k].push(idx[i],idx[i+1],idx[i+2])}
+  const part=(a,dx,dy)=>{const g2=new T.BufferGeometry();for(const k in geo.attributes)g2.setAttribute(k,geo.attributes[k].clone());g2.setIndex(a);g2.translate(-dx,-dy,0);return g2};
+  C.parts={mat,head:part(B.head,0,0),body:part(B.body,0,0),legL:part(B.legL,0,hip),legR:part(B.legR,0,hip),armL:part(B.armL,-armX,sh),armR:part(B.armR,armX,sh),hip,shoulder:sh,half:armX};C.src=true;
+}
 function makeParts(C){
   const P=C.parts,g=new T.Group(),body=new T.Group(),vis=new T.Group();g.add(body);body.add(vis);g.rotation.order='YXZ';
   const m_=P.mat.clone(),mk=geo=>{const m=new T.Mesh(geo,m_);m.frustumCulled=false;return m};
   const torso=new T.Group();vis.add(torso);torso.add(mk(P.body));const head=mk(P.head);torso.add(head);
   const legs=[P.legL,P.legR].map(geo=>{const q=new T.Group();q.position.y=P.hip;vis.add(q);q.add(mk(geo));return q});
-  const arms=[0,1].map(i=>{const q=new T.Group();q.position.set(i?P.half:-P.half,P.shoulder,-.12);body.add(q);return q});
+  const arms=[0,1].map(i=>{const q=new T.Group();q.position.set(i?P.half:-P.half,P.shoulder,P.armL?0:-.12);body.add(q);if(P.armL)q.add(mk(i?P.armR:P.armL));return q});
   const dark=M(0x22262d),trim=M(0x707b8c,{metalness:.55,roughness:.4}),visor=Basic(0x39e6ff),wood=M(0x6b4a2a);
   const W_=weaponParts(arms[1],{trim,dark,visor,wood});
   const jet=new T.Mesh(new T.ConeGeometry(.13,.6,8),Basic(0x6fe6ff,Object.assign({opacity:.85},ADD)));jet.position.set(0,.6,.32);jet.rotation.x=Math.PI;jet.visible=false;body.add(jet);

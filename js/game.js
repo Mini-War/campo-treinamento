@@ -1282,14 +1282,15 @@ const CHARS={
   ana:kn('Ana','female-a'),
   leo:kn('Léo','male-b'),
   agente:{name:'Agente',kind:'proc',color:0x6a2a2a,visor:0xffbf3c},
+  estelar:{name:'Estelar',kind:'parts',file:'models/tripo/estelar.glb',height:1.9},
   robo:{name:'Robô',kind:'gltf',file:'models/robot.glb',height:1.95,turn:Math.PI,bones:QB,anim:{idle:'Idle',walk:'Walking',run:'Running',jump:'Jump',death:'Death'}}
 };
 const CHAR_IDS=Object.keys(CHARS);
 if(!CHARS[S.char])S.char='ninja';
 const gltfLoader=T.GLTFLoader?new T.GLTFLoader():null;
 function ensureChar(id){
-  const C=CHARS[id];if(!C||C.kind!=='gltf'||!gltfLoader||C.loading)return;C.loading=true;
-  gltfLoader.load(C.file,g=>{C.src=g;const bb=new T.Box3().setFromObject(g.scene);C.scale=C.height/Math.max(.01,bb.max.y-bb.min.y);C.minY=bb.min.y;
+  const C=CHARS[id];if(!C||(C.kind!=='gltf'&&C.kind!=='parts')||!gltfLoader||C.loading)return;C.loading=true;
+  gltfLoader.load(C.file,g=>{if(C.kind==='parts'){prepParts(C,g);for(const f of fighters)if(f.char===id&&f.model.type!=='parts')rebuildModel(f);return}C.src=g;const bb=new T.Box3().setFromObject(g.scene);C.scale=C.height/Math.max(.01,bb.max.y-bb.min.y);C.minY=bb.min.y;
     if(C.armDown){g.scene.updateMatrixWorld(true);C.axes={};const q=new T.Quaternion();for(const k in C.bones){const b=g.scene.getObjectByName(C.bones[k]);if(b){b.getWorldQuaternion(q);const wp=b.getWorldPosition(new T.Vector3());C.axes[k]=new T.Vector3(Math.sign(wp.x)||1,0,0).applyQuaternion(q.invert()).normalize()}}}
     if(C.hide)for(const n of C.hide){const o=g.scene.getObjectByName(n);if(o)o.visible=false}
     g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material&&o.material.map)o.material.map.encoding=T.sRGBEncoding}});
@@ -1358,7 +1359,32 @@ function makeGltf(C){
   if(acts.idle)acts.idle.play();
   return Object.assign({type:'gltf',axes:C.axes||{},g,body,inner,mixer,acts,cur:'idle',bones,legs:null,arms,jet,armor:null},W_);
 }
-function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;ensureChar(charId);if(C.kind==='gltf'&&C.src)return makeGltf(C);return makeProc(C.kind==='proc'?C:CHARS.ninja,false)}
+// personagem feito de peças (modelos do Tripo): capacete, corpo e pernas separados
+function prepParts(C,g){
+  g.scene.updateMatrixWorld(true);const P={};
+  g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);P[o.name]={geo,mat:o.material}}});
+  const bb=new T.Box3();for(const k in P){P[k].geo.computeBoundingBox();bb.union(P[k].geo.boundingBox)}
+  const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2,sc=C.height/Math.max(.01,bb.max.y-bb.min.y);
+  for(const k in P){const geo=P[k].geo;geo.translate(-cx,-bb.min.y,-cz);geo.scale(sc,sc,sc);geo.rotateY(Math.PI);geo.computeBoundingBox();geo.computeBoundingSphere()}
+  const mat=(P.corpo||Object.values(P)[0]).mat;if(mat.map)mat.map.encoding=T.sRGBEncoding;mat.metalness=Math.min(mat.metalness==null?0:mat.metalness,.3);mat.roughness=Math.max(mat.roughness==null?1:mat.roughness,.45);
+  const lg=P.pernas.geo,hip=lg.boundingBox.max.y*.92,idx=lg.index.array,pos=lg.attributes.position.array,L=[],R=[];
+  for(let i=0;i<idx.length;i+=3){const x=(pos[idx[i]*3]+pos[idx[i+1]*3]+pos[idx[i+2]*3])/3;(x<0?L:R).push(idx[i],idx[i+1],idx[i+2])}
+  const leg=a=>{const g2=new T.BufferGeometry();for(const k in lg.attributes)g2.setAttribute(k,lg.attributes[k].clone());g2.setIndex(a);g2.translate(0,-hip,0);return g2};
+  const cb=P.corpo.geo.boundingBox;
+  C.parts={mat,head:P.capacete.geo,body:P.corpo.geo,legL:leg(L),legR:leg(R),hip,shoulder:cb.min.y+(cb.max.y-cb.min.y)*.58,half:Math.max(.3,(cb.max.x-cb.min.x)/2*.8)};C.src=true;
+}
+function makeParts(C){
+  const P=C.parts,g=new T.Group(),body=new T.Group(),vis=new T.Group();g.add(body);body.add(vis);g.rotation.order='YXZ';
+  const m_=P.mat.clone(),mk=geo=>{const m=new T.Mesh(geo,m_);m.frustumCulled=false;return m};
+  const torso=new T.Group();vis.add(torso);torso.add(mk(P.body));const head=mk(P.head);torso.add(head);
+  const legs=[P.legL,P.legR].map(geo=>{const q=new T.Group();q.position.y=P.hip;vis.add(q);q.add(mk(geo));return q});
+  const arms=[0,1].map(i=>{const q=new T.Group();q.position.set(i?P.half:-P.half,P.shoulder,-.12);body.add(q);return q});
+  const dark=M(0x22262d),trim=M(0x707b8c,{metalness:.55,roughness:.4}),visor=Basic(0x39e6ff),wood=M(0x6b4a2a);
+  const W_=weaponParts(arms[1],{trim,dark,visor,wood});
+  const jet=new T.Mesh(new T.ConeGeometry(.13,.6,8),Basic(0x6fe6ff,Object.assign({opacity:.85},ADD)));jet.position.set(0,.6,.32);jet.rotation.x=Math.PI;jet.visible=false;body.add(jet);
+  return Object.assign({type:'parts',g,body,legs,arms,jet,armor:null,inner:vis,head,torso},W_);
+}
+function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;ensureChar(charId);if(C.kind==='parts'&&C.parts)return makeParts(C);if(C.kind==='gltf'&&C.src)return makeGltf(C);return makeProc(C.kind==='proc'?C:CHARS.ninja,false)}
 function ensureShield(h){
   if(h.shieldM)return h.shieldM;const g=new T.Group();
   const pl=new T.Mesh(boxGeo(.74,1.08,.06),M(0x2a3a48,{metalness:.55,roughness:.35,transparent:true,opacity:.9}));
@@ -2693,7 +2719,7 @@ function poseHero(f,dt){
     if(h.cur==='duck'&&h.acts.duck){const a=h.acts.duck;if(f.moveAmt>.04)a.timeScale=1;else{a.timeScale=0;if(a.time<.3)a.time=.3}}
     h.mixer.update(dt);
   }
-  if(h.body){const pr=f.alive&&f.stance===2?1:0,cr=f.alive&&f.stance===1&&h.type==='proc'?1:0;
+  if(h.body){const pr=f.alive&&f.stance===2?1:0,cr=f.alive&&f.stance===1&&(h.type==='proc'||h.type==='parts')?1:0;
     h.body.rotation.x+=((pr?-Math.PI/2:0)-h.body.rotation.x)*Math.min(1,dt*10);h.body.position.y+=((pr?.32:0)-h.body.position.y)*Math.min(1,dt*10);
     const sy=cr?.74:1;h.body.scale.y+=(sy-h.body.scale.y)*Math.min(1,dt*10)}
   if(!h.g.visible)return;

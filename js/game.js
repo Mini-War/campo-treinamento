@@ -168,11 +168,24 @@ function box(x,y0,z,w,h,d,mat,opt){
   return m;
 }
 function clearWorld(){scene.remove(world);world.traverse(o=>{if(o.isLineSegments)o.geometry.dispose()});world=new T.Group();scene.add(world);boxes=[];SPAWNS=[];TSPAWNS=[[],[]];PICKS=[];GATES=[];NAV=null;INTER=[];ICE=[];WATER=[];GRAV=1;VEH.length=0;WATERM=null;evReset()}
-function groundAt(x,z,y,r){let h=-100;for(const b of boxes){if(b.maxY<=y+STEP&&b.maxY>h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.maxY}return h}
-function ceilAt(x,z,y,r){let h=1e9;for(const b of boxes){if(b.minY>y+1.2&&b.minY<h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.minY}return h}
-function blockedAt(x,z,y,r){for(const b of boxes){if(b.maxY>y+STEP&&b.minY<y+1.7){const cx=clamp(x,b.minX,b.maxX),cz=clamp(z,b.minZ,b.maxZ);if((x-cx)**2+(z-cz)**2<r*r)return true}}return false}
+// grade espacial: cada consulta olha só as caixas perto (mapas grandes e cheios de blocos)
+const BG={arr:null,n:-1,last:null,map:new Map(),cs:4,q:0,out:[]};
+function bgDirty(){BG.arr=null}
+function bgSync(){
+  const L=boxes[boxes.length-1];if(BG.arr===boxes&&BG.n===boxes.length&&BG.last===L)return;BG.arr=boxes;BG.n=boxes.length;BG.last=L;BG.map.clear();const cs=BG.cs;
+  for(const b of boxes){const x0=Math.floor(b.minX/cs),x1=Math.floor(b.maxX/cs),z0=Math.floor(b.minZ/cs),z1=Math.floor(b.maxZ/cs);
+    for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=i*100003+j;let l=BG.map.get(k);if(!l){l=[];BG.map.set(k,l)}l.push(b)}}
+}
+function nearBoxes(x,z,r){
+  bgSync();const cs=BG.cs,out=BG.out;out.length=0;const q=++BG.q,x0=Math.floor((x-r)/cs),x1=Math.floor((x+r)/cs),z0=Math.floor((z-r)/cs),z1=Math.floor((z+r)/cs);
+  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const l=BG.map.get(i*100003+j);if(!l)continue;for(const b of l){if(b._q!==q){b._q=q;out.push(b)}}}
+  return out;
+}
+function groundAt(x,z,y,r){let h=-100;for(const b of nearBoxes(x,z,r)){if(b.maxY<=y+STEP&&b.maxY>h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.maxY}return h}
+function ceilAt(x,z,y,r){let h=1e9;for(const b of nearBoxes(x,z,r)){if(b.minY>y+1.2&&b.minY<h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.minY}return h}
+function blockedAt(x,z,y,r){for(const b of nearBoxes(x,z,r)){if(b.maxY>y+STEP&&b.minY<y+1.7){const cx=clamp(x,b.minX,b.maxX),cz=clamp(z,b.minZ,b.maxZ);if((x-cx)**2+(z-cz)**2<r*r)return true}}return false}
 function pushOut(p,r,y){
-  for(const b of boxes){
+  for(const b of nearBoxes(p.x,p.z,r).slice()){
     if(b.maxY<=y+STEP||b.minY>=y+1.75)continue;
     const cx=clamp(p.x,b.minX,b.maxX),cz=clamp(p.z,b.minZ,b.maxZ),dx=p.x-cx,dz=p.z-cz,d2=dx*dx+dz*dz;
     if(d2>=r*r)continue;

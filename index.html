@@ -177,17 +177,27 @@
 </div></div>
 
 <!-- editor de mapas -->
-<div class="ov" id="mapEd"><div class="edwrap">
-  <div class="edgrid"><canvas id="edCanvas"></canvas></div>
-  <div class="edside">
-    <h2>Editor de mapas</h2>
-    <label class="field small">Nome <input id="edName" maxlength="20" autocomplete="off"></label>
-    <p class="whint">Escolha uma peça e toque ou arraste na grade. A linha do meio ajuda a deixar os dois lados iguais.</p>
-    <div class="edtools" id="edTools"></div>
-    <p id="edInfo" class="status"></p>
-    <div class="acts"><button class="btn" id="edPlay">Testar contra bots</button><button class="btn g" id="edSave">Salvar</button><button class="btn g" id="edExample">Exemplo</button><button class="btn g" id="edClear">Limpar</button><button class="btn g" id="edBack">Voltar</button></div>
-  </div>
+<div class="ov" id="mapEd"><div class="card">
+  <h2>Editor de mapas</h2>
+  <p>Ande e voe pelo mapa e coloque blocos, como no modo criativo.</p>
+  <div class="acts"><button class="btn" id="edContinue">Continuar: <span id="edContName"></span></button></div>
+  <label class="field small">Nome <input id="edName" maxlength="20" autocomplete="off"></label>
+  <div class="opt"><span>Começar um mapa novo</span><div class="seg" id="edSizes"><button type="button" data-n="40">Pequeno 40×40</button><button type="button" data-n="80">Médio 80×80</button><button type="button" data-n="120">Grande 120×120</button></div></div>
+  <p id="edInfo" class="status"></p>
+  <div class="acts"><button class="btn g" id="edBack">Voltar</button></div>
 </div></div>
+<div id="edHud">
+  <button class="edb" id="edMenuBtn" aria-label="Menu do editor">☰</button>
+  <div id="edTip"></div>
+  <div id="edBarW"><div id="edBar"></div><button class="edb" id="edInvBtn">Inventário</button></div>
+  <button class="edb big" id="edPlace">Colocar</button>
+  <button class="edb big" id="edBreak">Quebrar</button>
+  <button class="edb" id="edFly">Voando</button>
+</div>
+<div id="edInv"><div class="card wide"><h2>Inventário</h2><p class="whint">Toque num item para colocar no espaço escolhido da barra.</p><div id="edInvGrid"></div><div class="acts"><button class="btn" id="edInvClose">Fechar</button></div></div></div>
+<div id="edMenu"><div class="card"><h2>Editor</h2><label class="field small">Nome <input id="edMenuName" maxlength="20" autocomplete="off"></label><p id="edMNote" class="status"></p>
+  <div class="acts"><button class="btn" id="edMBack">Voltar a construir</button><button class="btn g" id="edMSave">Salvar</button><button class="btn g" id="edMTest">Testar contra bots</button><button class="btn g" id="edMExit">Salvar e sair</button></div>
+  <p class="whint">No computador: clique esquerdo quebra, direito coloca, 1 a 5 escolhe, E inventário, F voar, Espaço sobe, Shift desce.</p></div></div>
 
 <!-- fim de partida -->
 <div class="ov" id="end"><div class="card">

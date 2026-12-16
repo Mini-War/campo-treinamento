@@ -310,3 +310,10 @@ body.spec #specRow{display:flex}
 body.hasarmor .bar.armor{display:block}
 body.bmode #camBtn{display:none}
 body.spec .ctl{display:none!important}
+
+/* v20: tamanho de cada botão */
+#edSizeW{display:none;align-items:center;gap:6px}#edSizeW.on{display:flex}
+#edSizeW .btn{min-height:36px;min-width:40px;padding:0 10px;font-size:20px}
+#edSizeLbl{min-width:3em;text-align:center;color:var(--amb)}
+body.editing .esel{outline:3px solid var(--amb)!important;outline-offset:4px}
+#editbar{flex-wrap:wrap;max-width:96vw;white-space:normal;justify-content:center}

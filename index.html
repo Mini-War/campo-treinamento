@@ -56,18 +56,31 @@
 <div id="editbar"><span>Arraste. Toque num botão para mudar o tamanho</span><span id="edSizeW"><button class="btn g" id="edMinus" aria-label="Diminuir">−</button><b id="edSizeLbl"></b><button class="btn g" id="edPlus" aria-label="Aumentar">+</button></span><button class="btn g" id="editReset">Restaurar</button><button class="btn" id="editDone">Concluir</button></div>
 
 <!-- menu principal -->
-<div class="ov show" id="menu"><div class="card side">
-  <h1>Arena Mini</h1>
+<div class="ov show" id="menu">
+  <div id="mTop">
+    <button class="mprof" id="mProf" type="button"><img id="mAv" alt=""><div class="mpi"><b id="mName">Jogador</b><span id="mLvl">Nível 1</span><i class="xpbar"><i id="mXp"></i></i></div></button>
+    <button class="mbtn sm" id="mMiss" type="button">Missões diárias<em id="mMissN"></em></button>
+  </div>
+  <div id="mCur"><span class="cur gold"><i>●</i><b id="mGold">0</b></span><span class="cur dia"><i>◆</i><b id="mDia">0</b></span><button class="hb" id="mCfg" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button></div>
   <div id="rot">Dica: gire o celular para deitado.</div>
-  <label class="field">Seu nome <input id="pname" maxlength="14" autocomplete="off" spellcheck="false"></label>
-  <div class="charsel"><span>Personagem</span><button class="arw" id="chPrev" aria-label="Personagem anterior">‹</button><b id="chName">Ninja</b><button class="arw" id="chNext" aria-label="Próximo personagem">›</button></div>
-  <div class="skinrow"><span>Cor da roupa</span><div class="xcols" id="tintSel"></div></div>
-  <div class="skinrow"><span>Cor da arma</span><div class="seg small" id="gskSel"></div></div>
+  <div id="mLeft">
+    <button class="mbtn" id="mLooks" type="button">Visual</button>
+    <button class="mbtn" id="mBag" type="button">Mochila</button>
+    <button class="mbtn" id="mShop" type="button">Loja</button>
+    <button class="mbtn" id="mChars" type="button">Personagens</button>
+  </div>
+  <div id="mChar"><button class="arw" id="chPrev" aria-label="Personagem anterior">‹</button><div><b id="chName">Ninja</b><span id="mAbil"></span></div><button class="arw" id="chNext" aria-label="Próximo personagem">›</button></div>
+  <button id="mPlay" type="button">JOGAR</button>
+</div>
+
+<!-- escolher modo -->
+<div class="ov" id="pPlay"><div class="card wide">
+  <h2>Jogar</h2>
   <div class="modes">
-    <button class="mode" id="mBots"><b>Jogar contra bots</b><span>Mata-mata em equipe ou todos contra todos.</span></button>
-    <button class="mode" id="mMP"><b>Multiplayer</b><span>Crie uma sala ou entre com o código de um amigo.</span></button>
-    <button class="mode" id="mTrain"><b>Treinamento</b><span>Ondas de zumbis e feras.</span></button>
-    <button class="mode" id="mEditor"><b>Editor de mapas</b><span>Desenhe seu próprio mapa e jogue nele.</span></button>
+    <button class="mode" id="mBots"><b>Contra bots</b><span>Todos os modos e mapas, com dificuldade fácil, média ou difícil.</span></button>
+    <button class="mode" id="mMP"><b>Multiplayer</b><span>Crie uma sala ou entre com o código ou link de um amigo.</span></button>
+    <button class="mode" id="mTrain"><b>Treino</b><span>Ondas de zumbis e feras para treinar a mira.</span></button>
+    <button class="mode" id="mEditor"><b>Editor de mapas</b><span>Construa seu mapa no modo criativo e jogue nele.</span></button>
   </div>
   <div class="keys" id="keyhelp">
     <div><kbd>WASD</kbd> andar · <kbd>mouse</kbd> mirar</div><div><kbd>clique</kbd> atirar · <kbd>botão direito</kbd> mira</div>
@@ -75,7 +88,60 @@
     <div><kbd>G</kbd> granada · <kbd>B</kbd> ou <kbd>4</kbd> trocar granada</div><div><kbd>E</kbd> ação (portas secretas, alçapões)</div>
     <div><kbd>C</kbd> agachar (correndo: deslizar) · <kbd>X</kbd> deitar · <kbd>P</kbd> primeira pessoa</div><div><kbd>Espaço</kbd> perto de uma borda: escalar · <kbd>K</kbd> usar recompensa</div><div><kbd>Tab</kbd> segurar: ver o ranking (no celular: toque no placar)</div><div><kbd>M</kbd> mapa inteiro (no celular: segure o mapa) · <kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
   </div>
-  <div class="acts"><button class="btn g" id="mCfg">Configurações</button></div>
+  <div class="acts"><button class="btn g pback" type="button">Voltar</button></div>
+</div></div>
+
+<!-- perfil -->
+<div class="ov" id="pProf"><div class="card wide">
+  <h2>Perfil</h2>
+  <div class="profrow"><img id="pAv" alt=""><div><label class="field">Seu nome <input id="pname" maxlength="14" autocomplete="off" spellcheck="false"></label><p id="pStats" class="status"></p><i class="xpbar big"><i id="pXp"></i></i><p id="pXpT" class="whint"></p></div></div>
+  <p class="whint">Foto do perfil: escolha um dos seus personagens.</p>
+  <div class="avgrid" id="pAvGrid"></div>
+  <div class="acts"><button class="btn g pback" type="button">Voltar</button></div>
+</div></div>
+
+<!-- missões -->
+<div class="ov" id="pMiss"><div class="card wide">
+  <h2>Missões diárias</h2>
+  <p class="whint" id="pMissT"></p>
+  <div id="pMissL"></div>
+  <div class="acts"><button class="btn g pback" type="button">Voltar</button></div>
+</div></div>
+
+<!-- personagens -->
+<div class="ov" id="pChars"><div class="card wide">
+  <h2>Personagens</h2>
+  <p class="whint">Cada personagem tem uma habilidade. Os robôs são liberados subindo de nível.</p>
+  <div class="cgrid" id="pCharsG"></div>
+  <div class="acts"><button class="btn g pback" type="button">Voltar</button></div>
+</div></div>
+
+<!-- loja -->
+<div class="ov" id="pShop"><div class="card wide">
+  <h2>Loja</h2>
+  <div class="seg wtabs" id="pShopT"></div>
+  <p class="whint" id="pShopH"></p>
+  <div class="cgrid" id="pShopG"></div>
+  <div class="acts"><button class="btn g pback" type="button">Voltar</button></div>
+</div></div>
+
+<!-- mochila -->
+<div class="ov" id="pBag"><div class="card wide">
+  <h2>Mochila</h2>
+  <p class="whint">Você pode usar 2 habilidades ao mesmo tempo. Toque para colocar ou tirar.</p>
+  <div id="pBagSlots" class="bagslots"></div>
+  <div class="cgrid" id="pBagG"></div>
+  <div class="acts"><button class="btn g pback" type="button">Voltar</button></div>
+</div></div>
+
+<!-- visual -->
+<div class="ov" id="pLooks"><div class="card wide">
+  <h2>Visual</h2>
+  <div class="seg wtabs" id="pLooksT"></div>
+  <div id="pLooksB"></div>
+  <div class="skinrow" id="lkTint"><span>Cor da roupa</span><div class="xcols" id="tintSel"></div></div>
+  <div class="skinrow" id="lkGun"><span>Cor da arma</span><div class="seg small" id="gskSel"></div></div>
+  <div class="acts"><button class="btn g pback" type="button">Voltar</button></div>
 </div></div>
 
 <!-- configurar partida / criar sala -->

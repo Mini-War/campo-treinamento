@@ -1357,16 +1357,15 @@ const CHARS={
   robo:{name:'Robô',kind:'gltf',file:'models/robot.glb',height:1.95,turn:Math.PI,bones:QB,anim:{idle:'Idle',walk:'Walking',run:'Running',jump:'Jump',death:'Death'}}
 };
 const CHAR_IDS=Object.keys(CHARS);
-if(/^robo[12]$|^estelar$/.test(S.char))S.char='ninja';if(!CHARS[S.char])S.char='ninja';
-// dois lados, como soldados contra alienígenas: azul (time 1) e vermelho (time 0)
-const RED_SIDE=['alien','alien1','alien2','alien3','alien4','alien5'];
+// dois lados, como soldados contra alienígenas: azul (time 1) e vermelho (time 0). Cada lado libera os seus pelo nível.
+const RED_SIDE=['alien1','alien2','alien3','alien4','alien5'],BLUE_SIDE=['sold1','sold2','sold3','sold4','sold5'],PLAY_CHARS=BLUE_SIDE.concat(RED_SIDE);
 const sideOf=id=>RED_SIDE.includes(id)?'r':'b';
-if(sideOf(S.char)==='r'){S.charR=S.char;S.char='ninja'}
-if(!CHARS[S.charR]||sideOf(S.charR)!=='r')S.charR='alien';if(S.side!=='r')S.side='b';
+if(RED_SIDE.includes(S.char)){S.charR=S.char;S.char='sold1'}
+if(!BLUE_SIDE.includes(S.char))S.char='sold1';if(!RED_SIDE.includes(S.charR))S.charR='alien1';if(S.side!=='r')S.side='b';
 const baseChar=()=>S.side==='r'?S.charR:S.char;
 const charSideMode=()=>teamMode()&&!['zombi','infec','coop'].includes(G.mode);
 function sideChar(f,t){if(!charSideMode()||t<0||f.kind==='remote'||f.zombie)return;const sd=t===0?'r':'b';let want;
-  if(f===me)want=sd==='r'?S.charR:S.char;else{if(sideOf(f.char)===sd&&f.char!=='zumbi')return;const L=CHAR_IDS.filter(id=>id!=='zumbi'&&sideOf(id)===sd);want=L[Math.floor(Math.random()*L.length)]}
+  if(f===me)want=sd==='r'?S.charR:S.char;else{if(sideOf(f.char)===sd&&f.char!=='zumbi')return;const L=PLAY_CHARS.filter(id=>sideOf(id)===sd);want=L[Math.floor(Math.random()*L.length)]}
   if(want&&f.char!==want){f.char=want;rebuildModel(f)}}
 const gltfLoader=T.GLTFLoader?new T.GLTFLoader():null;
 function ensureChar(id){
@@ -2295,7 +2294,7 @@ function botLeader(f){
 }
 let botSeq=0;
 function addBot(team){
-  const i=botSeq++,f=makeFighter('bot','bot'+i+'-'+Math.floor(rnd(100,999)),'Bot '+BOTNAMES[i%BOTNAMES.length],pick(CHAR_IDS));
+  const i=botSeq++,f=makeFighter('bot','bot'+i+'-'+Math.floor(rnd(100,999)),'Bot '+BOTNAMES[i%BOTNAMES.length],pick(PLAY_CHARS));
   f.money=MONEY0;f.owned=new Set(['pistol']);f.zt=pick(ZT_IDS);f.main=shopMode()?'':pick(BOT_GUNS);f.sec=pick(['pistol','pistol','revolver_s']);if(shopMode())f.sec='pistol';f.mel=pick(['sword','knife1','knife2','shovel']);f.thr='gren';
   f.bot=botBrain();
   setTeam(f,team);return f;
@@ -3079,14 +3078,14 @@ const CHAR_INFO={
   agente:{gold:2000,ab:'Mãos rápidas: recarrega 20% mais rápido',fx:{rel:.8}},cavaleiro:{gold:2000,ab:'Espadachim: corpo a corpo 35% mais forte',fx:{mel:1.35}},
   alien:{ab:'Gravidade baixa: pula 25% mais alto',fx:{jump:1.25}},robozinho:{dia:40,ab:'Explosivo: +1 granada',fx:{nade:1}},
   ana:{dia:60,ab:'Médica: recupera vida 60% mais rápido',fx:{regen:1.6}},robo:{dia:80,ab:'Blindado: +25 de vida',fx:{hp:25}},
-  sold1:{lvl:5,ab:'+10 de vida',fx:{hp:10}},sold2:{lvl:15,ab:'+15 de vida e corre 3% mais',fx:{hp:15,spd:1.03}},
+  sold1:{lvl:1,ab:'Personagem inicial do lado azul',fx:{}},sold2:{lvl:15,ab:'+15 de vida e corre 3% mais',fx:{hp:15,spd:1.03}},
   sold3:{lvl:30,ab:'+20 de vida e recarrega 10% mais rápido',fx:{hp:20,rel:.9}},sold4:{lvl:60,ab:'+25 de vida, corre 5% mais e recarrega 10% mais rápido',fx:{hp:25,spd:1.05,rel:.9}},
   sold5:{lvl:100,ab:'+30 de vida, corre 6% mais, recarrega 15% mais rápido e tiros 5% mais fortes',fx:{hp:30,spd:1.06,rel:.85,dmg:1.05}},
-  alien1:{lvl:5,ab:'+10 de vida',fx:{hp:10}},alien2:{lvl:15,ab:'+15 de vida e corre 3% mais',fx:{hp:15,spd:1.03}},
+  alien1:{lvl:1,ab:'Personagem inicial do lado vermelho',fx:{}},alien2:{lvl:15,ab:'+15 de vida e corre 3% mais',fx:{hp:15,spd:1.03}},
   alien3:{lvl:30,ab:'+20 de vida e recarrega 10% mais rápido',fx:{hp:20,rel:.9}},alien4:{lvl:60,ab:'+25 de vida, corre 5% mais e recarrega 10% mais rápido',fx:{hp:25,spd:1.05,rel:.9}},
   alien5:{lvl:100,ab:'+30 de vida, corre 6% mais, recarrega 15% mais rápido e tiros 5% mais fortes',fx:{hp:30,spd:1.06,rel:.85,dmg:1.05}}
 };
-const FREE_CHARS=['ninja','recruta','soldado','alien'];
+const FREE_CHARS=['sold1','alien1'];
 const WINGS={anjo:{n:'Asas de anjo',gold:2500},morcego:{n:'Asas de morcego',gold:2500},jato:{n:'Asas a jato',dia:50},neon:{n:'Asas de neon',dia:80},fogo:{n:'Asas de fogo',dia:120}};
 const HATS={bone:{n:'Boné',gold:600},antena:{n:'Antena',gold:800},cartola:{n:'Cartola',gold:900},orelhas:{n:'Orelhas de gato',gold:900},moicano:{n:'Moicano',gold:1200},chifres:{n:'Chifres',gold:1500},aureola:{n:'Auréola',dia:30},coroa:{n:'Coroa',dia:60}};
 const SWORDS={ciano:{n:'Ciano',c:0x39e6ff},vermelha:{n:'Vermelha',c:0xff3030,gold:800},verde:{n:'Verde',c:0x3aff6a,gold:800},branca:{n:'Branca',c:0xffffff,gold:1000},roxa:{n:'Roxa',c:0xb05aff,gold:1200},dourada:{n:'Dourada',c:0xffc93a,dia:25},arco:{n:'Arco-íris',c:0xff3030,dia:60,rainbow:1}};
@@ -3099,8 +3098,8 @@ const PDEF={lvl:1,xp:0,gold:300,dia:20,av:'',games:0,wins:0,kills:0,own:{chars:[
 const P=S.prof=Object.assign(copy(PDEF),S.prof||{});P.own=Object.assign(copy(PDEF.own),P.own||{});P.eq=Object.assign(copy(PDEF.eq),P.eq||{});
 const xpNeed=l=>200+l*40;
 const charName=id=>CHARS[id]?CHARS[id].name:(CHAR_INFO[id]&&CHAR_INFO[id].name)||id;
-function charOwned(id){const ci=CHAR_INFO[id];if(!CHARS[id]||id==='zumbi')return false;if(FREE_CHARS.includes(id)||P.own.chars.includes(id))return true;if(ci&&ci.lvl)return P.lvl>=ci.lvl;return !ci}
-if(!charOwned(S.char))S.char='ninja';if(!charOwned(S.charR))S.charR='alien';
+function charOwned(id){if(!PLAY_CHARS.includes(id))return false;const ci=CHAR_INFO[id];if(!CHARS[id]||id==='zumbi')return false;if(FREE_CHARS.includes(id)||P.own.chars.includes(id))return true;if(ci&&ci.lvl)return P.lvl>=ci.lvl;return !ci}
+if(!charOwned(S.char))S.char='sold1';if(!charOwned(S.charR))S.charR='alien1';
 function canPay(o){return o.dia?P.dia>=o.dia:P.gold>=(o.gold||0)}
 function pay(o){if(!canPay(o))return false;if(o.dia)P.dia-=o.dia;else P.gold-=(o.gold||0);save();return true}
 const priceTxt=o=>o.dia?'◆ '+o.dia:o.gold?'● '+o.gold:'Grátis';
@@ -3200,7 +3199,7 @@ function renderMiss(){
 }
 function renderChars(){
   const g=$('pCharsG');g.textContent='';
-  const ids=CHAR_IDS.filter(id=>id!=='zumbi').concat(Object.keys(CHAR_INFO).filter(id=>!CHARS[id]));
+  const ids=PLAY_CHARS.slice();
   ids.sort((a,b)=>(sideOf(a)>sideOf(b))-(sideOf(a)<sideOf(b)));
   for(const id of ids){const ci=CHAR_INFO[id]||{},own=charOwned(id),using=S.char===id||S.charR===id,b=document.createElement('div');b.className='ccard'+(using?' sel':'')+(own?'':' lock')+' side'+sideOf(id);
     const im=document.createElement('img');im.alt='';im.src=avImg(id);if(!CHARS[id])im.style.filter='brightness(0)';const sdl=document.createElement('em');sdl.className='tier';sdl.textContent=sideOf(id)==='r'?'Lado vermelho':'Lado azul';sdl.style.color=sideOf(id)==='r'?'#ff6b5b':'#5bb8ff';const n=document.createElement('b');n.textContent=charName(id);const d=document.createElement('small');d.textContent=ci.soon?'Chega em breve':ci.ab||'';
@@ -3565,7 +3564,7 @@ $('setupGo').addEventListener('click',()=>{initAudio();const cfg=copy(S.cfg);if(
 $('setupBack').addEventListener('click',()=>{if(setupHost)openMP();else show('pPlay')});
 // personagem
 function useChar(id){const sd=sideOf(id);if(sd==='r')S.charR=id;else S.char=id;S.side=sd;save();if(!mode&&me.char!==id){me.char=id;rebuildModel(me)}renderTop()}
-function setChar(d){const L=CHAR_IDS.filter(id=>charOwned(id)&&sideOf(id)===S.side);const c=baseChar();let i=L.indexOf(c);i=(i+d+L.length)%L.length;useChar(L[i])}
+function setChar(d){const L=PLAY_CHARS.filter(id=>charOwned(id)&&sideOf(id)===S.side);const c=baseChar();let i=L.indexOf(c);i=(i+d+L.length)%L.length;useChar(L[i])}
 function toggleSide(){S.side=S.side==='r'?'b':'r';save();const c=baseChar();if(!mode&&me.char!==c){me.char=c;rebuildModel(me)}renderTop()}
 {const tb=$('tintSel');for(const c of TINTS){const b=document.createElement('button');b.type='button';b.dataset.c=c;b.style.background=c||'linear-gradient(135deg,#888 50%,#444 50%)';b.title=c?'Cor':'Original';b.setAttribute('aria-label',c?'Cor '+c:'Cor original');
    b.addEventListener('click',()=>{S.tint=c;save();me.tint=c;applySkin(me);syncSkin()});tb.append(b)}

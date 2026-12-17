@@ -1459,9 +1459,9 @@ function splitParts(C,geo,mat){
   const H=C.height,bb=geo.boundingBox,hw=Math.max(bb.max.x,-bb.min.x),armX=hw*.5,hip=H*.37,neck=H*.62,sh=H*.54;
   const idx=geo.index?geo.index.array:[...Array(geo.attributes.position.count).keys()],pos=geo.attributes.position.array,B={head:[],body:[],armL:[],armR:[],legL:[],legR:[]};
   for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,cx=(pos[a]+pos[b]+pos[c])/3,cy=(pos[a+1]+pos[b+1]+pos[c+1])/3;
-    const k=cy>neck&&Math.abs(cx)<armX*1.4?'head':cy<hip?(cx<0?'legL':'legR'):Math.abs(cx)>armX?(cx<0?'armL':'armR'):'body';B[k].push(idx[i],idx[i+1],idx[i+2])}
+    const k=cy>neck&&Math.abs(cx)<armX*1.4?'head':cy<hip&&Math.abs(cx)<armX*1.1?(cx<0?'legL':'legR'):'body';B[k].push(idx[i],idx[i+1],idx[i+2])}
   const part=(a,dx,dy)=>{const g2=new T.BufferGeometry();for(const k in geo.attributes)g2.setAttribute(k,geo.attributes[k].clone());g2.setIndex(a);g2.translate(-dx,-dy,0);return g2};
-  C.parts={mat,head:part(B.head,0,0),body:part(B.body,0,0),legL:part(B.legL,0,hip),legR:part(B.legR,0,hip),armL:part(B.armL,-armX,sh),armR:part(B.armR,armX,sh),hip,shoulder:sh,half:armX};C.src=true;
+  C.parts={mat,head:part(B.head,0,0),body:part(B.body,0,0),legL:part(B.legL,0,hip),legR:part(B.legR,0,hip),hip,shoulder:sh,half:armX};C.src=true;
 }
 function makeParts(C){
   const P=C.parts,g=new T.Group(),body=new T.Group(),vis=new T.Group();g.add(body);body.add(vis);g.rotation.order='YXZ';
@@ -3574,6 +3574,8 @@ function setChar(d,sd){const L=PLAY_CHARS.filter(id=>charOwned(id)&&sideOf(id)==
  const gb=$('gskSel');for(const k in GSKINS){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=GSKINS[k];b.addEventListener('click',()=>{S.gskin=k;save();me.gskin=k;applySkin(me);syncSkin()});gb.append(b)}}
 function syncSkin(){for(const b of $('tintSel').children)b.classList.toggle('sel',b.dataset.c===(S.tint||''));for(const b of $('gskSel').children)b.classList.toggle('sel',b.dataset.k===(S.gskin||''))}
 syncSkin();
+for(const b of document.querySelectorAll('.lvtest button'))b.addEventListener('click',()=>{const d=+b.dataset.l;P.lvl=d===100?100:Math.max(1,Math.min(100,P.lvl+d));P.xp=0;
+  if(!charOwned(S.char))S.char='sold1';if(!charOwned(S.charR))S.charR='alien1';save();menuModels();renderTop();renderProf()});
 $('chPrev').addEventListener('click',()=>setChar(-1,'b'));$('chNext').addEventListener('click',()=>setChar(1,'b'));$('chPrevR').addEventListener('click',()=>setChar(-1,'r'));$('chNextR').addEventListener('click',()=>setChar(1,'r'));$('chName').textContent=CHARS[S.char].name;
 $('pname').value=S.name;
 $('pname').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0,14)||'Jogador';me.name=S.name;save();renderTop()});

@@ -408,3 +408,4 @@ button.ccard{cursor:pointer}
 #mChar{bottom:max(12px,env(safe-area-inset-bottom))}
 #mChar>.chpick{display:flex;min-width:0}
 @media(max-width:1000px){#mLeft{width:min(300px,29vw)}#mLeft .mbtn{padding:0 6px;font-size:14px}.chpick>div{width:5.6em}#mChar{left:calc(50% + 24px)}.chpick span{display:none}.chpick b{font-size:13px}.chpick .arw{width:30px;height:30px;font-size:18px;padding:0 0 3px}#mChar{gap:6px}}
+.lvtest{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px;border:1px dashed rgba(255,191,60,.5);border-radius:10px;font-size:13px;color:#bcd}

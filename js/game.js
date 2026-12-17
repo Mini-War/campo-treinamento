@@ -835,14 +835,14 @@ function terrMesh(colFn){const t=TERR,N=t.n,g=new T.PlaneGeometry(t.half*2,t.hal
 
 /* ----- Estação Kepler: base na Lua, feita a partir da planta do jogador (120 x 102 m) ----- */
 // modelos feitos na Tripo (recortados no Blender): kepler1 = construções, kepler2 = naves e coisas alienígenas, kepler3 = coberturas, kepler4 = pedras
-const KPF={files:{1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb'},nodes:{},st:{},wait:{}};
+const KPF={files:{1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb',5:'models/mapas/kepler5.glb',6:'models/mapas/kepler6.glb',7:'models/mapas/kepler7.glb'},nodes:{},st:{},wait:{}};
 function kLoad(fi,cb){if(KPF.st[fi]===2){cb();return}(KPF.wait[fi]=KPF.wait[fi]||[]).push(cb);if(KPF.st[fi])return;KPF.st[fi]=1;
   const done=()=>{KPF.st[fi]=2;for(const f of KPF.wait[fi])f();KPF.wait[fi]=[]};
   gltfLoader.load(KPF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.25);KPF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
 // coloca um modelo encaixado numa caixa (largura w, altura h, fundo d); fit:'box' estica nas 3 medidas, senão mantém a proporção pela maior medida
 function kProp(fi,n,x,y,z,o){o=o||{};const g=new T.Group();g.position.set(x,y,z);g.rotation.y=o.ry||0;world.add(g);const w0=world;
   kLoad(fi,()=>{if(world!==w0)return;const src=KPF.nodes[fi+':'+n];if(!src)return;const bb=src.geometry.boundingBox,sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
-    const m=new T.Mesh(src.geometry,src.material);let kx,ky,kz;if(o.fit==='box'){kx=o.w/sx;ky=o.h/sy;kz=o.d/sz}else{const k=o.h?o.h/sy:o.w/Math.max(sx,sz);kx=ky=kz=k}
+    const m=new T.Mesh(src.geometry,src.material);let kx,ky,kz;if(o.fit==='box'){kx=o.w/sx;ky=o.h/sy;kz=o.d/sz}else if(o.fit==='flat'){kx=kz=o.w/Math.max(sx,sz);ky=Math.min(kx,.12/sy)}else{const k=o.h?o.h/sy:o.w/Math.max(sx,sz);kx=ky=kz=k}
     m.scale.set(kx,ky,kz);m.position.set(-(bb.min.x+bb.max.x)/2*kx,-bb.min.y*ky,-(bb.min.z+bb.max.z)/2*kz);g.add(m)});
   return g}
 function buildKepler(){
@@ -852,7 +852,7 @@ function buildKepler(){
   const cs=atob(D.c),CN=D.cn,P=(x,z)=>terrH(x,z),TOP=7.5;
   scene.background=new T.Color(0x02030a);scene.fog=new T.Fog(0x02030a,90,320);camera.far=700;camera.updateProjectionMatrix();
   const hull=M(0xb9c0ca,{roughness:.6,metalness:.25}),navy=M(0x22314f,{roughness:.5,metalness:.3}),dark=M(0x2b3038,{metalness:.45,roughness:.45}),
-    yellow=M(0xf2c230,{roughness:.5}),cyan=Basic(0x39e6ff),rockM=M(0x6f727a,{roughness:1});
+    yellow=M(0xf2c230,{roughness:.5}),cyan=Basic(0x39e6ff),rockM=M(0x6f727a,{roughness:1}),glassM=M(0x9fe4ff,{transparent:true,opacity:.25,roughness:.1,side:T.DoubleSide,depthWrite:false});
   // piso de concreto em placas (textura desenhada) + cor de cada área da planta
   const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#bfc3c9';x.fillRect(0,0,128,128);
     for(let i=0;i<900;i++){const v=170+Math.random()*50|0;x.fillStyle=`rgba(${v},${v},${v+4},.35)`;x.fillRect(Math.random()*128,Math.random()*128,2,2)}
@@ -891,14 +891,37 @@ function buildKepler(){
     const mm=MODEL[t]&&MODEL[t][(Math.abs(x*7+z*3)|0)%MODEL[t].length];
     if(mm){const rot=w<d;kProp(3,mm,x,y,z,{w:(rot?d:w)*.98,h,d:(rot?w:d)*.98,fit:'box',ry:rot?Math.PI/2:0})}
     else{box(x,y,z,w,h,d,t==='L'?hull:t==='C'?navy:dark,{nocol:true});box(x,y+h*.72,z,w+.04,h*.1,d+.04,t==='L'?yellow:cyan,{nocol:true})}}
+  const tile=(n,x,z,w)=>{const y=P(x,z);if(y>TOP-1)return;kProp(6,n,x,y+.01,z,{w,fit:'flat'})};
+  for(const [dx,dz] of [[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]])tile('w4',-36.1+dx,-4.9+dz,3.2);
+  for(const [dx,dz] of [[-1.6,1.6],[1.6,1.6]])tile('w3',36.7+dx,-2+dz+1,3.2);
+  for(const [x,z] of [[27,16],[30.5,16],[27,19.5],[30.5,19.5]])tile('w2',x,z,3.5);
+  for(const [x,z] of [[28,-42],[31.5,-42],[35,-42]])tile('w3',x,z,3.4);
+  for(const [x,z] of [[-2,-45],[2,-45],[-2,45],[2,45]])tile('w1',x,z,3.8);
   // radar no meio, em cima do bloco central
-  {const x=-.45,z=-4.8,y=P(x,z);kProp(1,KEPLER_BIG.radar,x,y,z,{h:14});const l=new T.PointLight(0x39e6ff,.8,18);l.position.set(x,y+4,z);world.add(l)}
+  {const x=-.45,z=-4.8,y=P(x,z);const r=new T.Mesh(new T.TorusGeometry(3.2,.18,8,40),cyan);r.rotation.x=Math.PI/2;r.position.set(x,y+.3,z);world.add(r);
+   const c=new T.Mesh(new T.CylinderGeometry(.7,.7,6,16,1,true),new T.MeshBasicMaterial({color:0x39e6ff,transparent:true,opacity:.35,side:T.DoubleSide,depthWrite:false}));c.position.set(x,y+3,z);world.add(c)}
+  // os 12 cenários sem acesso (em cima dos blocos), como na imagem do cenário externo
+  const site=(x,z,f)=>{const y=P(x,z);if(y<TOP-.5)return;f(y)};
+  site(-52.6,-41.7,y=>kProp(5,'w1',-52.6,y,-41.7,{h:9}));                                   // 01 estufa de árvores
+  site(-20,-25.6,y=>kProp(5,'w2',-20,y,-25.6,{h:5}));                                     // 02 água
+  site(14.5,-26.2,y=>{kProp(5,'w0',14.5,y,-26.2,{h:11,ry:-.6});const l=new T.PointLight(0x39e6ff,.7,20);l.position.set(14.5,y+5,-26.2);world.add(l)}); // 03 radar
+  site(53.2,-43.5,y=>kProp(5,'w3',53.2,y,-43.5,{h:7,ry:-.4}));                              // 04 alojamentos
+  site(-57.5,-15.5,y=>kProp(5,'w5',-57.5,y,-15.5,{h:6,ry:Math.PI/2}));                      // 05 hangar
+  site(54.4,-22.6,y=>kProp(5,'w4',54.4,y,-22.6,{h:8}));                                     // 06 torres
+  site(-47.2,16,y=>kProp(7,'w0',-47.2,y,16,{h:3,ry:Math.PI/2}));                            // 07 rover
+  site(16.9,13.7,y=>{kProp(2,'w5',16.9,y,13.7,{h:3.4});const g=new T.Mesh(new T.CylinderGeometry(2.6,2.6,4.6,24,1,true),glassM);g.position.set(16.9,y+2.3,13.7);world.add(g);
+    const tp=new T.Mesh(new T.CylinderGeometry(2.8,2.8,.4,24),navy);tp.position.set(16.9,y+4.7,13.7);world.add(tp);box(16.9,y,13.7,5.8,.4,5.8,navy,{nocol:true})}); // 08 contenção
+  site(-53.2,44.6,y=>{for(const [dx,dz] of [[-2.6,-2.6],[2.6,-2.6],[-2.6,2.6],[2.6,2.6]])kProp(3,'w8',-53.2+dx,y,44.6+dz,{h:2.4,ry:.5})}); // 09 parque solar
+  site(-21.8,29.2,y=>{kProp(4,'w3',-23,y,28.5,{h:4.5});kProp(4,'w0',-19.5,y,30.5,{h:2.4});kProp(2,'w5',-20.5,y,27,{h:2.2});kProp(3,'w11',-18.5,y,28.4,{h:1.8});
+    const ic=new T.Mesh(new T.OctahedronGeometry(1.2,0),new T.MeshBasicMaterial({color:0xbff3ff}));ic.scale.y=1.8;ic.position.set(-22.2,y+2.2,30.6);world.add(ic)}); // 10 mina de gelo
+  site(8.5,31,y=>{for(const [dx,dz] of [[-2.4,0],[0,0],[2.4,0]])kProp(3,'w6',8.5+dx,y,31+dz,{h:3,ry:dx*.2});kProp(3,'w9',8.5,y,33.6,{h:1.2});kProp(3,'w9',10,y,33.3,{h:1.2})}); // 11 oxigênio
+  site(49,45.8,y=>{kProp(6,'w5',49,y+.02,45.8,{w:11,fit:'flat'});kProp(2,'w1',49,y+.3,45.8,{h:6,ry:-.5})});        // 12 pouso
   // reator no meio do bomb B (cobertura de verdade)
   {const x=36.7,z=-3.4,y=P(x,z);box(x,y,z,2.6,2.8,2.6,null,{nomesh:true,mt:'metal'});kProp(1,KEPLER_BIG.reator,x,y,z,{h:3.4})}
   // construções em cima dos blocos (aparecem por cima das paredes)
   for(const [fi,n,x,z,h,ry] of KEPLER_DECOR){const y=P(x,z);if(y<TOP-.5)continue;kProp(fi,fi===1?KEPLER_BIG[n]:n,x,y,z,{h,ry})}
   // em cima dos blocos: painéis solares, antenas, parabólicas e pedras da lua (posições fixas, sem sorteio)
-  {let k=0;for(let gx=-56;gx<=56;gx+=7)for(let gz=-58;gz<=58;gz+=7){const x=gx+3*Math.sin(gz*1.7+gx),z=gz+3*Math.cos(gx*1.3-gz);if(P(x,z)<TOP-.2||P(x+2,z)<TOP-.2||P(x-2,z)<TOP-.2||P(x,z+2)<TOP-.2||P(x,z-2)<TOP-.2)continue;
+  {let k=0;for(let gx=-56;gx<=56;gx+=7)for(let gz=-58;gz<=58;gz+=7){const x=gx+3*Math.sin(gz*1.7+gx),z=gz+3*Math.cos(gx*1.3-gz);if(KEPLER_SITES.some(([a,b])=>Math.hypot(a-x,b-z)<9))continue;if(P(x,z)<TOP-.2||P(x+2,z)<TOP-.2||P(x-2,z)<TOP-.2||P(x,z+2)<TOP-.2||P(x,z-2)<TOP-.2)continue;
     const r=(Math.sin(x*12.9898+z*78.233)*43758.5453)%1,a=Math.abs(r);k++;
     if(a<.42)kProp(4,['w0','w1','w2','w3','w5','w2_mag'][k%6],x,TOP,z,{h:[2.2,1.6,1.8,3.2,.7,.8][k%6],ry:a*20});
     else if(a<.6)kProp(3,'w8',x,TOP,z,{h:1.8,ry:a*10});else if(a<.7)kProp(3,'w5',x,TOP,z,{h:3.5});else if(a<.78)kProp(3,'w13',x,TOP,z,{h:2.2,ry:a*30})}}
@@ -940,9 +963,9 @@ function buildKepler(){
 // nomes das peças dentro de kepler1.glb (construções) e onde enfeitar
 const KEPLER_BIG={radar:'w0',cupula:'w1',reator:'w2',comando:'w3',hangar:'w4',modulo:'w5'};
 // enfeites em cima dos blocos: [arquivo, peça, x, z, altura, giro]. Arquivo 2: w0 nave alienígena, w1 nave da estação, w2 carro, w3 tubo, w4 totem, w5 cristais, w6 ovo, w7 cápsula
-const KEPLER_DECOR=[[1,'hangar',-50,-20,9,Math.PI/2],[1,'comando',-30,-50,8,0],[1,'cupula',22,-30,7,0],[1,'cupula',-50,48,6,0],[1,'modulo',16,20,5,0],[1,'modulo',-22,30,5,Math.PI/2],[1,'cupula',52,30,6,0],[1,'hangar',50,-30,8,-Math.PI/2],
-  [2,'w0',0,56,9,Math.PI],[2,'w5',-14,54,5,0],[2,'w5',15,55,4,1],[2,'w6',-24,52,3,0],[2,'w4',24,52,5,0],[2,'w7',-8,57,2.5,0],
-  [2,'w1',0,-56,6,0],[2,'w2',-20,-55,3,.4],[2,'w3',30,-50,3.5,Math.PI/2],[1,'cupula',-12,-56,6,0],[1,'modulo',14,-56,5,0]];
+const KEPLER_DECOR=[[2,'w0',0,56,9,Math.PI],[2,'w5',-14,54,5,0],[2,'w5',15,55,4,1],[2,'w6',-24,52,3,0],[2,'w4',24,52,5,0],[2,'w7',-8,57,2.5,0],
+  [2,'w2',-20,-55,3,.4],[2,'w3',30,-50,3.5,Math.PI/2],[1,'cupula',-12,-56,6,0],[1,'modulo',14,-56,5,0],[1,'comando',0,-57,7,0]];
+const KEPLER_SITES=[[-52.6,-41.7],[-20,-25.6],[14.5,-26.2],[53.2,-43.5],[-57.5,-15.5],[54.4,-22.6],[-47.2,16],[16.9,13.7],[-53.2,44.6],[-21.8,29.2],[8.5,31],[49,45.8]];
 const KEPLER_HUTS=[[-56,20,7,8,true],[35,29.5,7,5,false]];
 
 function buildMoon(){

@@ -130,7 +130,8 @@ const EQUIP={vest:{name:'Colete',desc:'Segura metade do dano no corpo até acaba
 const SHIELD={name:'Escudo',desc:'Agachado protege a frente. Em pé fica do lado. Você usa a pistola.',price:1000,stats:[.15,.9,.2]};
 const GUNS='toonshooter/guns/';
 const swingDur=f=>(MELEE[f.mel]||MELEE.sword).rate;
-const BOT_GUNS=['rifle','m4','smg','uzi','p90','auto12','semi','lmg','thompson','awm','hunt','shield','revolver','shotgun','cannon','sniper','dmr','glauncher','rocket','crossbow','flame'];
+const OLD_GUNS=['smg','revolver_s','cannon','glauncher','bow','crossbow','flame','rocket','dual'];for(const k of OLD_GUNS)if(WEAP[k])WEAP[k].hidden=true;
+const BOT_GUNS=['rifle','m4','uzi','p90','auto12','semi','lmg','thompson','awm','hunt','shotgun','sniper','dmr','minigun','dualuzi'];
 const STANCE_SPD=[1,.5,.25],STANCE_SPR=[1,.7,.5],STANCE_EYE=[1.6,1.15,.55];
 const WCATS=[['pist','Pistolas'],['sub','Submetralhadoras'],['fuzil','Fuzis'],['snip','Snipers'],['d12','12'],['expl','Explosivos'],['esp','Especiais']];
 {const WM={pistol:['pist',0],revolver_s:['pist',300],revolver:['pist',550],smg:['sub',800],semi:['fuzil',1300],m4:['fuzil',1500],lmg:['fuzil',2200],thompson:['sub',1400],minigun:['esp',3000],hunt:['snip',1200],awm:['snip',3200],silenciosa:['pist',450],mini:['pist',650],granadeira:['pist',900],auto12:['d12',1400],uzi:['sub',900],dualuzi:['sub',1300],p90:['sub',1500],rifle:['fuzil',1250],sniper:['snip',2000],dmr:['snip',1500],shotgun:['d12',900],cannon:['d12',1100],glauncher:['expl',2200],rocket:['expl',2800],bow:['esp',700],crossbow:['esp',1400],flame:['esp',1800],dual:['pist',600]};
@@ -141,6 +142,7 @@ const BPRICE={semi:2400,m4:3100,lmg:5200,thompson:2200,minigun:6000,hunt:2000,aw
 if(!WEAP[S.prim])S.prim='rifle';if(!MELEE[S.mel])S.mel='sword';if(!THROW[S.thr])S.thr='gren';
 // arma principal, pistola e corpo a corpo (versões antigas guardavam só uma arma)
 if(S.main!=='shield'&&(!WEAP[S.main]||WEAP[S.main].cat==='pist'))S.main=WEAP[S.prim]&&WEAP[S.prim].cat!=='pist'?S.prim:'rifle';
+if(S.main==="shield"||(WEAP[S.main]&&WEAP[S.main].hidden))S.main="rifle";if(WEAP[S.sec]&&WEAP[S.sec].hidden)S.sec="pistol";if(WEAP[S.prim]&&WEAP[S.prim].hidden)S.prim="rifle";
 if(!WEAP[S.sec]||WEAP[S.sec].cat!=='pist')S.sec=WEAP[S.prim]&&WEAP[S.prim].cat==='pist'?S.prim:'pistol';
 const WEP_ICON={rifle:'<svg viewBox="0 0 120 30" fill="currentColor"><rect x="4" y="10" width="70" height="9" rx="2"/><rect x="74" y="12" width="40" height="4"/><rect x="34" y="18" width="9" height="11" rx="2"/><rect x="50" y="18" width="7" height="9"/><rect x="0" y="9" width="10" height="14" rx="2"/></svg>',
   shotgun:'<svg viewBox="0 0 120 30" fill="currentColor"><rect x="0" y="10" width="26" height="12" rx="3"/><rect x="24" y="10" width="60" height="8" rx="2"/><rect x="36" y="17" width="30" height="6" rx="2" opacity=".7"/><rect x="84" y="11" width="32" height="6"/></svg>',
@@ -2373,7 +2375,7 @@ function botLeader(f){
 let botSeq=0;
 function addBot(team){
   const i=botSeq++,f=makeFighter('bot','bot'+i+'-'+Math.floor(rnd(100,999)),'Bot '+BOTNAMES[i%BOTNAMES.length],pick(PLAY_CHARS));
-  f.money=MONEY0;f.owned=new Set(['pistol']);f.zt=pick(ZT_IDS);f.main=shopMode()?'':pick(BOT_GUNS);f.sec=pick(['pistol','pistol','revolver_s']);if(shopMode())f.sec='pistol';f.mel=pick(['sword','knife1','knife2','shovel']);f.thr='gren';
+  f.money=MONEY0;f.owned=new Set(['pistol']);f.zt=pick(ZT_IDS);f.main=shopMode()?'':pick(BOT_GUNS);f.sec=pick(['pistol','pistol','silenciosa','revolver','mini']);if(shopMode())f.sec='pistol';f.mel=pick(['sword','knife1','knife2','shovel']);f.thr='gren';
   f.bot=botBrain();
   setTeam(f,team);return f;
 }
@@ -3545,7 +3547,7 @@ function openLoad(kind){
   renderWeps();show('load');
 }
 let wepTab='';
-const LTABS=[['equip','Equipamento'],['sub','Submetralhadoras'],['fuzil','Fuzis'],['snip','Snipers'],['d12','12'],['expl','Explosivos'],['esp','Especiais'],['esc','Escudo'],['pist','Pistolas'],['mel','Corpo a corpo'],['thr','Granadas']];
+const LTABS=[['equip','Equipamento'],['sub','Submetralhadoras'],['fuzil','Fuzis'],['snip','Snipers'],['d12','12'],['esp','Especiais'],['pist','Pistolas'],['mel','Corpo a corpo'],['thr','Granadas']];
 const SVG_SHIELD='<svg viewBox="0 0 60 40" fill="currentColor"><rect x="14" y="2" width="32" height="36" rx="5"/><rect x="20" y="8" width="20" height="5" rx="2" fill="#9fe8ff"/></svg>';
 function wepImg(k){if(k==='shield'){const d=document.createElement('span');d.className='wsvg';d.innerHTML=SVG_SHIELD;return d}const im=document.createElement('img');im.src='img/w_'+k+'.png';im.alt='';im.loading='lazy';return im}
 function renderWeps(){

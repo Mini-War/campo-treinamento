@@ -837,7 +837,7 @@ function kProp(fi,n,x,y,z,o){o=o||{};const g=new T.Group();g.position.set(x,y,z)
   return g}
 function buildKepler(){
   clearWorld();mapName='kepler';const D=window.KEPLER_DATA;if(!D){buildMoon();return}
-  BOUNDS={x:59.5,z:51.5};GRAV=.75;amb.intensity=.35;hemi.intensity=.75;
+  BOUNDS={x:59.5,z:51.5};GRAV=1;amb.intensity=.35;hemi.intensity=.75;
   {const s=atob(D.h),h=new Float32Array(D.n*D.n);for(let i=0;i<h.length;i++)h[i]=s.charCodeAt(i)*.05;TERR={n:D.n,half:D.half,cell:D.cell,h}}
   const cs=atob(D.c),CN=D.cn,P=(x,z)=>terrH(x,z),TOP=7.5;
   scene.background=new T.Color(0x02030a);scene.fog=new T.Fog(0x02030a,90,320);camera.far=700;camera.updateProjectionMatrix();
@@ -894,6 +894,23 @@ function buildKepler(){
     else if(a<.6)kProp(3,'w8',x,TOP,z,{h:1.8,ry:a*10});else if(a<.7)kProp(3,'w5',x,TOP,z,{h:3.5});else if(a<.78)kProp(3,'w13',x,TOP,z,{h:2.2,ry:a*30})}}
   // postes de luz nos corredores
   for(const [x,z,ry] of [[-6,-30,0],[6,-30,0],[-56,6,0],[-56,34,0],[44,22,0],[20,40,0],[-20,40,0],[-12,30,0],[16,-14,0],[-20,-20,0]]){const y=P(x,z);if(y>TOP-1)continue;kProp(3,'w10',x,y,z,{h:3.6,ry});box(x,y,z,.35,3.6,.35,null,{nomesh:true})}
+  // nomes das áreas pintados no chão (como na planta)
+  const label=(t,x,z,sz,rot)=>{const y=P(x,z);if(y>TOP-1)return;const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');
+    g2.font='bold 84px "Chakra Petch",sans-serif';{const w=g2.measureText(t).width;if(w>470)g2.font='bold '+Math.floor(84*470/w)+'px "Chakra Petch",sans-serif'}g2.textAlign='center';g2.textBaseline='middle';g2.lineWidth=10;g2.strokeStyle='rgba(20,30,48,.55)';g2.strokeText(t,256,66);g2.fillStyle='rgba(235,242,250,.85)';g2.fillText(t,256,66);
+    const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;const m=new T.Mesh(new T.PlaneGeometry(sz,sz/4),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));
+    m.rotation.set(-Math.PI/2,0,rot||0);m.position.set(x,y+.04,z);world.add(m)};
+  for(const [t,x,z,sz,r] of [['CONTROLE',-30,-40.5,7],['LABORATÓRIO',30.5,-41,8],['NORTE',.2,-33.7,5],['MIRANTE',-33.4,-24,6],['CURTA A',-16.5,-5.8,5,Math.PI/2],['CURTA B',17.5,-1.8,5,-Math.PI/2],
+    ['DOCA',55.8,9.2,4,-Math.PI/2],['FOSSO',29.7,17.2,5],['OFICINA',-22.3,16.5,6],['SUL',-1.3,29.8,4,Math.PI/2],['CARGA',36.2,25.5,5],['LONG A',-56.2,15.6,6,Math.PI/2],
+    ['HANGAR',-36.5,-11,7],['REATOR',37,-10,7],['DEFESA',0,-49.5,6],['ATAQUE',0,50,6]])label(t,x,z,sz,r);
+  // salas decoradas (perto das paredes, sem fechar caminho)
+  const deco=(fi,n,x,z,h,ry,col)=>{const y=P(x,z);if(y>TOP-1)return;kProp(fi,n,x,y,z,{h,ry});if(col)box(x,y,z,col[0],h*.9,col[1],null,{nomesh:true})};
+  for(const d of [
+    [3,'w12',-29,-48.2,1.5,0,[2.4,1]],[3,'w12',-25.5,-48.2,1.5,0,[2.4,1]],[3,'w13',-38.5,-48,1.8,.6,[1.2,1.2]],[3,'w5',-23.4,-37.6,2.6,0],      // controle
+    [3,'w6',36.5,-47.6,2,0,[1.5,1.5]],[3,'w6',33.8,-47.6,2,0,[1.5,1.5]],[2,'w5',24,-47.4,1.3,0,[1.4,1.4]],[2,'w6',38.6,-44,1.4,-1.2,[1.2,1.2]],[3,'w12',27.2,-48.2,1.4,0,[2.2,1]], // laboratório
+    [3,'w7',-26.8,21.8,1.3,0,[1.8,1.3]],[3,'w11',-14.5,21.6,2,Math.PI,[1.6,2.6]],[3,'w9',-28.4,13.6,1.1,0,[.8,.8]],[3,'w9',-27.4,13.9,1.1,0,[.8,.8]],[3,'w3',-17.8,13.6,1,0.3,[1.1,1.1]], // oficina
+    [3,'w9',58.2,18.5,1.1,0,[.8,.8]],[3,'w9',57.3,19.2,1.1,0,[.8,.8]],[3,'w2',57.8,-1.5,2,0,[1.8,1.8]],                                          // doca
+    [3,'w3',45,37.5,1.1,.2,[1.1,1.1]],[3,'w9',22.6,37,1.1,0,[.8,.8]],[3,'w8',47,26.5,1.6,0]                                                       // carga
+  ])deco(...d);
   // casinhas para atravessar por dentro (Long A e Carga)
   const hut=(x,z,w,d,alongZ)=>{const y=P(x,z),H=3.2;if(alongZ){wallZ(z-d/2,z+d/2,x-w/2,y,H,.3,hull,[]);wallZ(z-d/2,z+d/2,x+w/2,y,H,.3,hull,[]);wallX(x-w/2,x+w/2,z-d/2,y,H,.3,hull,[[x-1.4,x+1.4]]);wallX(x-w/2,x+w/2,z+d/2,y,H,.3,hull,[[x-1.4,x+1.4]])}
     else{wallX(x-w/2,x+w/2,z-d/2,y,H,.3,hull,[]);wallX(x-w/2,x+w/2,z+d/2,y,H,.3,hull,[]);wallZ(z-d/2,z+d/2,x-w/2,y,H,.3,hull,[[z-1.4,z+1.4]]);wallZ(z-d/2,z+d/2,x+w/2,y,H,.3,hull,[[z-1.4,z+1.4]])}
@@ -1283,7 +1300,7 @@ function addVehicle(kind,x,y,z,yaw){
   const v={i:VEH.length,kind,g,boat,x,y,z,yaw:yaw||0,spd:0,drv:'',pas:'',home:{x,y,z,yaw:yaw||0},nt:{x,y,z,yaw:yaw||0},last:0,net:0};VEH.push(v);return v;
 }
 const VNAME={jipe:'jipe',rover:'jipe lunar',bote:'bote'};
-function nearVeh(f){let b=null,bd=3.2;for(const v of VEH){const d=Math.hypot(v.x-f.pos.x,v.z-f.pos.z);if(d<bd&&Math.abs(v.y-f.pos.y)<2.5&&(!v.drv||!v.pas)){bd=d;b=v}}return b}
+function nearVeh(f){if(G.mode==='bomba')return null;let b=null,bd=3.2;for(const v of VEH){const d=Math.hypot(v.x-f.pos.x,v.z-f.pos.z);if(d<bd&&Math.abs(v.y-f.pos.y)<2.5&&(!v.drv||!v.pas)){bd=d;b=v}}return b}
 function vehLabel(f){if(f.veh)return 'Sair';const v=nearVeh(f);if(!v)return null;return !v.drv?'Dirigir':'Entrar'}
 function seatPos(v,seat){const sy=Math.sin(v.yaw),cy=Math.cos(v.yaw),off=seat==='d'?{x:-.45,z:.1}:{x:.45,z:.9};return {x:v.x+cy*off.x+sy*off.z,y:v.y+(v.boat?.5:.75),z:v.z-sy*off.x+cy*off.z}}
 function enterVeh(f,v){if(f.zombie||f.veh)return;const seat=!v.drv?'d':!v.pas?'p':null;if(!seat)return;if(seat==='d')v.drv=f.id;else v.pas=f.id;f.veh=v;f.seat=seat;f.stance=1;f.zoom=false;
@@ -1336,7 +1353,7 @@ function evEnd(){
   EV.k='';EV.f0=null;
 }
 function evTick(dt){
-  if(!mode||mode==='training'||LOBBY||G.mode==='coop')return;const k=MAPEV[mapName];if(!k)return;
+  if(!mode||mode==='training'||LOBBY||G.mode==='coop'||G.mode==='bomba')return;const k=MAPEV[mapName];if(!k)return;
   if(isAuthority()&&!EV.k&&prepT<=0&&!matchOver){EV.next-=dt;if(EV.next<=0){EV.next=rnd(80,120);evStart(k);if(mode==='mp')broadcast({t:'ev',k,on:1})}}
   if(!EV.k)return;EV.t-=dt;const f0=EV.f0,k_=Math.min(1,(EV.k==='meteoros'?18:24)-EV.t,EV.t)/1;
   const ramp=clamp(Math.min(((EV.k==='meteoros'?18:24)-EV.t)/2,EV.t/2),0,1);
@@ -1890,6 +1907,7 @@ function shoot(f,origin,dir,minT){
   const W_=WEAP[f.prim];f.mag--;f.fireCd=W_.rate;f.protect=0;hearShot(f);if(W_.sm&&f.mag>0){if(SMD[W_.sm].pump)f.cycT=.5;else if(SMD[W_.sm].bolt)f.cycT=.6}
   const loud=(f.kind==='local'?1:clamp(1-f.pos.distanceTo(me.pos)/45,0,.6))*(W_.quiet?.3:1);if(loud>0)sfx[W_.snd](loud);
   ensureGun(f.model,f.prim);f.model.g.updateMatrixWorld(true);f.model.tips[f.prim].getWorldPosition(tipW);
+  if(f===me&&FPV.g&&FPV.g.visible&&FPV.tip&&FPV.tip.parent){camera.updateMatrixWorld(true);FPV.tip.getWorldPosition(tipW)}
   if(W_.proj){
     const aim=cast(origin,dir,minT,f).p,v=aim.sub(tipW);if(v.lengthSq()<.01)v.copy(dir);v.normalize().add(new T.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(W_.spread+(f.bot?f.bot.err*.5:0))).normalize();
     v.multiplyScalar(W_.spd||(W_.proj==='rocket'?30:26));if(W_.proj==='gren')v.y+=2.5;
@@ -3063,8 +3081,8 @@ function fpvTick(dt,on){
   if(!FPV.g){FPV.g=new T.Group();camera.add(FPV.g)}
   const k=on?(me.cur==='prim'?'g:'+me.prim+':'+sideOf(me.char):'m:'+me.mel):'';
   if(k!==FPV.k){FPV.k=k;while(FPV.g.children.length)FPV.g.remove(FPV.g.children[0]);
-    FPV.sm=null;FPV.smL=null;
-    if(on&&me.cur==='prim'&&WEAP[me.prim].sm){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);FPV.sm=smBuild(smKey(sideOf(me.char),W_.sm),W_.len*.5);holder.add(FPV.sm);
+    FPV.sm=null;FPV.smL=null;FPV.tip=null;
+    if(on&&me.cur==='prim'&&WEAP[me.prim].sm){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);FPV.tip=new T.Object3D();FPV.sm=smBuild(smKey(sideOf(me.char),W_.sm),W_.len*.5,FPV.tip);FPV.sm.add(FPV.tip);holder.add(FPV.sm);
       if(W_.dualSm){const h2=new T.Group();h2.rotation.y=-Math.PI/2;h2.position.x=-.52;FPV.g.add(h2);FPV.smL=smBuild(smKey(sideOf(me.char),W_.sm),W_.len*.5);h2.add(FPV.smL)}}
     else if(on&&me.cur==='prim'){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);if(W_.proc)holder.add(procGun(W_.proc));else prop(GUNS+W_.model+'.gltf',0,0,0,{parent:holder,raw:true,keep:true,w:W_.len*.9,onload:()=>skinGun(holder,S.gskin)});
       if(me.prim==='dual'){const h2=new T.Group();h2.rotation.y=-Math.PI/2;h2.position.x=-.52;FPV.g.add(h2);prop(GUNS+'Pistol.gltf',0,0,0,{parent:h2,raw:true,keep:true,w:W_.len*.9,onload:()=>skinGun(h2,S.gskin)})}}
@@ -3565,6 +3583,7 @@ function startMatch(m,cfg){
   if(G.mode==='ctf')G.limit=3;if(G.mode==='dom')G.limit=150;
   me.name=S.name;if(m==='local')me.id='me';
   SKIPNAV=G.mode!=='coop';if(G.mode==='coop')buildArena();else if(G.map==='custom')buildCustom(G.cm||S.custom);else ({predio:buildTower,navio:buildShip,neve:buildSnow,shopping:buildMall,lua:buildMoon,kepler:buildKepler,represa:buildDam,fazenda:buildFarm,metro:buildMetro,castelo:buildCastle}[G.map]||buildBeach)();
+  if(G.mode==='bomba')GRAV=1;
   if(SKIPNAV){SKIPNAV=false;const sh=addSpawnShields(),nv=()=>mapName==='predio'?buildNavInter():buildNav();nv();if(checkShields(sh))nv()}
   autoHealth(BIGMAP[G.map]?9:G.map==='praia'?4:5);
   ZR.atk=0;ZR.bsite='A';ZR.ls=[0,0];

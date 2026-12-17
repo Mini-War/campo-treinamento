@@ -370,7 +370,6 @@ body.desk #edPlace,body.desk #edBreak{display:none}
 @keyframes playPulse{50%{box-shadow:0 0 38px rgba(255,191,60,.85),0 8px 0 #9c6400}}
 @media (prefers-reduced-motion:reduce){#mPlay{animation:none}}
 @media(max-height:460px){.mprof img{width:42px;height:42px}#mLeft .mbtn{min-height:44px}#mPlay{min-width:160px;min-height:60px;font-size:24px}}
-@media(max-width:700px){#mChar{bottom:auto;top:50%;left:auto;right:8px;transform:none;flex-direction:column}#mChar>div{min-width:0}}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 12px;max-height:56vh;overflow:auto;padding:2px}
 .ccard{position:relative;display:grid;gap:4px;align-content:start;justify-items:center;text-align:center;font:inherit;color:#eaf6f8;background:linear-gradient(160deg,#173a40,#0d1f24);border:2px solid rgba(255,191,60,.35);border-radius:12px;padding:10px 8px;cursor:default}
 button.ccard{cursor:pointer}
@@ -399,3 +398,13 @@ button.ccard{cursor:pointer}
 .sidebtn.b{color:#5bb8ff;border-color:#5bb8ff}.sidebtn.r{color:#ff6b5b;border-color:#ff6b5b}
 .ccard.sider{border-color:rgba(255,107,91,.45)}.ccard.sideb{border-color:rgba(91,184,255,.4)}
 .ccard.sel{border-color:var(--cy)}
+#mChar{background:none;padding:0;gap:10px;align-items:flex-end}
+.chpick{display:flex;align-items:center;gap:6px;background:rgba(8,20,24,.78);border-radius:26px;padding:4px 6px;border:2px solid}
+.chpick.b{border-color:rgba(91,184,255,.6)}.chpick.r{border-color:rgba(255,107,91,.6)}
+.chpick>div{display:grid;text-align:center;width:9.5em}
+.chpick em{font-style:normal;font-size:11px;font-weight:700}.chpick.b em{color:#5bb8ff}.chpick.r em{color:#ff6b5b}
+.chpick b{color:var(--amb);font-size:15px}.chpick span{font-size:11px;color:#bde;line-height:1.2}
+.chpick .arw{width:36px;height:36px;font-size:22px}
+#mChar{bottom:max(12px,env(safe-area-inset-bottom))}
+#mChar>.chpick{display:flex;min-width:0}
+@media(max-width:1000px){#mLeft{width:min(300px,29vw)}#mLeft .mbtn{padding:0 6px;font-size:14px}.chpick>div{width:5.6em}#mChar{left:calc(50% + 24px)}.chpick span{display:none}.chpick b{font-size:13px}.chpick .arw{width:30px;height:30px;font-size:18px;padding:0 0 3px}#mChar{gap:6px}}

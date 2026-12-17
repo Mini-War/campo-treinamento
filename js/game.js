@@ -1344,12 +1344,15 @@ const CHARS={
   ana:kn('Ana','female-a'),
   leo:kn('Léo','male-b'),
   agente:{name:'Agente',kind:'proc',color:0x6a2a2a,visor:0xffbf3c},
-  robo1:{name:'Robô Nível 1',kind:'parts',file:'models/tripo/robo1.glb',height:1.9},
-  robo2:{name:'Robô Nível 2',kind:'parts',file:'models/tripo/robo2.glb',height:1.9},
+  sold1:{name:'Soldado Nível 1',kind:'parts',file:'models/tripo/sold1.glb',height:1.9},
+  sold2:{name:'Soldado Nível 2',kind:'parts',file:'models/tripo/sold2.glb',height:1.9},
+  sold3:{name:'Soldado Nível 3',kind:'parts',file:'models/tripo/sold3.glb',height:1.9},
+  sold4:{name:'Soldado Nível 4',kind:'parts',file:'models/tripo/sold4.glb',height:1.9,rot:Math.PI*1.5},
+  sold5:{name:'Soldado Nível 5',kind:'parts',file:'models/tripo/sold5.glb',height:1.9},
   robo:{name:'Robô',kind:'gltf',file:'models/robot.glb',height:1.95,turn:Math.PI,bones:QB,anim:{idle:'Idle',walk:'Walking',run:'Running',jump:'Jump',death:'Death'}}
 };
 const CHAR_IDS=Object.keys(CHARS);
-if(S.char==='estelar')S.char='robo1';if(!CHARS[S.char])S.char='ninja';
+if(/^robo[12]$|^estelar$/.test(S.char))S.char='ninja';if(!CHARS[S.char])S.char='ninja';
 const gltfLoader=T.GLTFLoader?new T.GLTFLoader():null;
 function ensureChar(id){
   const C=CHARS[id];if(!C||(C.kind!=='gltf'&&C.kind!=='parts')||!gltfLoader||C.loading)return;C.loading=true;
@@ -1428,7 +1431,7 @@ function prepParts(C,g){
   g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);P[o.name]={geo,mat:o.material}}});
   const bb=new T.Box3();for(const k in P){P[k].geo.computeBoundingBox();bb.union(P[k].geo.boundingBox)}
   const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2,sc=C.height/Math.max(.01,bb.max.y-bb.min.y);
-  for(const k in P){const geo=P[k].geo;geo.translate(-cx,-bb.min.y,-cz);geo.scale(sc,sc,sc);geo.rotateY(Math.PI);geo.computeBoundingBox();geo.computeBoundingSphere()}
+  for(const k in P){const geo=P[k].geo;geo.translate(-cx,-bb.min.y,-cz);geo.scale(sc,sc,sc);geo.rotateY(Math.PI+(C.rot||0));geo.computeBoundingBox();geo.computeBoundingSphere()}
   const mat=(P.corpo||Object.values(P)[0]).mat;if(mat.map)mat.map.encoding=T.sRGBEncoding;mat.metalness=Math.min(mat.metalness==null?0:mat.metalness,.3);mat.roughness=Math.max(mat.roughness==null?1:mat.roughness,.45);
   if(!P.pernas){splitParts(C,Object.values(P)[0].geo,mat);return}
   const lg=P.pernas.geo,hip=lg.boundingBox.max.y*.92,idx=lg.index.array,pos=lg.attributes.position.array,L=[],R=[];
@@ -3061,8 +3064,9 @@ const CHAR_INFO={
   agente:{gold:2000,ab:'Mãos rápidas: recarrega 20% mais rápido',fx:{rel:.8}},cavaleiro:{gold:2000,ab:'Espadachim: corpo a corpo 35% mais forte',fx:{mel:1.35}},
   alien:{dia:40,ab:'Gravidade baixa: pula 25% mais alto',fx:{jump:1.25}},robozinho:{dia:40,ab:'Explosivo: +1 granada',fx:{nade:1}},
   ana:{dia:60,ab:'Médica: recupera vida 60% mais rápido',fx:{regen:1.6}},robo:{dia:80,ab:'Blindado: +25 de vida',fx:{hp:25}},
-  robo1:{lvl:3,ab:'Robô Nível 1: +10 de vida',fx:{hp:10}},robo2:{lvl:6,ab:'Robô Nível 2: +15 de vida e corre 4% mais',fx:{hp:15,spd:1.04}},
-  robo3:{lvl:10,soon:1,name:'Robô Nível 3'},robo4:{lvl:15,soon:1,name:'Robô Nível 4'},robo5:{lvl:20,soon:1,name:'Robô Nível 5'}
+  sold1:{lvl:5,ab:'+10 de vida',fx:{hp:10}},sold2:{lvl:15,ab:'+15 de vida e corre 3% mais',fx:{hp:15,spd:1.03}},
+  sold3:{lvl:30,ab:'+20 de vida e recarrega 10% mais rápido',fx:{hp:20,rel:.9}},sold4:{lvl:60,ab:'+25 de vida, corre 5% mais e recarrega 10% mais rápido',fx:{hp:25,spd:1.05,rel:.9}},
+  sold5:{lvl:100,ab:'+30 de vida, corre 6% mais, recarrega 15% mais rápido e tiros 5% mais fortes',fx:{hp:30,spd:1.06,rel:.85,dmg:1.05}}
 };
 const FREE_CHARS=['ninja','recruta','soldado'];
 const WINGS={anjo:{n:'Asas de anjo',gold:2500},morcego:{n:'Asas de morcego',gold:2500},jato:{n:'Asas a jato',dia:50},neon:{n:'Asas de neon',dia:80},fogo:{n:'Asas de fogo',dia:120}};
@@ -3075,7 +3079,7 @@ const PERKS={velo:{n:'Corredor',d:v=>'corre '+Math.round(v*100)+'% mais rápido'
   gran:{n:'Granadeiro',d:v=>'+'+v+' granada'+(v>1?'s':''),lv:[1,1,2,2]}};
 const PDEF={lvl:1,xp:0,gold:300,dia:20,av:'',games:0,wins:0,kills:0,own:{chars:[],wing:[],hat:[],sword:['ciano'],perks:{}},eq:{wing:'',hat:'',sword:'ciano',perks:['','']},daily:null};
 const P=S.prof=Object.assign(copy(PDEF),S.prof||{});P.own=Object.assign(copy(PDEF.own),P.own||{});P.eq=Object.assign(copy(PDEF.eq),P.eq||{});
-const xpNeed=l=>150+l*100;
+const xpNeed=l=>200+l*40;
 const charName=id=>CHARS[id]?CHARS[id].name:(CHAR_INFO[id]&&CHAR_INFO[id].name)||id;
 function charOwned(id){const ci=CHAR_INFO[id];if(!CHARS[id]||id==='zumbi')return false;if(FREE_CHARS.includes(id)||P.own.chars.includes(id))return true;if(ci&&ci.lvl)return P.lvl>=ci.lvl;return !ci}
 if(!charOwned(S.char))S.char='ninja';
@@ -3180,7 +3184,7 @@ function renderChars(){
   const g=$('pCharsG');g.textContent='';
   const ids=CHAR_IDS.filter(id=>id!=='zumbi').concat(Object.keys(CHAR_INFO).filter(id=>!CHARS[id]));
   for(const id of ids){const ci=CHAR_INFO[id]||{},own=charOwned(id),b=document.createElement('div');b.className='ccard'+(S.char===id?' sel':'')+(own?'':' lock');
-    const im=document.createElement('img');im.alt='';im.src=CHARS[id]?avImg(id):'img/char_robo2.png';if(!CHARS[id])im.style.filter='brightness(0)';const n=document.createElement('b');n.textContent=charName(id);const d=document.createElement('small');d.textContent=ci.soon?'Chega em breve':ci.ab||'';
+    const im=document.createElement('img');im.alt='';im.src=avImg(id);if(!CHARS[id])im.style.filter='brightness(0)';const n=document.createElement('b');n.textContent=charName(id);const d=document.createElement('small');d.textContent=ci.soon?'Chega em breve':ci.ab||'';
     const btn=document.createElement('button');btn.type='button';btn.className='btn sm'+(S.char===id?' g':'');
     if(ci.soon){btn.textContent='Nível '+ci.lvl;btn.disabled=true}
     else if(own){btn.textContent=S.char===id?'Usando':'Usar';btn.addEventListener('click',()=>{S.char=id;save();me.char=id;rebuildModel(me);renderChars();renderTop()})}

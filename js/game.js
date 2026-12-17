@@ -1459,9 +1459,9 @@ function splitParts(C,geo,mat){
   const H=C.height,bb=geo.boundingBox,hw=Math.max(bb.max.x,-bb.min.x),armX=hw*.5,hip=H*.37,neck=H*.62,sh=H*.54;
   const idx=geo.index?geo.index.array:[...Array(geo.attributes.position.count).keys()],pos=geo.attributes.position.array,B={head:[],body:[],armL:[],armR:[],legL:[],legR:[]};
   for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,cx=(pos[a]+pos[b]+pos[c])/3,cy=(pos[a+1]+pos[b+1]+pos[c+1])/3;
-    const k=cy>neck&&Math.abs(cx)<armX*1.4?'head':cy<hip&&Math.abs(cx)<armX*1.1?(cx<0?'legL':'legR'):'body';B[k].push(idx[i],idx[i+1],idx[i+2])}
+    const ax=Math.abs(cx),k=cy>neck&&ax<armX*1.4?'head':ax>armX&&cy>H*.2&&cy<sh+H*.06?(cx<0?'armL':'armR'):cy<hip?(cx<0?'legL':'legR'):'body';B[k].push(idx[i],idx[i+1],idx[i+2])}
   const part=(a,dx,dy)=>{const g2=new T.BufferGeometry();for(const k in geo.attributes)g2.setAttribute(k,geo.attributes[k].clone());g2.setIndex(a);g2.translate(-dx,-dy,0);return g2};
-  C.parts={mat,head:part(B.head,0,0),body:part(B.body,0,0),legL:part(B.legL,0,hip),legR:part(B.legR,0,hip),hip,shoulder:sh,half:armX};C.src=true;
+  C.parts={mat,head:part(B.head,0,0),body:part(B.body,0,0),legL:part(B.legL,0,hip),legR:part(B.legR,0,hip),armL:part(B.armL,-armX,sh),armR:part(B.armR,armX,sh),hip,shoulder:sh,half:armX};C.src=true;
 }
 function makeParts(C){
   const P=C.parts,g=new T.Group(),body=new T.Group(),vis=new T.Group();g.add(body);body.add(vis);g.rotation.order='YXZ';
@@ -2820,25 +2820,32 @@ function poseHero(f,dt){
     if(h.cur==='duck'&&h.acts.duck){const a=h.acts.duck;if(f.moveAmt>.04)a.timeScale=1;else{a.timeScale=0;if(a.time<.3)a.time=.3}}
     h.mixer.update(dt);
   }
-  if(h.body){const pr=f.alive&&f.stance===2?1:0,cr=f.alive&&f.stance===1&&(h.type==='proc'||h.type==='parts')?1:0;
-    h.body.rotation.x+=((pr?-Math.PI/2:0)-h.body.rotation.x)*Math.min(1,dt*10);h.body.position.y+=((pr?.32:0)-h.body.position.y)*Math.min(1,dt*10);
-    const sy=cr?.74:1;h.body.scale.y+=(sy-h.body.scale.y)*Math.min(1,dt*10)}
+  const sl=f.alive&&f.slide&&f.slide.t>0?1:0;
+  if(h.body){const pr=f.alive&&f.stance===2?1:0,cr=f.alive&&f.stance===1&&(h.type==='proc'||h.type==='parts')?1:0,kk=Math.min(1,dt*7);
+    const rx=pr?-Math.PI/2:sl?.42:cr?.12:0,py=pr?.32:sl?-.5:cr?-.3:0;
+    h.body.rotation.x+=(rx-h.body.rotation.x)*kk;h.body.position.y+=(py-h.body.position.y)*kk;h.body.scale.y+=(1-h.body.scale.y)*kk;
+    if(h.torso&&h.type==='parts')h.torso.rotation.x+=((cr&&!sl?.18:0)-h.torso.rotation.x)*kk}
   if(!h.g.visible)return;
   h.g.rotation.y=f.yaw;
   const walk=Math.sin(f.phase)*.7*Math.max(.15,f.moveAmt);
-  if(h.legs){if(f.ground){h.legs[0].rotation.x=walk;h.legs[1].rotation.x=-walk}else{h.legs[0].rotation.x=-.6;h.legs[1].rotation.x=.3}}
-  const aimUp=f.pitch*.9+(f.stance===2?Math.PI/2:0);
+  if(h.legs){let l0,l1;const cr=f.alive&&f.stance===1;
+    if(sl){l0=-1.35;l1=-1.05}else if(f.stance===2){l0=walk*.4;l1=-walk*.4}else if(cr){l0=-1.15+walk*.35;l1=-.55-walk*.35}else if(f.ground){l0=walk;l1=-walk}else{l0=-.6;l1=.3}
+    const kl=Math.min(1,dt*(f.ground&&!cr&&!sl&&f.stance!==2?30:9));h.legs[0].rotation.x+=(l0-h.legs[0].rotation.x)*kl;h.legs[1].rotation.x+=(l1-h.legs[1].rotation.x)*kl}
+  const aimUp=f.pitch*.9+(f.stance===2?Math.PI/2:0)-(sl?.42:0);const A0=h.arms[0].rotation,A1=h.arms[1].rotation,pa=[A0.x,A0.y,A0.z,A1.x,A1.y,A1.z];
+  f.adsK=(f.adsK||0)+(((f.zoom&&f.cur==='prim'&&f.reload<=0)?1:0)-(f.adsK||0))*Math.min(1,dt*10);
   if(f.zombie){const sw_=f.swing>0?Math.sin((1-f.swing/swingDur(f))*Math.PI):0;h.arms[1].rotation.set(Math.PI/2+aimUp-sw_*1.4,0,-sw_*.5);h.arms[0].rotation.set(Math.PI/2+aimUp-.1+walk*.2,0,.2)}
   else if(f.cur==='prim'){h.arms[1].rotation.set(Math.PI/2+aimUp,0,0);if(f.prim==='dual')h.arms[0].rotation.set(Math.PI/2+aimUp,0,-.05);else h.arms[0].rotation.set(Math.PI/2-.15+aimUp,0,.5);
     if(f.reload>0){const R=WEAP[f.prim].reload,k=clamp(1-f.reload/R,0,1),sn=Math.sin(k*Math.PI);h.arms[1].rotation.x-=sn*.55;h.arms[1].rotation.z+=sn*.7;h.arms[0].rotation.x=(Math.PI/2-.15+aimUp)*(1-sn*.95);h.arms[0].rotation.z=.5+sn*.35;
       if(!h.mag){h.mag=new T.Mesh(boxGeo(.13,.32,.18),M(0x2b2f36,{metalness:.5}));h.mag.position.set(0,-.52,0);h.arms[0].add(h.mag)}h.mag.visible=k>.2&&k<.85}
-    else if(h.mag)h.mag.visible=false}
+    else if(h.mag)h.mag.visible=false;
+    if(f.adsK>.01&&f.reload<=0){const a=f.adsK;A1.x+=.12*a;A1.z-=.32*a;if(f.prim!=='dual'){A0.z+=.25*a;A0.x+=.1*a}else A0.z+=.32*a}}
   else{
     h.arms[0].rotation.set(walk*.5,0,.1);
     if(f.swing>0){const pr=1-f.swing/swingDur(f);const a=pr<.25?2.4+2*pr:2.9-2.5*Math.min(1,(pr-.25)/.35);h.arms[1].rotation.set(a,0,-.5+pr*.8)}
     else h.arms[1].rotation.set(.9-walk*.3,0,-.2);
     if(h.mag)h.mag.visible=false;
   }
+  {const ka=Math.min(1,dt*(f.reload>0?18:12)),A=[A0,A0,A0,A1,A1,A1],ax=['x','y','z','x','y','z'];for(let i=0;i<6;i++){const v=A[i][ax[i]];A[i][ax[i]]=pa[i]+(v-pa[i])*ka}}
   if(h.type==='gltf'&&h.bones&&f.alive){
     h.g.updateMatrixWorld(true);
     for(const [i,bn,lb] of [[1,'armR','lowR'],[0,'armL','lowL']]){
@@ -2867,8 +2874,24 @@ function fpvTick(dt,on){
   FPV.g.visible=on&&!(me.zoom&&WEAP[me.prim].scope);
   if(!on)return;
   FPV.kick=Math.max(0,FPV.kick-dt*6);if(press.fire&&me.cur==='prim'&&me.fireCd>WEAP[me.prim].rate-.05)FPV.kick=Math.min(1,FPV.kick+.5);
-  const bob=Math.sin(me.phase)*.012*Math.min(1,me.moveAmt||0),ads=me.zoom&&WEAP[me.prim].ads,rl=me.reload>0?.18:0;
-  FPV.g.position.set(ads?0:.26,(ads?-.25:-.27)+bob-rl,(ads?-.5:-.5)+FPV.kick*.06);FPV.g.rotation.x=FPV.kick*.08+rl*1.5;
+  const bob=Math.sin(me.phase)*.012*Math.min(1,me.moveAmt||0)*(1-(FPV.ads||0)*.8),ads=me.zoom&&WEAP[me.prim].ads&&me.reload<=0&&me.cur==='prim';
+  FPV.ads=(FPV.ads||0)+((ads?1:0)-(FPV.ads||0))*Math.min(1,dt*12);const a=FPV.ads;
+  let rk=0,rx=0,rz=0,dy=0,mag=-1;
+  if(me.reload>0&&me.cur==='prim'){const R=WEAP[me.prim].reload*((me.fx&&me.fx.rel)||1),k=clamp(1-me.reload/R,0,1);
+    // inclina, tira o pente, coloca o novo e puxa o ferrolho
+    const inn=Math.min(1,k/.18),out=k>.82?Math.min(1,(k-.82)/.18):0;rk=inn*(1-out);rx=.15*rk;rz=.4*rk;dy=-.06*rk;
+    mag=k<.3?0:k<.5?(k-.3)/.2:k<.62?1-(k-.5)/.12:k<.8?0:-1;if(k>.84&&k<.95)dy-=Math.sin((k-.84)/.11*Math.PI)*.03}
+  if(!FPV.mag){FPV.mag=new T.Mesh(boxGeo(.05,.16,.08),M(0x2b2f36,{metalness:.5}));FPV.g.add(FPV.mag)}
+  if(FPV.mag.parent!==FPV.g)FPV.g.add(FPV.mag);FPV.mag.visible=mag>=0&&me.prim!=='bow'&&me.prim!=='flame';if(mag>=0)FPV.mag.position.set(0,-.12-mag*.28,-.08);
+  if(!FPV.hands){const gm=M(0x2a2f38,{roughness:.8});FPV.hands=[0,1].map(()=>{const q=new T.Group(),h_=new T.Mesh(boxGeo(.075,.085,.11),gm),cf=new T.Mesh(boxGeo(.085,.05,.14),M(0x30394a));cf.position.z=.1;q.add(h_,cf);return q})}
+  for(const q of FPV.hands)if(q.parent!==FPV.g)FPV.g.add(q);
+  {const gun=me.cur==='prim',dual=me.prim==='dual',[hr,hl]=FPV.hands;hr.visible=hl.visible=gun;
+   hr.position.set(0,-.09,.05);hr.rotation.set(.3,0,0);
+   if(dual){hl.position.set(-.52,-.09,.05);hl.rotation.set(.3,0,0)}
+   else if(mag>=0){hl.position.set(-.01,-.14-mag*.28,-.06);hl.rotation.set(-.2,0,.3)}
+   else{const r_=me.reload>0?rk:0;hl.position.set(-.04+r_*-.06,-.07-r_*.1,-.24+r_*.08);hl.rotation.set(.1,0,.5)}}
+  if(me.crouchK==null)me.crouchK=0;me.crouchK+=((me.stance===1?1:0)-me.crouchK)*Math.min(1,dt*8);
+  FPV.g.position.set(.26*(1-a),-.27+.02*a+bob+dy-me.crouchK*.015,-.5+FPV.kick*.06*(1-a*.5)+.06*a);FPV.g.rotation.set(FPV.kick*.08+rx,0,rz);
 }
 function aimTrajectory(){
   const show=press.gren&&me.alive&&mode&&(me.zombie?me.rockCd<=0:nadeN(me)>0);aimLine.visible=aimRing.visible=!!show;if(!show){if(aimDots[0].visible)for(const d of aimDots)d.visible=false;return}

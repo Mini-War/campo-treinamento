@@ -3717,40 +3717,46 @@ const LTABS=[['equip','Equipamento'],['sub','Submetralhadoras'],['fuzil','Fuzis'
 const SVG_SHIELD='<svg viewBox="0 0 60 40" fill="currentColor"><rect x="14" y="2" width="32" height="36" rx="5"/><rect x="20" y="8" width="20" height="5" rx="2" fill="#9fe8ff"/></svg>';
 function wepImg(k){if(k==='shield'){const d=document.createElement('span');d.className='wsvg';d.innerHTML=SVG_SHIELD;return d}const im=document.createElement('img');im.src=(sideOf(me.char)==='r'&&ALIEN_ICON.has(k)?'img/wa_':'img/w_')+k+'.png';im.alt='';im.loading='lazy';return im}
 const ALIEN_ICON=new Set(['pistol','silenciosa','mini','revolver','granadeira','shotgun','auto12','uzi','dualuzi','p90','semi','rifle','m4','lmg','thompson','minigun','sniper','hunt','awm','dmr','gren','fire','smoke','flash','sticky']);
+// tela de compra estilo competitivo: tudo numa tela só, em colunas numeradas
+const BUYCOLS=[['Pistolas',['pistol','silenciosa','mini','revolver','granadeira']],['Médias',['uzi','dualuzi','p90','thompson','shotgun','auto12']],['Fuzis',['rifle','semi','m4','lmg','minigun']],['Snipers',['sniper','hunt','dmr','awm']],['Equipamento',['@vest','@helm','@kit']]];
+let buyInfo='';
+setInterval(()=>{const el=document.querySelector('#load.show .buytop span');if(el&&prepT>0&&shopMode())el.textContent='Tempo de compra: '+fmt(prepT)},500);
+function buyTile(num,name,img,price,st,onClick,info){const b=document.createElement('button');b.type='button';b.className='bt'+(st?' '+st:'');
+  const n=document.createElement('i');n.textContent=num;const t=document.createElement('b');t.textContent=name;const pr=document.createElement('em');pr.textContent=price;
+  b.append(n,t,img,pr);b.addEventListener('click',()=>{buyInfo=info||'';onClick(b)});return b}
+function noMoney(b,price){sub('Falta $ '+(price-me.money)+' para comprar',1.4);b.classList.add('no');setTimeout(()=>b.classList.remove('no'),400)}
 function renderWeps(){
-  const box_=$('weps');box_.textContent='';const shop=shopMode();if(wepTab==='equip'&&!shop)wepTab='';
-  if(!wepTab)wepTab=S.main==='shield'?'esc':WEAP[S.main]?WEAP[S.main].cat:'fuzil';
-  const tabs=document.createElement('div');tabs.className='seg wtabs';
-  for(const [k,l] of LTABS){if(k==='equip'&&!shop)continue;const b=document.createElement('button');b.type='button';b.textContent=l;if(wepTab===k)b.className='sel';b.addEventListener('click',()=>{wepTab=k;renderWeps()});tabs.append(b)}
-  const grid=document.createElement('div');grid.className='wgrid';
-  const isG=WCATS.some(c=>c[0]===wepTab),key=wepTab==='pist'?'sec':isG||wepTab==='esc'?'main':wepTab;
-  if(wepTab==='equip'){renderEquip(box_,tabs);return}
-  const T_=wepTab==='esc'?{shield:SHIELD}:isG?WEAP:wepTab==='mel'?MELEE:THROW;
-  const labels=wepTab==='thr'?['Dano','Área','Alcance']:wepTab==='mel'?['Dano','Velocidade','Alcance']:wepTab==='esc'?['Dano','Proteção','Alcance']:['Dano','Cadência','Alcance'];
-  const hint=document.createElement('p');hint.className='whint';
-  hint.textContent=key==='thr'&&bombMode()?'Compre granadas para esta rodada. Elas ficam com você se sobreviver.':key==='main'?'Arma principal (slot 1). O escudo usa a sua pistola.':key==='sec'?'Pistola (slot 2). Sempre com você.':key==='mel'?'Corpo a corpo (slot 3).':'Você leva todas as granadas. Escolha qual vem primeiro; troque no botão ao lado da granada.';
-  for(const k of Object.keys(T_)){
-    if(T_[k].hidden||(isG&&T_[k].cat!==wepTab))continue;
-    const w=T_[k],sel=S[key]===k,b=document.createElement('button');b.className='wep'+(sel?' sel':'');b.type='button';
-    const hd=document.createElement('div');hd.className='whd';const n=document.createElement('b');n.textContent=w.name;hd.append(n,wepImg(k));const ds=document.createElement('small');ds.textContent=w.desc+(isG&&penTxt(k)?' '+penTxt(k)+'.':'');b.append(hd,ds);
-    const price=key==='main'||key==='sec'?priceOf(k):0;
-    if(price!=null&&(key==='main'||key==='sec')&&shop){const pr=document.createElement('em');pr.className='price'+(owns(me,k)?' own':price>me.money?' poor':'');pr.textContent=owns(me,k)?'Sua':'$ '+price;b.append(pr)}
-    if(key==='thr'&&NADE_MAX[k]){const c=document.createElement('em');const have=(me.nades&&me.nades[k])|0;if(bombMode()){c.className='price'+(have>=NADE_MAX[k]?' own':NADE_PRICE[k]>me.money?' poor':'');c.textContent=(have?have+'/'+NADE_MAX[k]+' · ':'')+'$ '+NADE_PRICE[k]}else{c.className='price own';c.textContent='× '+NADE_MAX[k]}b.append(c)}
-    labels.forEach((l,i)=>{const r=document.createElement('div');r.className='st';const s_=document.createElement('span');s_.textContent=l;const bar=document.createElement('i');bar.style.setProperty('--v',Math.round(w.stats[i]*100)+'%');r.append(s_,bar);b.append(r)});
-    b.addEventListener('click',()=>{
-      if(key==='thr'&&bombMode()){const have=(me.nades&&me.nades[k])|0;if(have>=NADE_MAX[k]){sub('Você já tem o máximo dessa granada',1.2);return}if(me.money<NADE_PRICE[k]){sub('Falta $ '+(NADE_PRICE[k]-me.money)+' para comprar',1.4);b.classList.add('no');setTimeout(()=>b.classList.remove('no'),400);return}me.money-=NADE_PRICE[k];me.nades[k]=have+1;me.thr=k;sfx.pick();S.thr=k;save();renderWeps();return}
-      if((key==='main'||key==='sec')&&shop&&!owns(me,k)){if(me.money<price){sub('Falta $ '+(price-me.money)+' para comprar',1.4);b.classList.add('no');setTimeout(()=>b.classList.remove('no'),400);return}me.money-=price;me.owned.add(k);sfx.pick()}
-      S[key]=k;save();
-      if(key==='mel'){me.mel=k;setHeroWeapon(me.model,me.prim,me.cur,me.mel,me.shield)}
-      else if(key==='thr'){if(me.nades&&me.nades[k]>0||!me.alive)me.thr=k}
-      else if(prepT>0&&me.alive&&!me.zombie){me.main=owns(me,S.main)?S.main:'';me.sec=owns(me,S.sec)?S.sec:'pistol';equip(me)}
-      renderWeps()});
-    grid.append(b);
-  }
-  const cur=document.createElement('p');cur.className='wsum';
+  const box_=$('weps');box_.textContent='';const shop=shopMode();box_.className='weps buy';
+  const top=document.createElement('div');top.className='buytop';
+  top.innerHTML='';const tl=document.createElement('span');tl.textContent=prepT>0&&shop?'Tempo de compra: '+fmt(prepT):'';const mo=document.createElement('b');mo.className='buymoney';mo.textContent=shop?'$ '+me.money:'';top.append(tl,mo);
+  const cols=document.createElement('div');cols.className='buycols';
+  const pick_=(k,key)=>{if(key==='main'||key==='sec'){if(shop&&!owns(me,k))return;S[key]=k;save();if(prepT>0&&me.alive&&!me.zombie||!mode){me.main=owns(me,S.main)?S.main:'';me.sec=owns(me,S.sec)?S.sec:'pistol';if(mode)equip(me)}}};
+  BUYCOLS.forEach(([title,list],ci)=>{const col=document.createElement('div');col.className='bcol';const h=document.createElement('h4');h.innerHTML='<i>'+(ci+1)+'</i>'+title;col.append(h);let i=0;
+    for(const k of list){
+      if(k[0]==='@'){if(!shop)continue;const e=k.slice(1),w=EQUIP[e];if(e==='kit'&&!(bombMode()&&me.team!==atkTeam()))continue;const have=e==='vest'?me.armor>=100:e==='helm'?me.armor>=100&&me.helmet:me.kit,price=equipPrice(e);
+        const im=document.createElement('img');im.src=e==='kit'?'img/w_gren.png':(sideOf(me.char)==='r'?'img/wa_':'img/w_')+e+'.png';im.alt='';if(e==='kit')im.style.opacity=0;
+        col.append(buyTile(++i,w.name,im,have?'Já tem':'$ '+price,have?'own':price>me.money?'poor':'',b=>{if(have)return;if(me.money<price){noMoney(b,price);return}me.money-=price;if(e==='vest')me.armor=100;else if(e==='helm'){me.armor=100;me.helmet=true}else me.kit=true;sfx.pick();renderWeps()},w.name+': '+w.desc));continue}
+      const w=WEAP[k];if(!w||w.hidden)continue;const key=w.cat==='pist'?'sec':'main',price=priceOf(k),own=!shop||owns(me,k),sel=S[key]===k;
+      col.append(buyTile(++i,w.name,wepImg(k),shop?(owns(me,k)?(sel?'Na mão':'Sua'):'$ '+price):(sel?'Escolhida':''),(sel?'sel ':'')+(shop&&!owns(me,k)&&price>me.money?'poor':''),b=>{
+        if(shop&&!owns(me,k)){if(me.money<price){noMoney(b,price);return}me.money-=price;me.owned.add(k);sfx.pick()}
+        pick_(k,key);renderWeps()},w.name+': '+w.desc+(penTxt(k)?' '+penTxt(k)+'.':'')))}
+    cols.append(col)});
+  // granadas e corpo a corpo embaixo
+  const bot=document.createElement('div');bot.className='buybot';
+  const gw=document.createElement('div');gw.className='bgrp';const gh=document.createElement('h4');gh.innerHTML='<i>6</i>Granadas';gw.append(gh);const gr=document.createElement('div');gr.className='brow';gw.append(gr);let gi=0;
+  for(const k of Object.keys(THROW)){const w=THROW[k];if(w.hidden)continue;const have=(me.nades&&me.nades[k])|0,max=NADE_MAX[k]||1;
+    const im=wepImg(k);const lbl=bombMode()?(have?have+'/'+max+' · ':'')+'$ '+NADE_PRICE[k]:(S.thr===k?'Primeira':'× '+max);
+    gr.append(buyTile(++gi,w.name,im,lbl,(S.thr===k?'sel ':'')+(bombMode()&&(have>=max?'own':NADE_PRICE[k]>me.money?'poor':'')),b=>{
+      if(bombMode()){if(have>=max){sub('Você já tem o máximo dessa granada',1.2);return}if(me.money<NADE_PRICE[k]){noMoney(b,NADE_PRICE[k]);return}me.money-=NADE_PRICE[k];me.nades[k]=have+1;me.thr=k;sfx.pick()}
+      S.thr=k;save();if(me.nades&&me.nades[k]>0||!me.alive)me.thr=k;renderWeps()},w.name+(w.desc?': '+w.desc:'')))}
+  const mw=document.createElement('div');mw.className='bgrp';const mh=document.createElement('h4');mh.innerHTML='<i>7</i>Corpo a corpo';mw.append(mh);const mr=document.createElement('div');mr.className='brow';mw.append(mr);let mi=0;
+  for(const k of Object.keys(MELEE)){const w=MELEE[k];if(w.hidden||k==='claw')continue;
+    mr.append(buyTile(++mi,w.name,wepImg(k),S.mel===k?'Escolhida':'',S.mel===k?'sel':'',()=>{S.mel=k;save();me.mel=k;setHeroWeapon(me.model,me.prim,me.cur,me.mel,me.shield);renderWeps()},w.name+(w.desc?': '+w.desc:'')))}
+  bot.append(gw,mw);
+  const inf=document.createElement('p');inf.className='buyinfo';
   const mn=owns(me,S.main)?S.main:'',sc=owns(me,S.sec)?S.sec:'pistol';
-  cur.textContent=(shop?'Dinheiro: $ '+me.money+' · ':'')+'Levando: '+(mn==='shield'?'Escudo':mn?WEAP[mn].name:'(sem principal)')+' · '+WEAP[sc].name+' · '+MELEE[S.mel].name+' · granada: '+THROW[S.thr].name;
-  box_.append(tabs,hint,grid,cur);
+  inf.textContent=buyInfo||('Levando: '+(mn==='shield'?'Escudo':mn?WEAP[mn].name:'(sem principal)')+' · '+WEAP[sc].name+' · '+MELEE[S.mel].name+' · granada: '+THROW[S.thr].name+(shop?'   ·   Proteção: '+(me.armor>0?'colete':'nenhuma')+(me.helmet?' + capacete':''):''));
+  box_.append(top,cols,bot,inf);
 }
 function equipPrice(k){if(k==='helm')return me.armor>=100&&!me.helmet?350:EQUIP.helm.price;return EQUIP[k].price}
 function renderEquip(box_,tabs){

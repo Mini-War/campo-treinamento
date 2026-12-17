@@ -409,3 +409,30 @@ button.ccard{cursor:pointer}
 #mChar>.chpick{display:flex;min-width:0}
 @media(max-width:1000px){#mLeft{width:min(300px,29vw)}#mLeft .mbtn{padding:0 6px;font-size:14px}.chpick>div{width:5.6em}#mChar{left:calc(50% + 24px)}.chpick span{display:none}.chpick b{font-size:13px}.chpick .arw{width:30px;height:30px;font-size:18px;padding:0 0 3px}#mChar{gap:6px}}
 .lvtest{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px;border:1px dashed rgba(255,191,60,.5);border-radius:10px;font-size:13px;color:#bcd}
+/* ===== tela de compra (estilo competitivo) ===== */
+#load .card{width:min(1100px,100%)}
+.weps.buy{display:block}
+.buytop{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;font-size:14px;color:#cfe3e6;min-height:20px}
+.buymoney{font-size:22px;color:#7dffb0}
+.buycols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.bcol{display:flex;flex-direction:column;gap:6px;min-width:0}
+.bcol h4,.bgrp h4{margin:0 0 2px;font-size:15px;color:#fff;font-weight:700;display:flex;gap:6px;align-items:center}
+.bcol h4 i,.bgrp h4 i{font-style:normal;color:#9bb;font-size:12px}
+.bt{position:relative;display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;min-height:68px;padding:3px 6px 3px;border-radius:6px;cursor:pointer;
+  font:inherit;color:#e8b64c;background:rgba(24,30,34,.92);border:2px solid rgba(255,255,255,.12);text-align:center;min-width:0}
+.bt:hover,.bt:focus-visible{border-color:rgba(255,255,255,.55);outline:none}
+.bt>i{position:absolute;left:5px;top:2px;font-style:normal;font-size:11px;color:#8a9aa0}
+.bt>b{justify-self:end;font-size:11px;font-weight:700;color:#e8b64c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding-left:12px}
+.bt>img{height:30px;max-width:100%;object-fit:contain}
+.bt>em{justify-self:end;font-style:normal;font-size:11px;color:#e6e6e6}
+.bt.sel{border-color:#e8b64c;background:rgba(60,48,20,.92)}
+.bt.own>em{color:#7dffb0}
+.bt.poor{opacity:.45}
+.bt.no{animation:shk .3s}
+@keyframes shk{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.buybot{display:grid;grid-template-columns:5fr 4fr;gap:10px;margin-top:8px}
+.brow{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.brow .bt{min-height:62px}
+.buyinfo{margin:8px 0 0!important;font-size:13px;color:#cfe3e6!important;min-height:18px}
+@media(max-width:760px){.buycols{grid-template-columns:repeat(3,minmax(0,1fr))}.buybot{grid-template-columns:1fr}}
+@media(max-height:460px){.bt{min-height:54px}.bt>img{height:24px}.brow .bt{min-height:52px}}

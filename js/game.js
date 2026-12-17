@@ -136,6 +136,11 @@ const STANCE_SPD=[1,.5,.25],STANCE_SPR=[1,.7,.5],STANCE_EYE=[1.6,1.15,.55];
 const WCATS=[['pist','Pistolas'],['sub','Submetralhadoras'],['fuzil','Fuzis'],['snip','Snipers'],['d12','12'],['expl','Explosivos'],['esp','Especiais']];
 {const WM={pistol:['pist',0],revolver_s:['pist',300],revolver:['pist',550],smg:['sub',800],semi:['fuzil',1300],m4:['fuzil',1500],lmg:['fuzil',2200],thompson:['sub',1400],minigun:['esp',3000],hunt:['snip',1200],awm:['snip',3200],silenciosa:['pist',450],mini:['pist',650],granadeira:['pist',900],auto12:['d12',1400],uzi:['sub',900],dualuzi:['sub',1300],p90:['sub',1500],rifle:['fuzil',1250],sniper:['snip',2000],dmr:['snip',1500],shotgun:['d12',900],cannon:['d12',1100],glauncher:['expl',2200],rocket:['expl',2800],bow:['esp',700],crossbow:['esp',1400],flame:['esp',1800],dual:['pist',600]};
  for(const k in WEAP){const m=WM[k]||['fuzil',1000];WEAP[k].cat=m[0];WEAP[k].price=m[1]}}
+// força de penetração (quantos 'metros de parede' a bala atravessa)
+const PEN={pistol:.25,silenciosa:.22,mini:.2,revolver:.45,granadeira:0,dual:.2,shotgun:.12,auto12:.12,uzi:.28,dualuzi:.25,p90:.4,thompson:.32,smg:.28,
+  rifle:.6,semi:.75,m4:.55,lmg:.8,minigun:.45,sniper:1.3,hunt:1.1,dmr:.95,awm:2.2};
+const penOf=k=>PEN[k]!=null?PEN[k]:.3;
+const penTxt=k=>{const v=PEN[k];return v==null||v===0?'':v<.3?'Atravessa: fraca':v<.7?'Atravessa: média':v<1.5?'Atravessa: forte':'Atravessa: muito forte'};
 const MONEY0=800;
 const BECON={win:2200,lose:1200,step:400,loseMax:2400,kill:250,plant:200,max:9000};
 const BPRICE={semi:2400,m4:3100,lmg:5200,thompson:2200,minigun:6000,hunt:2000,awm:5700,pistol:0,revolver_s:400,dual:500,revolver:700,silenciosa:450,mini:800,granadeira:1500,auto12:2000,uzi:1200,dualuzi:1700,p90:2300,smg:1250,rifle:2700,dmr:2900,sniper:4750,shotgun:1200,cannon:1700,glauncher:3800,rocket:5200,bow:1100,crossbow:2300,flame:2600,shield:1600};
@@ -180,7 +185,7 @@ function box(x,y0,z,w,h,d,mat,opt){
   let m=null;
   if(!opt.nomesh){m=new T.Mesh(boxGeo(w,h,d),mat);m.position.set(x,y0+h/2,z);if(opt.ry)m.rotation.y=opt.ry;world.add(m);
     if(opt.edges){const e=new T.LineSegments(new T.EdgesGeometry(m.geometry),opt.edgeMat||edgeMat);m.add(e)}}
-  if(!opt.nocol){const sw=opt.ry&&Math.abs(Math.sin(opt.ry))>.7;const hw=(sw?d:w)/2,hd=(sw?w:d)/2;boxes.push({minX:x-hw,maxX:x+hw,minY:y0,maxY:y0+h,minZ:z-hd,maxZ:z+hd})}
+  if(!opt.nocol){const sw=opt.ry&&Math.abs(Math.sin(opt.ry))>.7;const hw=(sw?d:w)/2,hd=(sw?w:d)/2;boxes.push({minX:x-hw,maxX:x+hw,minY:y0,maxY:y0+h,minZ:z-hd,maxZ:z+hd,mt:opt.mt||(mat&&mat.transparent&&mat.opacity<.6?'glass':null)})}
   return m;
 }
 function clearWorld(){scene.remove(world);world.traverse(o=>{if(o.isLineSegments)o.geometry.dispose()});world=new T.Group();scene.add(world);boxes=[];SPAWNS=[];TSPAWNS=[[],[]];PICKS=[];GATES=[];NAV=null;INTER=[];ICE=[];WATER=[];GRAV=1;VEH.length=0;WATERM=null;TERR=null;if(camera.far!==260){camera.far=260;camera.updateProjectionMatrix()}evReset()}
@@ -217,6 +222,11 @@ function rayBox(o,d,b){
   }
   return tmin>0?tmin:-1;
 }
+function rayBoxR(o,d,b){let tmin=-1e9,tmax=1e9;const mn=[b.minX,b.minY,b.minZ],mx=[b.maxX,b.maxY,b.maxZ],oo=[o.x,o.y,o.z],dd=[d.x,d.y,d.z];
+  for(let i=0;i<3;i++){if(Math.abs(dd[i])<1e-8){if(oo[i]<mn[i]||oo[i]>mx[i])return null}else{let t1=(mn[i]-oo[i])/dd[i],t2=(mx[i]-oo[i])/dd[i];if(t1>t2){const k=t1;t1=t2;t2=k}if(t1>tmin)tmin=t1;if(t2<tmax)tmax=t2;if(tmin>tmax)return null}}
+  return tmax>0?[tmin,tmax]:null}
+// resistência de cada material (por metro): vidro quase nada, caixa pouco, parede mais, metal grosso mais ainda
+const MATRES={glass:.08,crate:.45,wall:1,metal:1.35,rock:3};
 function rayWorld(o,d,max){let t=max;for(const b of boxes){const k=rayBox(o,d,b);if(k>0&&k<t)t=k}if(TERR)t=rayTerr(o,d,t);return t}
 const _lo=new T.Vector3(),_ld=new T.Vector3();
 function los(a,b){_ld.copy(b).sub(a);const L=_ld.length();if(L<.01)return true;_ld.divideScalar(L);return rayWorld(a,_ld,L)>=L-.05}
@@ -284,7 +294,7 @@ function prop(file,x,y,z,o){
   return g;
 }
 // caixa com colisão + modelo por cima
-function propBox(file,x,y0,z,w,h,d,o){o=o||{};box(x,y0,z,w,h,d,null,{nomesh:true,ry:o.ry});return prop(file,x,y0,z,Object.assign({fit:o.uniform?null:[w,h,d],h:o.uniform?h:null},o))}
+function propBox(file,x,y0,z,w,h,d,o){o=o||{};box(x,y0,z,w,h,d,null,{nomesh:true,ry:o.ry,mt:o.mt||'crate'});return prop(file,x,y0,z,Object.assign({fit:o.uniform?null:[w,h,d],h:o.uniform?h:null},o))}
 const sw90=ry=>Math.abs(Math.sin(ry||0))>.7;
 function desk(x,y,z,ry){
   const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry||0;world.add(g);
@@ -877,14 +887,14 @@ function buildKepler(){
     [32.1,-9.3,3,3,'D'],[43.9,-9.7,2.5,2.5,'H'],[43.9,-7,1.6,1.6,'L'],[39,-2,3,3,'D'],[25.8,-4.5,2.5,2.5,'H'],[42.6,3.4,3.2,5.2,'C'],[33.8,4.4,4.5,2.5,'C'],[28.7,3,3,2,'L'],[46.5,5.9,2.5,3,'L'],[58.3,3.9,3,3,'D'],
     [48.3,14.5,3.8,3.8,'H'],[54,14,3,2,'L'],[24.8,28.6,2.5,2.5,'H'],[40.8,33.5,4.5,2,'L'],[29,37.6,3.5,4.5,'H']];
   const HT={H:2.2,L:1.05,C:2.5,D:1.8},MODEL={H:['w2','w3'],L:['w0','w4'],C:['w1'],D:['w12','w7','w6']};
-  for(const [x,z,w,d,t] of COV){const y=P(x,z);if(y>TOP-1)continue;const h=HT[t];box(x,y,z,w,h,d,null,{nomesh:true});
+  for(const [x,z,w,d,t] of COV){const y=P(x,z);if(y>TOP-1)continue;const h=HT[t];box(x,y,z,w,h,d,null,{nomesh:true,mt:t==='C'||t==='D'?'metal':'crate'});
     const mm=MODEL[t]&&MODEL[t][(Math.abs(x*7+z*3)|0)%MODEL[t].length];
     if(mm){const rot=w<d;kProp(3,mm,x,y,z,{w:(rot?d:w)*.98,h,d:(rot?w:d)*.98,fit:'box',ry:rot?Math.PI/2:0})}
     else{box(x,y,z,w,h,d,t==='L'?hull:t==='C'?navy:dark,{nocol:true});box(x,y+h*.72,z,w+.04,h*.1,d+.04,t==='L'?yellow:cyan,{nocol:true})}}
   // radar no meio, em cima do bloco central
   {const x=-.45,z=-4.8,y=P(x,z);kProp(1,KEPLER_BIG.radar,x,y,z,{h:14});const l=new T.PointLight(0x39e6ff,.8,18);l.position.set(x,y+4,z);world.add(l)}
   // reator no meio do bomb B (cobertura de verdade)
-  {const x=36.7,z=-3.4,y=P(x,z);box(x,y,z,2.6,2.8,2.6,null,{nomesh:true});kProp(1,KEPLER_BIG.reator,x,y,z,{h:3.4})}
+  {const x=36.7,z=-3.4,y=P(x,z);box(x,y,z,2.6,2.8,2.6,null,{nomesh:true,mt:'metal'});kProp(1,KEPLER_BIG.reator,x,y,z,{h:3.4})}
   // construções em cima dos blocos (aparecem por cima das paredes)
   for(const [fi,n,x,z,h,ry] of KEPLER_DECOR){const y=P(x,z);if(y<TOP-.5)continue;kProp(fi,fi===1?KEPLER_BIG[n]:n,x,y,z,{h,ry})}
   // em cima dos blocos: painéis solares, antenas, parabólicas e pedras da lua (posições fixas, sem sorteio)
@@ -1885,7 +1895,8 @@ const hitCenter=(e,out)=>out.set(e.pos.x,e.D.hitY,e.pos.z);
 
 /* =================== tiro e dano =================== */
 const _c=new T.Vector3();
-function cast(o,d,minT,shooter){
+function cast(o,d,minT,shooter,pen){
+  if(pen>0)return castPen(o,d,minT,shooter,pen);
   let t=rayWorld(o,d,170),en=null,fi=null,head=false;
   for(const e of enemies){if(e.dead)continue;const k=raySphere(o,d,hitCenter(e,_c),e.D.hitR*1.12);if(k>minT&&k<t){t=k;en=e;fi=null}}
   for(const f of fighters){
@@ -1893,6 +1904,24 @@ function cast(o,d,minT,shooter){
     for(const [hx,hy,hz,r,hd] of hitParts(f)){const k=raySphere(o,d,_c.set(hx,hy,hz),r);if(k>minT&&k<t){t=k;fi=f;head=hd;en=null}}
   }
   return {t,e:en,f:fi,head,p:o.clone().addScaledVector(d,t)};
+}
+// a bala atravessa caixas, vidros e paredes finas conforme a força da arma; o dano cai do outro lado
+function castPen(o,d,minT,shooter,pen){
+  const stop=TERR?rayTerr(o,d,170):170,walls=[];
+  for(const b of boxes){const r=rayBoxR(o,d,b);if(!r||r[1]<=minT||r[0]>=stop)continue;walls.push([Math.max(r[0],minT),Math.min(r[1],stop),MATRES[b.mt||'wall']||1])}
+  walls.sort((a,b)=>a[0]-b[0]);
+  const tg=[];for(const e of enemies){if(e.dead)continue;const k=raySphere(o,d,hitCenter(e,_c),e.D.hitR*1.12);if(k>minT&&k<stop)tg.push({t:k,e,f:null,head:false})}
+  for(const f of fighters){if(f===shooter||!f.alive)continue;let best=null;for(const [hx,hy,hz,r,hd] of hitParts(f)){const k=raySphere(o,d,_c.set(hx,hy,hz),r);if(k>minT&&k<stop&&(!best||k<best.t))best={t:k,e:null,f,head:hd}}if(best)tg.push(best)}
+  tg.sort((a,b)=>a.t-b.t);let power=pen,mul=1,wi=0,ti=0,cur=minT;const holes=[];
+  for(;;){const w=walls[wi],g=tg[ti];
+    if(g&&(!w||g.t<w[0])){return {t:g.t,e:g.e,f:g.f,head:g.head,mul,holes,p:o.clone().addScaledVector(d,g.t)}}
+    if(!w)return {t:stop,e:null,f:null,head:false,mul,holes,p:o.clone().addScaledVector(d,stop)};
+    // pula alvos escondidos atrás de paredes já atravessadas
+    const a=Math.max(w[0],cur),b=w[1];if(b<=cur){wi++;continue}
+    const cost=(b-a)*w[2];
+    if(power<cost)return {t:a,e:null,f:null,head:false,mul,holes,p:o.clone().addScaledVector(d,a)};
+    power-=cost;mul*=Math.max(.15,1-cost/pen)*.8;holes.push(o.clone().addScaledVector(d,a),o.clone().addScaledVector(d,b));cur=b;wi++;
+    while(tg[ti]&&tg[ti].t<cur)ti++}
 }
 function hitParts(f){
   const p=f.pos;
@@ -1920,10 +1949,11 @@ function shoot(f,origin,dir,minT){
   const hitsBy=new Map();
   for(let i=0;i<W_.pellets;i++){
     const d=dir.clone().add(new T.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(spread)).normalize();
-    const h=cast(origin,d,minT,f);
+    const h=cast(origin,d,minT,f,W_.flame?0:penOf(f.prim));
+    if(h.holes)for(const q of h.holes)burst(q,0xd8d2c0,1,1.6);
     if(W_.flame&&h.t>W_.range){ends.push(origin.clone().addScaledVector(d,W_.range));continue}
     ends.push(h.p);
-    let dmg=W_.dmg*((f.fx&&f.fx.dmg)||1);if(W_.fall){const dist=h.p.distanceTo(origin);dmg*=clamp(1-(dist-W_.fall[0])/(W_.fall[1]-W_.fall[0]),.15,1)}
+    let dmg=W_.dmg*((f.fx&&f.fx.dmg)||1)*(h.mul||1);if(W_.fall){const dist=h.p.distanceTo(origin);dmg*=clamp(1-(dist-W_.fall[0])/(W_.fall[1]-W_.fall[0]),.15,1)}
     if(h.f){const prev=hitsBy.get(h.f)||{dmg:0,head:false,p:h.p};prev.dmg+=dmg*(h.head?W_.head:1);prev.head=prev.head||h.head;hitsBy.set(h.f,prev)}
     else if(h.e)damageEnemy(h.e,dmg,h.p,d.x,d.z,W_.pellets>1?.25:.6,f);
     else burst(h.p,0xffd27a,W_.pellets>1?1:3,2.5);
@@ -3702,7 +3732,7 @@ function renderWeps(){
   for(const k of Object.keys(T_)){
     if(T_[k].hidden||(isG&&T_[k].cat!==wepTab))continue;
     const w=T_[k],sel=S[key]===k,b=document.createElement('button');b.className='wep'+(sel?' sel':'');b.type='button';
-    const hd=document.createElement('div');hd.className='whd';const n=document.createElement('b');n.textContent=w.name;hd.append(n,wepImg(k));const ds=document.createElement('small');ds.textContent=w.desc;b.append(hd,ds);
+    const hd=document.createElement('div');hd.className='whd';const n=document.createElement('b');n.textContent=w.name;hd.append(n,wepImg(k));const ds=document.createElement('small');ds.textContent=w.desc+(isG&&penTxt(k)?' '+penTxt(k)+'.':'');b.append(hd,ds);
     const price=key==='main'||key==='sec'?priceOf(k):0;
     if(price!=null&&(key==='main'||key==='sec')&&shop){const pr=document.createElement('em');pr.className='price'+(owns(me,k)?' own':price>me.money?' poor':'');pr.textContent=owns(me,k)?'Sua':'$ '+price;b.append(pr)}
     if(key==='thr'&&NADE_MAX[k]){const c=document.createElement('em');const have=(me.nades&&me.nades[k])|0;if(bombMode()){c.className='price'+(have>=NADE_MAX[k]?' own':NADE_PRICE[k]>me.money?' poor':'');c.textContent=(have?have+'/'+NADE_MAX[k]+' · ':'')+'$ '+NADE_PRICE[k]}else{c.className='price own';c.textContent='× '+NADE_MAX[k]}b.append(c)}
@@ -4098,5 +4128,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={PEN,castPen,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
 }

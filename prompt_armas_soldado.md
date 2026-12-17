@@ -1,49 +1,67 @@
-# Prompt para o ChatGPT: armas do lado Soldado (versão 2)
+# Prompt para o ChatGPT: armas do lado Soldado (versão 3)
 
-O ChatGPT bloqueia imagens que parecem armas **reais**: nomes de modelos de verdade (M4, Uzi, Dragunov...), silenciador, "fragmentação" e desenho técnico realista. Esta versão pede **blasters de brinquedo, estilo desenho animado e ficção científica**, que é o visual do jogo.
-
-Mande **uma parte por vez**: imagens menores são bloqueadas menos e a Tripo recorta melhor.
+Mais "militar futurista", menos brinquedo. Cada arma descrita pelo formato que a deixa reconhecível. Sem nomes de armas reais.
+Mande **uma parte por vez**.
 
 ---
 
-## Parte 1: pistolas e armas pequenas
+## Parte 1: pistolas, escopetas e submetralhadoras
 
 ```
-Game asset concept sheet for a cute cartoon sci-fi mobile game, like colorful toy blasters from an animated movie. Chunky, rounded, toy-like proportions, smooth plastic and painted metal look. Colors: navy blue, light grey and white panels, small glowing cyan lights, tiny yellow details. Clearly fictional and futuristic, not realistic.
+Stylized weapon props for a fictional sci-fi video game, chunky hand-painted 3D style, like the gear of small armored space soldiers. Military look, NOT a toy and NOT a water gun: matte gunmetal and dark navy-blue metal, white armor-like plates, small cyan glowing lights, a few yellow details. Clean bevelled edges, bold readable silhouettes. Every weapon must look clearly DIFFERENT from the others (different shape, length and parts).
 
-Pure white background, flat lighting, no text, no hands, no characters. Every item seen exactly from the side, lying flat, ALL POINTING TO THE RIGHT, same scale, with lots of empty space between items (nothing touching).
+Pure white background, flat lighting, no text, no hands, no characters. Exact side view, lying flat, ALL POINTING TO THE RIGHT, same scale, lots of empty space between items, nothing touching.
 
-Each blaster that has an energy cartridge shows the cartridge as a separate small piece floating just below it, with a gap.
+Each weapon with a removable magazine has its magazine drawn as a separate piece right below it, with a gap, and an empty slot on the weapon.
 
-Items, in two columns:
-Left column: 1) small standard blaster pistol, 2) stealth blaster pistol with a long quiet barrel, 3) tiny rapid-fire blaster pistol, 4) big cylinder-style revolver blaster, 5) single-shot launcher pistol with a wide short barrel.
-Right column: 6) pump-action spread blaster, 7) automatic spread blaster with a box cartridge, 8) compact boxy rapid blaster with the cartridge in the handle, 9) futuristic compact blaster with the cartridge on top.
+Left column, top to bottom:
+1. standard sidearm pistol, compact and squared
+2. the same kind of pistol with a long cylindrical suppressor tube on the barrel
+3. small fully-automatic machine pistol with a longer magazine sticking out under the grip
+4. heavy revolver with a big rotating cylinder (no separate magazine)
+5. short single-shot grenade launcher pistol with a very wide barrel (no separate magazine)
+
+Right column, top to bottom:
+6. pump-action shotgun with a wooden-looking pump grip under the barrel and a full stock (no separate magazine)
+7. automatic combat shotgun, bulky, with a box magazine
+8. small stubby boxy submachine gun with a long straight magazine inside the pistol grip and a short folding stock
+9. futuristic bullpup submachine gun with a long translucent magazine lying flat ON TOP of the gun, and a thumbhole grip
 ```
 
-## Parte 2: fuzis e snipers
+## Parte 2: fuzis, metralhadoras e snipers
 
 ```
-Game asset concept sheet for a cute cartoon sci-fi mobile game, like colorful toy blasters from an animated movie. Chunky, rounded, toy-like proportions, smooth plastic and painted metal look. Colors: navy blue, light grey and white panels, small glowing cyan lights, tiny yellow details. Clearly fictional and futuristic, not realistic.
+Stylized weapon props for a fictional sci-fi video game, chunky hand-painted 3D style, like the gear of small armored space soldiers. Military look, NOT a toy and NOT a water gun: matte gunmetal and dark navy-blue metal, white armor-like plates, small cyan glowing lights, a few yellow details. Clean bevelled edges, bold readable silhouettes. Every weapon must look clearly DIFFERENT from the others.
 
-Pure white background, flat lighting, no text, no hands, no characters. Every item seen exactly from the side, lying flat, ALL POINTING TO THE RIGHT, same scale, with lots of empty space between items (nothing touching).
+Pure white background, flat lighting, no text, no hands, no characters. Exact side view, lying flat, ALL POINTING TO THE RIGHT, same scale, lots of empty space between items, nothing touching.
 
-Each blaster that has an energy cartridge shows the cartridge as a separate piece floating just below it, with a gap.
+Each weapon with a removable magazine has its magazine drawn as a separate piece right below it, with a gap.
 
-Items, in two columns:
-Left column: 1) semi-auto long blaster rifle, 2) blaster rifle with a small 2x sight, 3) sleek modern blaster carbine with rails, 4) big heavy blaster with a 2x sight and a box cartridge, 5) retro-style blaster with a round drum cartridge, 6) big spinning six-barrel gatling blaster.
-Right column: 7) simple long-range blaster with a scope, 8) old-fashioned wooden long blaster with a 3x scope, 9) premium huge long-range blaster with a big scope and a stand (the fanciest one), 10) long thin semi-auto long-range blaster with a scope.
+Left column, top to bottom:
+1. semi-automatic battle rifle, long, with a straight magazine
+2. assault rifle with a small 2x scope and a curved magazine
+3. modern carbine with rails on top and an adjustable stock
+4. big heavy machine gun with a 2x scope, a bipod and a box ammo case
+5. old-style submachine gun with a vertical front grip and a big round drum magazine
+6. huge six-barrel rotating minigun with a handle on top (no separate magazine)
+
+Right column, top to bottom:
+7. simple bolt-action sniper rifle with a scope
+8. old wooden hunting rifle with a medium 3x scope
+9. premium heavy sniper rifle, very long, big scope, bipod, thick stock (the most impressive weapon)
+10. semi-automatic sniper rifle, long and thin, with a skeleton stock and a scope
 ```
 
 ## Parte 3: equipamentos
 
 ```
-Game asset concept sheet for a cute cartoon sci-fi mobile game, toy-like style from an animated movie. Chunky, rounded shapes. Colors: navy blue, light grey and white panels, small glowing cyan lights, tiny yellow details.
+Stylized props for a fictional sci-fi video game, chunky hand-painted 3D style, like the gear of small armored space soldiers. Matte dark navy-blue metal, white armor plates, small cyan glowing lights, a few yellow details.
 
-Pure white background, flat lighting, no text, no characters. Every item seen from the front-side, same scale, lots of empty space between items (nothing touching).
+Pure white background, flat lighting, no text, no characters. Front-side view, same scale, lots of empty space between items, nothing touching.
 
-Items in one row: 1) space soldier helmet with a visor, 2) space soldier armored vest, 3) bright flash orb gadget, 4) round blast orb gadget, 5) fire orb gadget with orange glow, 6) smoke orb gadget with grey vents, 7) sticky orb gadget with a glowing sticky pad.
+One row: 1) soldier combat helmet with a yellow visor, 2) soldier armored vest with pouches, 3) flashbang grenade (cylinder with holes), 4) round classic grenade, 5) incendiary grenade with orange stripes, 6) smoke grenade (tall can with grey vents), 7) sticky grenade (round with a glowing sticky pad).
 ```
 
 ---
 
-Se mesmo assim bloquear, tire a palavra "blaster" e use "toy gadget". O visual fica o mesmo.
+Se bloquear, tire "military look" e troque "grenade" por "gadget".

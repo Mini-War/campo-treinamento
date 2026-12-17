@@ -1440,7 +1440,13 @@ const SMD={
   // parte 3: granadas (equipamentos)
   g_gren:{f:3,n:'w5'},g_fire:{f:3,n:'w4'},g_smoke:{f:3,n:'w3'},g_flash:{f:3,n:'w2'},g_sticky:{f:3,n:'w6'}
 };
-const SMF={files:{1:'models/armas/soldado1.glb',2:'models/armas/soldado2.glb',3:'models/armas/soldado3.glb'},nodes:{},st:{},wait:{}};
+// lado alienígena: mesmas armas, outro estilo (arquivos 4, 5 e 6). Usa as medidas da arma do soldado.
+{const A1={pistola:['w0','w2'],pump:['w1'],auto12:['w3','w3_mag'],silenciosa:['w4','w5'],mini:['w6','w8'],uzi:['w7','w10'],revolver:['w9'],p90:['w11','w13'],granadeira:['w12']};
+ for(const k in A1){const D=SMD[k],[n,mg]=A1[k];SMD['a_'+k]=Object.assign({},D,{f:4,n,mag:D.mag&&mg?Object.assign({},D.mag,{n:mg}):null})}
+ for(const k of ['semi','fuzil2x','m4','lmg','thompson','minigun','boltsn','hunt','awm','svd']){const D=SMD[k];SMD['a_'+k]=Object.assign({},D,{f:5,mag:D.mag?Object.assign({},D.mag):null})}
+ const G={gren:'w4',fire:'w5',smoke:'w3',flash:'w2',sticky:'w6'};for(const k in G)SMD['a_g_'+k]={f:6,n:G[k]}}
+const smKey=(side,key)=>side==='r'&&SMD['a_'+key]?'a_'+key:key;
+const SMF={files:{1:'models/armas/soldado1.glb',2:'models/armas/soldado2.glb',3:'models/armas/soldado3.glb',4:'models/armas/alien1.glb',5:'models/armas/alien2.glb',6:'models/armas/alien3.glb'},nodes:{},st:{},wait:{}};
 function smLoad(fi,cb){fi=fi||1;if(SMF.st[fi]===2){cb();return}(SMF.wait[fi]=SMF.wait[fi]||[]).push(cb);if(SMF.st[fi])return;SMF.st[fi]=1;
   const done=()=>{SMF.st[fi]=2;for(const f of SMF.wait[fi])f();SMF.wait[fi]=[]};
   gltfLoader.load(SMF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.3);SMF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
@@ -1476,8 +1482,8 @@ function ensureGun(h,k){
   const g=new T.Group();g.position.set(0,-.5,-.05);g.quaternion.copy(GUN_Q);g.visible=false;h.arm.add(g);
   const tip=new T.Object3D();tip.position.set(-W_.len*.8,.05,0);g.add(tip);h.guns[k]=g;h.tips[k]=tip;
   if(W_.proc){g.add(procGun(W_.proc));tip.position.set(-.45,.02,0);skinGun(g,h.gskin);return g}
-  if(W_.sm){const a=smBuild(W_.sm,W_.len,tip);g.add(a);h.smA=h.smA||{};h.smA[k]=a;
-    if(W_.dualSm){const gl=new T.Group();gl.position.set(0,-.5,-.05);gl.quaternion.copy(GUN_Q);gl.visible=false;h.arms[0].add(gl);h.dualLs=h.dualLs||{};h.dualLs[k]=gl;const a2=smBuild(W_.sm,W_.len);gl.add(a2);h.smA[k+'_L']=a2}
+  if(W_.sm){const sk=smKey(h.side,W_.sm),a=smBuild(sk,W_.len,tip);g.add(a);h.smA=h.smA||{};h.smA[k]=a;
+    if(W_.dualSm){const gl=new T.Group();gl.position.set(0,-.5,-.05);gl.quaternion.copy(GUN_Q);gl.visible=false;h.arms[0].add(gl);h.dualLs=h.dualLs||{};h.dualLs[k]=gl;const a2=smBuild(sk,W_.len);gl.add(a2);h.smA[k+'_L']=a2}
     return g}
   if(k==='dual'&&!h.dualL){const gl=new T.Group();gl.position.set(0,-.5,-.05);gl.quaternion.copy(GUN_Q);gl.visible=false;h.arms[0].add(gl);h.dualL=gl;prop(GUNS+'Pistol.gltf',0,0,0,{parent:gl,raw:true,keep:true,w:W_.len,onload:()=>skinGun(gl,h.gskin)})}
   prop(GUNS+W_.model+'.gltf',0,0,0,{parent:g,raw:true,keep:true,w:W_.len,onload:(m,_g,src,sc)=>{tip.position.set(src.bb.min.x*sc,(src.bb.max.y*.35)*sc,0);skinGun(g,h.gskin);if(W_.flame)m.traverse(o=>{if(o.isMesh&&!o.userData.c0){o.material=o.material.clone();o.material.color.lerp(new T.Color(0xd04a1a),.45)}});
@@ -1551,7 +1557,7 @@ function makeParts(C){
   const jet=new T.Mesh(new T.ConeGeometry(.13,.6,8),Basic(0x6fe6ff,Object.assign({opacity:.85},ADD)));jet.position.set(0,.6,.32);jet.rotation.x=Math.PI;jet.visible=false;body.add(jet);
   return Object.assign({type:'parts',g,body,legs,arms,jet,armor:null,inner:vis,head,torso},W_);
 }
-function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;ensureChar(charId);if(C.kind==='parts'&&C.parts)return makeParts(C);if(C.kind==='gltf'&&C.src)return makeGltf(C);return makeProc(C.kind==='proc'?C:CHARS.ninja,false)}
+function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;ensureChar(charId);const h=C.kind==='parts'&&C.parts?makeParts(C):C.kind==='gltf'&&C.src?makeGltf(C):makeProc(C.kind==='proc'?C:CHARS.ninja,false);h.side=sideOf(charId);return h}
 function ensureShield(h){
   if(h.shieldM)return h.shieldM;const g=new T.Group();
   const pl=new T.Mesh(boxGeo(.74,1.08,.06),M(0x2a3a48,{metalness:.55,roughness:.35,transparent:true,opacity:.9}));
@@ -2201,10 +2207,10 @@ function flashBang(p,owner){
   }
 }
 const grenadeVel=d=>d.clone().multiplyScalar(15).add(new T.Vector3(0,4.5,0));
-function grenMesh(k){if(SMD['g_'+k]){const g=new T.Group(),D=SMD['g_'+k];const ph=new T.Mesh(grenGeo,grenMat);g.add(ph);
-    smLoad(3,()=>{const src=SMF.nodes['3:'+D.n];if(!src)return;const bb=src.geometry.boundingBox,h=Math.max(bb.max.y-bb.min.y,bb.max.x-bb.min.x);const m=new T.Mesh(src.geometry,src.material);m.scale.setScalar(.34/h);g.add(m);g.remove(ph)});return g}
+function grenMesh(k,side){const gk=smKey(side,'g_'+k);if(SMD[gk]){const g=new T.Group(),D=SMD[gk];const ph=new T.Mesh(grenGeo,grenMat);g.add(ph);
+    smLoad(D.f,()=>{const src=SMF.nodes[D.f+':'+D.n];if(!src)return;const bb=src.geometry.boundingBox,h=Math.max(bb.max.y-bb.min.y,bb.max.x-bb.min.x);const m=new T.Mesh(src.geometry,src.material);m.scale.setScalar(.34/h);g.add(m);g.remove(ph)});return g}
   const g=new T.Group();g.add(new T.Mesh(grenGeo,grenMat));if(THROW[k].tint!=null){const b=new T.Mesh(new T.TorusGeometry(.14,.04,6,14),Basic(THROW[k].tint));b.rotation.x=Math.PI/2;g.add(b)}const pr=prop(GUNS+THROW[k].model+'.gltf',0,-.2,0,{parent:g,keep:true,h:.42,onload:()=>{g.children[0].visible=false}});return g}
-function addGrenade(p,v,owner,k){k=THROW[k]?k:'gren';const m=grenMesh(k);m.position.copy(p);scene.add(m);grenades.push({m,v:v.clone(),fuse:k==='smoke'?1.6:k==='flash'?1.4:1.5,owner,k,stuck:null})}
+function addGrenade(p,v,owner,k){k=THROW[k]?k:'gren';const m=grenMesh(k,owner&&owner.char?sideOf(owner.char):'b');m.position.copy(p);scene.add(m);grenades.push({m,v:v.clone(),fuse:k==='smoke'?1.6:k==='flash'?1.4:1.5,owner,k,stuck:null})}
 const projs=[],fires=[],rockGeo=new T.DodecahedronGeometry(.2),rockMat=M(0x8a8178,{roughness:1}),acidMat=Basic(0x8dff3a);
 function addProj(p,v,owner,k){
   let m;if(k==='rocket'){m=new T.Group();const b=new T.Mesh(new T.CylinderGeometry(.09,.09,.6,8),M(0x5a6b3a));b.rotation.x=Math.PI/2;m.add(b);const c=new T.Mesh(new T.ConeGeometry(.09,.25,8),M(0xd04a2a));c.rotation.x=-Math.PI/2;c.position.z=-.42;m.add(c);
@@ -2945,11 +2951,11 @@ function poseHero(f,dt){
 const FPV={g:null,k:'',kick:0};
 function fpvTick(dt,on){
   if(!FPV.g){FPV.g=new T.Group();camera.add(FPV.g)}
-  const k=on?(me.cur==='prim'?'g:'+me.prim:'m:'+me.mel):'';
+  const k=on?(me.cur==='prim'?'g:'+me.prim+':'+sideOf(me.char):'m:'+me.mel):'';
   if(k!==FPV.k){FPV.k=k;while(FPV.g.children.length)FPV.g.remove(FPV.g.children[0]);
     FPV.sm=null;FPV.smL=null;
-    if(on&&me.cur==='prim'&&WEAP[me.prim].sm){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);FPV.sm=smBuild(W_.sm,W_.len*.5);holder.add(FPV.sm);
-      if(W_.dualSm){const h2=new T.Group();h2.rotation.y=-Math.PI/2;h2.position.x=-.52;FPV.g.add(h2);FPV.smL=smBuild(W_.sm,W_.len*.5);h2.add(FPV.smL)}}
+    if(on&&me.cur==='prim'&&WEAP[me.prim].sm){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);FPV.sm=smBuild(smKey(sideOf(me.char),W_.sm),W_.len*.5);holder.add(FPV.sm);
+      if(W_.dualSm){const h2=new T.Group();h2.rotation.y=-Math.PI/2;h2.position.x=-.52;FPV.g.add(h2);FPV.smL=smBuild(smKey(sideOf(me.char),W_.sm),W_.len*.5);h2.add(FPV.smL)}}
     else if(on&&me.cur==='prim'){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);if(W_.proc)holder.add(procGun(W_.proc));else prop(GUNS+W_.model+'.gltf',0,0,0,{parent:holder,raw:true,keep:true,w:W_.len*.9,onload:()=>skinGun(holder,S.gskin)});
       if(me.prim==='dual'){const h2=new T.Group();h2.rotation.y=-Math.PI/2;h2.position.x=-.52;FPV.g.add(h2);prop(GUNS+'Pistol.gltf',0,0,0,{parent:h2,raw:true,keep:true,w:W_.len*.9,onload:()=>skinGun(h2,S.gskin)})}}
     else if(on){const M_=MELEE[me.mel]||MELEE.sword;if(M_.model){const holder=new T.Group();holder.rotation.set(-.4,0,.3);FPV.g.add(holder);prop(GUNS+M_.model+'.gltf',0,0,0,{parent:holder,raw:true,keep:true,h:M_.len})}
@@ -3549,7 +3555,8 @@ function openLoad(kind){
 let wepTab='';
 const LTABS=[['equip','Equipamento'],['sub','Submetralhadoras'],['fuzil','Fuzis'],['snip','Snipers'],['d12','12'],['esp','Especiais'],['pist','Pistolas'],['mel','Corpo a corpo'],['thr','Granadas']];
 const SVG_SHIELD='<svg viewBox="0 0 60 40" fill="currentColor"><rect x="14" y="2" width="32" height="36" rx="5"/><rect x="20" y="8" width="20" height="5" rx="2" fill="#9fe8ff"/></svg>';
-function wepImg(k){if(k==='shield'){const d=document.createElement('span');d.className='wsvg';d.innerHTML=SVG_SHIELD;return d}const im=document.createElement('img');im.src='img/w_'+k+'.png';im.alt='';im.loading='lazy';return im}
+function wepImg(k){if(k==='shield'){const d=document.createElement('span');d.className='wsvg';d.innerHTML=SVG_SHIELD;return d}const im=document.createElement('img');im.src=(sideOf(me.char)==='r'&&ALIEN_ICON.has(k)?'img/wa_':'img/w_')+k+'.png';im.alt='';im.loading='lazy';return im}
+const ALIEN_ICON=new Set(['pistol','silenciosa','mini','revolver','granadeira','shotgun','auto12','uzi','dualuzi','p90','semi','rifle','m4','lmg','thompson','minigun','sniper','hunt','awm','dmr','gren','fire','smoke','flash','sticky']);
 function renderWeps(){
   const box_=$('weps');box_.textContent='';const shop=shopMode();if(wepTab==='equip'&&!shop)wepTab='';
   if(!wepTab)wepTab=S.main==='shield'?'esc':WEAP[S.main]?WEAP[S.main].cat:'fuzil';
@@ -3592,7 +3599,7 @@ function renderEquip(box_,tabs){
   for(const k of Object.keys(EQUIP)){if(k==='kit'&&!(bombMode()&&me.team!==atkTeam()))continue;
     const w=EQUIP[k],have=k==='vest'?me.armor>=100:k==='helm'?me.armor>=100&&me.helmet:me.kit,price=equipPrice(k);
     const b=document.createElement('button');b.type='button';b.className='wep'+(have?' sel':'');const hd=document.createElement('div');hd.className='whd';const n=document.createElement('b');n.textContent=w.name;
-    const ic=k!=='kit'?Object.assign(document.createElement('img'),{src:'img/w_'+k+'.png',alt:''}):document.createElement('span');if(k==='kit')ic.className='wsvg';if(k==='kit')ic.innerHTML=k==='kit'?'<svg viewBox="0 0 60 40" fill="currentColor"><rect x="10" y="10" width="40" height="24" rx="3"/><rect x="24" y="4" width="12" height="8" rx="2"/><path d="M30 14v16M22 22h16" stroke="#0a1518" stroke-width="4"/></svg>':'<svg viewBox="0 0 60 40" fill="currentColor"><path d="M18 4h24l6 8v24H12V12z"/>'+(k==='helm'?'<circle cx="30" cy="9" r="7" fill="#cfe"/>':'')+'</svg>';
+    const ic=k!=='kit'?Object.assign(document.createElement('img'),{src:(sideOf(me.char)==='r'?'img/wa_':'img/w_')+k+'.png',alt:''}):document.createElement('span');if(k==='kit')ic.className='wsvg';if(k==='kit')ic.innerHTML=k==='kit'?'<svg viewBox="0 0 60 40" fill="currentColor"><rect x="10" y="10" width="40" height="24" rx="3"/><rect x="24" y="4" width="12" height="8" rx="2"/><path d="M30 14v16M22 22h16" stroke="#0a1518" stroke-width="4"/></svg>':'<svg viewBox="0 0 60 40" fill="currentColor"><path d="M18 4h24l6 8v24H12V12z"/>'+(k==='helm'?'<circle cx="30" cy="9" r="7" fill="#cfe"/>':'')+'</svg>';
     hd.append(n,ic);const ds=document.createElement('small');ds.textContent=w.desc;b.append(hd,ds);
     const pr=document.createElement('em');pr.className='price'+(have?' own':price>me.money?' poor':'');pr.textContent=have?'Já tem':'$ '+price;b.append(pr);
     b.addEventListener('click',()=>{if(have)return;if(me.money<price){sub('Falta $ '+(price-me.money)+' para comprar',1.4);b.classList.add('no');setTimeout(()=>b.classList.remove('no'),400);return}

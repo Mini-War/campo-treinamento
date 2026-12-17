@@ -835,7 +835,7 @@ function terrMesh(colFn){const t=TERR,N=t.n,g=new T.PlaneGeometry(t.half*2,t.hal
 
 /* ----- Estação Kepler: base na Lua, feita a partir da planta do jogador (120 x 102 m) ----- */
 // modelos feitos na Tripo (recortados no Blender): kepler1 = construções, kepler2 = naves e coisas alienígenas, kepler3 = coberturas, kepler4 = pedras
-const KPF={files:{1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb',5:'models/mapas/kepler5.glb',6:'models/mapas/kepler6.glb',7:'models/mapas/kepler7.glb'},nodes:{},st:{},wait:{}};
+const KPF={files:{1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb',5:'models/mapas/kepler5.glb',6:'models/mapas/kepler6.glb',7:'models/mapas/kepler7.glb',8:'models/mapas/kepler8.glb',9:'models/mapas/kepler9.glb',10:'models/mapas/kepler10.glb'},nodes:{},st:{},wait:{}};
 function kLoad(fi,cb){if(KPF.st[fi]===2){cb();return}(KPF.wait[fi]=KPF.wait[fi]||[]).push(cb);if(KPF.st[fi])return;KPF.st[fi]=1;
   const done=()=>{KPF.st[fi]=2;for(const f of KPF.wait[fi])f();KPF.wait[fi]=[]};
   gltfLoader.load(KPF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.25);KPF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
@@ -869,7 +869,23 @@ function buildKepler(){
      const H=TOP-fl;ps.set(fx,fl+H/2,fz);sc.set(h?L:.24,H,h?.24:L);m4.compose(ps,q,sc);pan.setMatrixAt(i,m4);
      ps.set(fx-(h?0:sd*.02),fl+.3+.35,fz-(h?sd*.02:0));sc.set(h?L:.26,.7,h?.26:L);m4.compose(ps,q,sc);bas.setMatrixAt(i,m4);
      for(const yy of [2.9,TOP-fl-.25]){ps.set(fx-(h?0:sd*.03),fl+yy,fz-(h?sd*.03:0));sc.set(h?L*.98:.27,.09,h?.27:L*.98);m4.compose(ps,q,sc);str.setMatrixAt(si++,m4)}});
-   pan.instanceMatrix.needsUpdate=bas.instanceMatrix.needsUpdate=str.instanceMatrix.needsUpdate=true}
+   pan.instanceMatrix.needsUpdate=bas.instanceMatrix.needsUpdate=str.instanceMatrix.needsUpdate=true
+   // painéis da Tripo (parede com canos, X, ventilador, porta, plantas e janelas) cobrindo as paredes; um desenho por tipo
+   const w0=world;let got=0;const ready=()=>{if(++got<2||world!==w0)return;
+     const TYPES=[['9:w2',10],['9:w0',2],['9:w1',2],['9:w5',2],['9:w4',1],['9:w3',1],['8:w1',1.2],['8:w2',1],['8:w0',.8]],UP=[['9:w2',6],['8:w2',2],['8:w1',2],['8:w0',1]];
+     const tot=TYPES.reduce((a,t)=>a+t[1],0),utot=UP.reduce((a,t)=>a+t[1],0),lists={};
+     const pickT=(arr,sum,r)=>{let a=r*sum;for(const [k,wt] of arr){a-=wt;if(a<=0)return k}return arr[0][0]};
+     W.forEach((w,wi)=>{const [t,a,b,c,sd]=w,L=b-a,h=t==='h';if(L<.9)return;const n=Math.max(1,Math.round(L/3)),pw=L/n;
+       for(let k=0;k<n;k++){const mid=a+pw*(k+.5),fx=h?mid:c-sd*.3,fz=h?c-sd*.3:mid,fl=P(h?mid:c-sd*.6,h?c-sd*.6:mid);if(fl>TOP-1)continue;
+         const Hh=TOP-fl,rows=Math.max(1,Math.round(Hh/3)),ph=Hh/rows,ry=h?(sd>0?Math.PI:0):(sd>0?-Math.PI/2:Math.PI/2);
+         for(let r=0;r<rows;r++){const rr=Math.abs(Math.sin((wi*31+k*17+r*7)*12.9898)*43758.5453)%1;const key=r===0?pickT(TYPES,tot,rr):pickT(UP,utot,rr);
+           (lists[key]=lists[key]||[]).push([fx,fl+ph*(r+.5),fz,pw,ph,ry])}}});
+     const m4=new T.Matrix4(),q=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),nm=new T.Matrix4(),YA=new T.Vector3(0,1,0);
+     for(const key in lists){const src=KPF.nodes[key];if(!src)continue;const bb=src.geometry.boundingBox,sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
+       nm.makeTranslation(-(bb.min.x+bb.max.x)/2,-(bb.min.y+bb.max.y)/2,-bb.max.z);const L_=lists[key],im=new T.InstancedMesh(src.geometry,src.material,L_.length);
+       L_.forEach(([x,y,z,pw,ph,ry],i)=>{q.setFromAxisAngle(YA,ry);ps.set(x,y,z);sc.set(pw/sx,ph/sy,.25/sz);m4.compose(ps,q,sc).multiply(nm);im.setMatrixAt(i,m4)});
+       im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;world.add(im)}};
+   kLoad(8,ready);kLoad(9,ready)}
   // céu: estrelas, planeta com anel e a Terra
   {const g=new T.BufferGeometry(),n=1200,a=new Float32Array(n*3);for(let i=0;i<n;i++){const u=rnd(0,6.28),v=rnd(.03,1.5),r=600;a[i*3]=Math.cos(u)*Math.cos(v)*r;a[i*3+1]=Math.sin(v)*r;a[i*3+2]=Math.sin(u)*Math.cos(v)*r}
    g.setAttribute('position',new T.BufferAttribute(a,3));world.add(new T.Points(g,new T.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false,fog:false})))
@@ -927,6 +943,8 @@ function buildKepler(){
     else if(a<.6)kProp(3,'w8',x,TOP,z,{h:1.8,ry:a*10});else if(a<.7)kProp(3,'w5',x,TOP,z,{h:3.5});else if(a<.78)kProp(3,'w13',x,TOP,z,{h:2.2,ry:a*30})}}
   // postes de luz nos corredores
   for(const [x,z,ry] of [[-6,-30,0],[6,-30,0],[-56,6,0],[-56,34,0],[44,22,0],[20,40,0],[-20,40,0],[-12,30,0],[16,-14,0],[-20,-20,0]]){const y=P(x,z);if(y>TOP-1)continue;kProp(3,'w10',x,y,z,{h:3.6,ry});box(x,y,z,.35,3.6,.35,null,{nomesh:true})}
+  // tetos (arco de vidro) sobre os corredores curtos
+  for(const [x,z0,z1,w] of [[-16,-11,1,6.4],[17.3,-8,4,6.4]])for(let z=z0;z<z1;z+=3){kProp(10,'w0',x,TOP-.1,z+1.5,{w,h:2.6,d:3.05,fit:'box'})}
   // nomes das áreas pintados no chão (como na planta)
   const label=(t,x,z,sz,rot)=>{const y=P(x,z);if(y>TOP-1)return;const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');
     g2.font='bold 84px "Chakra Petch",sans-serif';{const w=g2.measureText(t).width;if(w>470)g2.font='bold '+Math.floor(84*470/w)+'px "Chakra Petch",sans-serif'}g2.textAlign='center';g2.textBaseline='middle';g2.lineWidth=10;g2.strokeStyle='rgba(20,30,48,.55)';g2.strokeText(t,256,66);g2.fillStyle='rgba(235,242,250,.85)';g2.fillText(t,256,66);

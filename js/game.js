@@ -18,8 +18,8 @@ const BASE={streak:58,gswap:44,stick:150,fire:96,scope:62,jump:70,skill:64,grena
 const MODEN={bomba:'Plante a bomba',tdm:'Mata-mata em equipe',dm:'Todos contra todos',zombi:'Zumbis 3×3',ctf:'Capturar a bandeira',dom:'Domínio',rei:'Caça ao rei',infec:'Infecção',coop:'Sobrevivência'};
 const MODED={bomba:'Ataque leva a bomba até o local A ou B. Defesa impede ou desarma. Sem renascer na rodada. Compra de armas a cada rodada. 5 rodadas vencem.',tdm:'Dois times. Cada abate vale um ponto. Tem loja de armas.',dm:'Cada um por si. Tem loja de armas.',zombi:'Humanos contra zumbis em rodadas. Vence quem ganhar 3.',ctf:'Roube a bandeira do outro time e leve para a sua base. 3 capturas vencem.',dom:'Domine os pontos A, B e C. Cada ponto dá 1 ponto por segundo. 150 vencem.',rei:'Cada time tem um rei com mais vida. Derrube o rei inimigo para vencer a rodada.',infec:'Todos começam humanos. Um vira zumbi e quem ele pegar também vira.',coop:'Você e seus amigos contra ondas de zumbis e feras.'};
 const MODES=['tdm','dm','bomba','zombi','ctf','dom','rei','infec','coop'];
-const MAPS=['praia','predio','navio','neve','shopping','lua','represa','fazenda','metro','castelo','custom'],BIGMAP={navio:1,neve:1,shopping:1,lua:1,represa:1,fazenda:1,metro:1,castelo:1};
-const MODEMAPS={bomba:['lua','represa','metro','castelo','custom'],ctf:['praia','neve','fazenda','navio','custom'],dom:['shopping','predio','fazenda','navio','custom'],coop:['praia']};
+const MAPS=['praia','predio','navio','neve','shopping','lua','represa','fazenda','metro','castelo','kepler','custom'],BIGMAP={kepler:1,navio:1,neve:1,shopping:1,lua:1,represa:1,fazenda:1,metro:1,castelo:1};
+const MODEMAPS={bomba:['kepler','lua','represa','metro','castelo','custom'],ctf:['praia','neve','fazenda','navio','custom'],dom:['shopping','predio','fazenda','navio','custom'],coop:['praia']};
 const FREEMAPS=['praia','predio','navio','neve','shopping','fazenda','custom'];
 const mapsFor=m=>MODEMAPS[m]||FREEMAPS;
 const DEF_CFG={diff:'medio',side:0,mode:'tdm',map:'praia',limit:30,time:600,size:3,bots:5,fill:1,inf:true,gren:true,fly:true};
@@ -183,7 +183,7 @@ function box(x,y0,z,w,h,d,mat,opt){
   if(!opt.nocol){const sw=opt.ry&&Math.abs(Math.sin(opt.ry))>.7;const hw=(sw?d:w)/2,hd=(sw?w:d)/2;boxes.push({minX:x-hw,maxX:x+hw,minY:y0,maxY:y0+h,minZ:z-hd,maxZ:z+hd})}
   return m;
 }
-function clearWorld(){scene.remove(world);world.traverse(o=>{if(o.isLineSegments)o.geometry.dispose()});world=new T.Group();scene.add(world);boxes=[];SPAWNS=[];TSPAWNS=[[],[]];PICKS=[];GATES=[];NAV=null;INTER=[];ICE=[];WATER=[];GRAV=1;VEH.length=0;WATERM=null;evReset()}
+function clearWorld(){scene.remove(world);world.traverse(o=>{if(o.isLineSegments)o.geometry.dispose()});world=new T.Group();scene.add(world);boxes=[];SPAWNS=[];TSPAWNS=[[],[]];PICKS=[];GATES=[];NAV=null;INTER=[];ICE=[];WATER=[];GRAV=1;VEH.length=0;WATERM=null;TERR=null;if(camera.far!==260){camera.far=260;camera.updateProjectionMatrix()}evReset()}
 // grade espacial: cada consulta olha só as caixas perto (mapas grandes e cheios de blocos)
 const BG={arr:null,n:-1,last:null,map:new Map(),cs:4,q:0,out:[]};
 function bgDirty(){BG.arr=null}
@@ -197,9 +197,9 @@ function nearBoxes(x,z,r){
   for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const l=BG.map.get(i*100003+j);if(!l)continue;for(const b of l){if(b._q!==q){b._q=q;out.push(b)}}}
   return out;
 }
-function groundAt(x,z,y,r){let h=-100;for(const b of nearBoxes(x,z,r)){if(b.maxY<=y+STEP&&b.maxY>h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.maxY}return h}
+function groundAt(x,z,y,r){let h=-100;for(const b of nearBoxes(x,z,r)){if(b.maxY<=y+STEP&&b.maxY>h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.maxY}if(TERR){const t=terrH(x,z);if(t<=y+STEP&&t>h)h=t}return h}
 function ceilAt(x,z,y,r){let h=1e9;for(const b of nearBoxes(x,z,r)){if(b.minY>y+1.2&&b.minY<h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.minY}return h}
-function blockedAt(x,z,y,r){for(const b of nearBoxes(x,z,r)){if(b.maxY>y+STEP&&b.minY<y+1.7){const cx=clamp(x,b.minX,b.maxX),cz=clamp(z,b.minZ,b.maxZ);if((x-cx)**2+(z-cz)**2<r*r)return true}}return false}
+function blockedAt(x,z,y,r){if(TERR&&terrH(x,z)>y+STEP)return true;for(const b of nearBoxes(x,z,r)){if(b.maxY>y+STEP&&b.minY<y+1.7){const cx=clamp(x,b.minX,b.maxX),cz=clamp(z,b.minZ,b.maxZ);if((x-cx)**2+(z-cz)**2<r*r)return true}}return false}
 function pushOut(p,r,y){
   for(const b of nearBoxes(p.x,p.z,r).slice()){
     if(b.maxY<=y+STEP||b.minY>=y+1.75)continue;
@@ -217,7 +217,7 @@ function rayBox(o,d,b){
   }
   return tmin>0?tmin:-1;
 }
-function rayWorld(o,d,max){let t=max;for(const b of boxes){const k=rayBox(o,d,b);if(k>0&&k<t)t=k}return t}
+function rayWorld(o,d,max){let t=max;for(const b of boxes){const k=rayBox(o,d,b);if(k>0&&k<t)t=k}if(TERR)t=rayTerr(o,d,t);return t}
 const _lo=new T.Vector3(),_ld=new T.Vector3();
 function los(a,b){_ld.copy(b).sub(a);const L=_ld.length();if(L<.01)return true;_ld.divideScalar(L);return rayWorld(a,_ld,L)>=L-.05}
 function raySphere(o,d,c,r){const ox=o.x-c.x,oy=o.y-c.y,oz=o.z-c.z,b=ox*d.x+oy*d.y+oz*d.z,h=b*b-(ox*ox+oy*oy+oz*oz-r*r);return h<0?-1:-b-Math.sqrt(h)}
@@ -810,6 +810,132 @@ function rock(x,z,s,mat,y){
   const m=new T.Mesh(new T.DodecahedronGeometry(s,0),mat);m.position.set(x,(y||0)+s*.55,z);m.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));m.scale.y=.75;world.add(m);
   boxes.push({minX:x-s*.75,maxX:x+s*.75,minY:y||0,maxY:(y||0)+s*1.05,minZ:z-s*.75,maxZ:z+s*.75});
 }
+/* ----- relevo: mapa de alturas (usado pela Estação Kepler) ----- */
+let TERR=null; // {n: pontos por lado, half: metade do tamanho, cell: metros entre pontos, h: alturas}
+function terrH(x,z){const t=TERR,N=t.n;let fx=(x+t.half)/t.cell,fz=(z+t.half)/t.cell;fx=fx<0?0:fx>N-1.001?N-1.001:fx;fz=fz<0?0:fz>N-1.001?N-1.001:fz;
+  const i=fx|0,j=fz|0,u=fx-i,v=fz-j,h=t.h,a=j*N+i;return (h[a]*(1-u)+h[a+1]*u)*(1-v)+(h[a+N]*(1-u)+h[a+N+1]*u)*v}
+// um raio bate no relevo? devolve a distância (ou max)
+function rayTerr(o,d,max){let prev=0;for(let s=.5;s<=max;s+=1){const y=o.y+d.y*s;if(y<terrH(o.x+d.x*s,o.z+d.z*s)){let a=prev,b=s;for(let k=0;k<6;k++){const m=(a+b)/2;if(o.y+d.y*m<terrH(o.x+d.x*m,o.z+d.z*m))b=m;else a=m}return a}prev=s}return max}
+// desenha o relevo: malha com cores de pedra da lua
+function terrMesh(colFn){const t=TERR,N=t.n,g=new T.PlaneGeometry(t.half*2,t.half*2,N-1,N-1);g.rotateX(-Math.PI/2);
+  const p=g.attributes.position,c=new Float32Array(p.count*3),col=new T.Color();
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),ix=Math.round((x+t.half)/t.cell),iz=Math.round((z+t.half)/t.cell),y=t.h[iz*N+ix];p.setY(i,y);colFn(x,z,y,col);c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b}
+  g.setAttribute('color',new T.BufferAttribute(c,3));g.computeVertexNormals();
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0}));m.receiveShadow=true;world.add(m);return m}
+
+/* ----- Estação Kepler: estação espacial numa lua (240 x 240 m, com relevo) ----- */
+const KEP={half:120,cell:2};
+function keplerHeights(){
+  const n=KEP.half*2/KEP.cell+1,h=new Float32Array(n*n),ss=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t)};
+  const craters=[[0,-96,30,7],[30,-38,15,8],[62,8,32,5],[-20,40,9,3],[85,-20,10,3],[-90,10,11,3],[40,70,9,2.5],[-55,-75,10,3]];
+  const hills=[[-62,-6,36,8],[-30,-52,18,5],[-96,-70,22,8],[95,-72,22,7],[-96,62,20,6],[96,62,20,6],[36,58,15,4],[-38,58,14,4],[0,-45,12,3]];
+  const pads=[[0,-96,17,.5,12],[0,94,30,3,12],[-62,-6,13,11,16],[62,8,19,.5,10],[0,10,15,3,10],[-30,10,5,3,6],[30,10,5,3,6]];
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=-KEP.half+i*KEP.cell,z=-KEP.half+j*KEP.cell;
+    let y=3+1.1*Math.sin(x*.045+1.3)*Math.cos(z*.05-.7)+.6*Math.sin(x*.11+z*.07)+.35*Math.cos(x*.17-z*.13);
+    for(const [cx,cz,R,H] of hills){const d=Math.hypot(x-cx,z-cz);if(d<R)y+=H*ss(0,1,1-d/R)}
+    for(const [cx,cz,R,D] of craters){const d=Math.hypot(x-cx,z-cz);if(d<R)y-=D*(1-(d/R)**2);else if(d<R*1.35)y+=D*.3*Math.sin((d-R)/(R*.35)*Math.PI)}
+    const e=Math.max(Math.abs(x),Math.abs(z));if(e>104)y+=9*ss(104,120,e);
+    for(const [cx,cz,R,Y,F] of pads){const d=Math.hypot(x-cx,z-cz);if(d<R+F){const w=d<R?1:1-ss(0,1,(d-R)/F);y=y*(1-w)+Y*w}}
+    h[j*n+i]=Math.max(0,y)}
+  return {n,half:KEP.half,cell:KEP.cell,h};
+}
+function buildKepler(){
+  clearWorld();mapName='kepler';BOUNDS={x:118,z:118};GRAV=.7;amb.intensity=.3;hemi.intensity=.7;
+  TERR=keplerHeights();const P=(x,z)=>terrH(x,z);
+  scene.background=new T.Color(0x02030a);scene.fog=new T.Fog(0x02030a,120,420);camera.far=900;camera.updateProjectionMatrix();
+  const hull=M(0xe6e9ee,{roughness:.55,metalness:.25}),navy=M(0x22314f,{roughness:.5,metalness:.35}),dark=M(0x2b3038,{metalness:.5,roughness:.4}),
+    yellow=M(0xf2c230,{roughness:.5}),cyan=Basic(0x39e6ff),glass=M(0x8fd3ff,{transparent:true,opacity:.28,roughness:.1}),
+    purple=M(0x5b2a7a,{roughness:.45,metalness:.3}),purpleD=M(0x351846,{roughness:.6}),lime=Basic(0x9dff3a),rockM=M(0x7c7f88,{roughness:1}),rockD=M(0x5d6068,{roughness:1});
+  // chão com relevo (pedra da lua, crateras mais escuras)
+  terrMesh((x,z,y,c)=>{const n=.5+.5*Math.sin(x*.7+z*.3)*Math.cos(x*.23-z*.61),n2=.5+.5*Math.sin(x*.13-z*.21)*Math.sin(z*.17+x*.05);
+    const sl=Math.min(1,Math.hypot(terrH(x+1,z)-terrH(x-1,z),terrH(x,z+1)-terrH(x,z-1))*.6);let v=.25+n*.06+n2*.07+Math.min(y,12)*.006-sl*.08;if(y<1.2)v-=.04;c.setRGB(v*.96,v*.97,v*1.06)});
+  // céu: estrelas, planeta gigante com anel e uma lua pequena
+  {const g=new T.BufferGeometry(),n=1400,a=new Float32Array(n*3);for(let i=0;i<n;i++){const u=rnd(0,6.28),v=rnd(.03,1.5),r=700;a[i*3]=Math.cos(u)*Math.cos(v)*r;a[i*3+1]=Math.sin(v)*r;a[i*3+2]=Math.sin(u)*Math.cos(v)*r}
+   g.setAttribute('position',new T.BufferAttribute(a,3));world.add(new T.Points(g,new T.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false,fog:false})))}
+  {const pl=new T.Group();pl.position.set(-260,190,-480);world.add(pl);
+   const e=new T.Mesh(new T.SphereGeometry(95,40,28),new T.MeshBasicMaterial({color:0xd98a4a,fog:false}));pl.add(e);
+   const b=new T.Mesh(new T.SphereGeometry(95.6,40,28,0,Math.PI*2,1.2,.35),new T.MeshBasicMaterial({color:0xb2603a,fog:false}));pl.add(b);
+   const r=new T.Mesh(new T.RingGeometry(120,165,64),new T.MeshBasicMaterial({color:0xe6c9a0,side:T.DoubleSide,transparent:true,opacity:.55,fog:false}));r.rotation.set(1.25,.2,.3);pl.add(r);
+   const m=new T.Mesh(new T.SphereGeometry(14,20,14),new T.MeshBasicMaterial({color:0xbfc6d4,fog:false}));m.position.set(300,250,-420);world.add(m)}
+  // bordas: invisíveis (o relevo sobe nas pontas)
+  for(const s_ of [-1,1]){box(0,0,s_*119.5,240,30,1,null,{nomesh:true});box(s_*119.5,0,0,1,30,240,null,{nomesh:true})}
+  // ajudantes que já assentam no relevo
+  const B=(x,z,w,h,d,mat,o)=>box(x,P(x,z),z,w,h,d,mat,o);
+  const crate=(x,z,s)=>{s=s||1.4;const y=P(x,z);box(x,y,z,s,s,s,navy);box(x,y+s*.35,z,s+.04,s*.12,s+.04,yellow,{nocol:true})};
+  const lamp=(x,z)=>{const y=P(x,z);box(x,y,z,.25,4,.25,dark);const l=new T.Mesh(boxGeo(.5,.25,.5),cyan);l.position.set(x,y+4.1,z);world.add(l)};
+  const dome=(x,z,r,doorDir)=>{const y=P(x,z);cylCol(x,y,z,r,r*.55,hull,24);const d=new T.Mesh(new T.SphereGeometry(r,28,14,0,Math.PI*2,0,Math.PI/2),hull);d.position.set(x,y+r*.55,z);d.scale.y=.75;world.add(d);
+    const ring=new T.Mesh(new T.TorusGeometry(r*1.01,.18,8,40),cyan);ring.rotation.x=Math.PI/2;ring.position.set(x,y+r*.4,z);world.add(ring);
+    if(doorDir!=null){const dx=Math.cos(doorDir)*r,dz=Math.sin(doorDir)*r;box(x+dx,y,z+dz,2.6,2.8,.4,navy,{ry:-doorDir+Math.PI/2,nocol:true})}};
+  const tube=(x1,z1,x2,z2)=>{const L=Math.hypot(x2-x1,z2-z1),a=Math.atan2(z2-z1,x2-x1),cx=(x1+x2)/2,cz=(z1+z2)/2,y=P(cx,cz);
+    const g=new T.Mesh(new T.CylinderGeometry(1.9,1.9,L,18,1,true,0,Math.PI),hull);g.material=hull;g.rotation.set(0,-a,Math.PI/2);g.position.set(cx,y+.2,cz);world.add(g);
+    for(const sd of [-1,1]){const ox=-Math.sin(a)*sd*1.8,oz=Math.cos(a)*sd*1.8;box(cx+ox,y,cz+oz,L,2.6,.3,null,{nomesh:true,ry:-a})}
+    box(cx,y+2.4,cz,L,.3,3.8,null,{nomesh:true,ry:-a});for(let s=-L/2+2;s<L/2;s+=4){const l=new T.Mesh(boxGeo(.3,.12,1.2),cyan);l.position.set(cx+Math.cos(a)*s,y+2.05,cz+Math.sin(a)*s);l.rotation.y=-a;world.add(l)}};
+  const ramp=(x,z,len,w,h,ry,mat)=>{const n=Math.max(2,Math.ceil(h/.4)),y=P(x,z);for(let i=0;i<n;i++){const t=(i+1)/n;box(x+Math.cos(ry)*(i-n/2)*len/n,y,z+Math.sin(ry)*(i-n/2)*len/n,len/n+.02,h*t,w,mat,{ry:-ry})}};
+
+  // ===== NORTE: cratera da nave alienígena (ataque) =====
+  {const x=0,z=-102,y=P(x,z);const hullA=new T.Mesh(new T.SphereGeometry(9,24,16),purple);hullA.scale.set(1.9,.7,1);hullA.rotation.set(.18,.3,.22);hullA.position.set(x,y+4,z);world.add(hullA);
+   for(let i=0;i<7;i++){const a=i/7*Math.PI*2,s=new T.Mesh(new T.ConeGeometry(1.2,6,6),purpleD);s.position.set(x+Math.cos(a)*14,y+5,z+Math.sin(a)*6);s.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*1.1);world.add(s)}
+   box(x,y,z,26,6,9,null,{nomesh:true,ry:-.3});
+   for(const [cx,cz,s] of [[-14,-90,2.2],[13,-91,1.8],[-6,-84,1.2],[8,-80,1.4],[-18,-80,1.6],[18,-82,1.1]]){const yy=P(cx,cz);const c=new T.Mesh(new T.OctahedronGeometry(s,0),lime);c.scale.y=1.8;c.position.set(cx,yy+s*1.2,cz);c.rotation.y=rnd(0,3);world.add(c);box(cx,yy,cz,s*1.2,s*2.4,s*1.2,null,{nomesh:true})}
+   const pad=new T.Mesh(new T.CircleGeometry(16,40),Basic(TEAMC[0],{transparent:true,opacity:.12,depthWrite:false}));pad.rotation.x=-Math.PI/2;pad.position.set(0,P(0,-88)+.06,-88);world.add(pad)}
+
+  // ===== SUL: base dos soldados (defesa) =====
+  dome(-16,98,8,-Math.PI/2);dome(16,98,8,-Math.PI/2);dome(0,110,6,-Math.PI/2);
+  {const x=0,z=88,y=P(x,z);B(-30,92,8,6,8,hull);B(-30,92,8.4,.4,8.4,navy,{nocol:true});box(-30,y+6,92,8.6,.3,8.6,navy);ramp(-30,84,6,3,6,Math.PI/2,dark);
+   const top=new T.Mesh(boxGeo(7,2.4,7),glass);top.position.set(-30,y+7.5,92);world.add(top);
+   for(const [px,pz] of [[22,84],[30,84],[38,84]]){B(px,pz,6,1,.5,dark);const pn=new T.Mesh(boxGeo(6,.08,2.4),M(0x1d3a6b,{metalness:.6,roughness:.25}));pn.position.set(px,P(px,pz)+1.6,pz-.3);pn.rotation.x=-.5;world.add(pn)}
+   for(const [lx,lz] of [[-10,80],[10,80],[-22,76],[22,76]])lamp(lx,lz);
+   const pad=new T.Mesh(new T.CircleGeometry(18,40),Basic(TEAMC[1],{transparent:true,opacity:.12,depthWrite:false}));pad.rotation.x=-Math.PI/2;pad.position.set(0,y+.06,z);world.add(pad)}
+
+  // ===== BOMBA A: Torre do Radar (oeste, no alto do morro) =====
+  {const x=-62,z=-6,y=P(x,z);box(x,y,z,12,.35,12,dark);
+   for(const [a,b] of [[-2.2,-2.2],[2.2,-2.2],[-2.2,2.2],[2.2,2.2]])box(x+a,y,z+b,.5,9,.5,hull);
+   box(x,y+9,z,6,.5,6,navy);ramp(x+7,z,5,2.4,9.3,Math.PI,dark);
+   const dish=new T.Mesh(new T.SphereGeometry(5.5,28,12,0,Math.PI*2,0,1.1),hull);dish.material=hull;dish.position.set(x,y+12.5,z);dish.rotation.set(-2.3,0,0);world.add(dish);
+   cyl(x,y+9.5,z,.35,3.5,dark,10);const tip=new T.Mesh(new T.SphereGeometry(.45,12,8),cyan);tip.position.set(x,y+13,z-1.2);world.add(tip);
+   for(const [cx,cz] of [[x-6,z+6],[x+6,z-6],[x-7,z-4],[x+4,z+7]])crate(cx,cz);B(x-3,z+8,4,1.2,.8,navy);B(x+8,z+3,.8,1.2,4,navy);
+   lamp(x-10,z-10);lamp(x+10,z+10)}
+
+  // ===== BOMBA B: Hangar com o Reator (leste, no vale) =====
+  {const x=62,z=8,y=P(x,z),w=28,d=26,H=8;
+   wallZ(z-d/2,z+d/2,x+w/2,y,H,.6,hull,[]);wallX(x-w/2,x+w/2,z+d/2,y,H,.6,hull,[[x-4,x+4]]);
+   wallX(x-w/2,x+w/2,z-d/2,y,H,.6,hull,[[x-9,x+5]]);wallZ(z-d/2,z+d/2,x-w/2,y,H,.6,hull,[[z-4,z+4]]);
+   const roof=new T.Mesh(new T.CylinderGeometry(d/2,d/2,w,24,1,true,0,Math.PI),navy);roof.material.side=T.DoubleSide;roof.rotation.set(0,0,Math.PI/2);roof.scale.set(1,1,.35);roof.position.set(x,y+H,z);world.add(roof);
+   box(x,y+H,z,w,.3,d,null,{nomesh:true});
+   for(let i=-1;i<=1;i+=2)box(x+i*(w/2-.4),y,z-d/2,.9,H,.9,yellow,{nocol:true});
+   cylCol(x+4,y,z+4,2.2,4.5,dark,20);const core=new T.Mesh(new T.CylinderGeometry(1.4,1.4,3.2,20),new T.MeshBasicMaterial({color:0x39e6ff,transparent:true,opacity:.85}));core.position.set(x+4,y+2.8,z+4);world.add(core);
+   for(const k of [1,2.2,3.4]){const r=new T.Mesh(new T.TorusGeometry(2.4,.12,8,28),yellow);r.rotation.x=Math.PI/2;r.position.set(x+4,y+k,z+4);world.add(r)}
+   B(x-6,z+6,6,2.4,3,hull);B(x-6,z+6,6.2,.3,3.2,cyan,{nocol:true});
+   for(const [cx,cz] of [[x-8,z-4],[x+9,z-6],[x+10,z+9],[x-2,z+10],[x+2,z-3]])crate(cx,cz);
+   lamp(x-16,z-16);lamp(x+16,z-16)}
+
+  // ===== MEIO: módulo central e tubos =====
+  {const x=0,z=10,y=P(x,z);wallX(x-8,x+8,z-6,y,3.6,.4,hull,[[x-1.6,x+1.6]]);wallX(x-8,x+8,z+6,y,3.6,.4,hull,[[x-1.6,x+1.6]]);
+   wallZ(z-6,z+6,x-8,y,3.6,.4,hull,[[z-1.6,z+1.6]]);wallZ(z-6,z+6,x+8,y,3.6,.4,hull,[[z-1.6,z+1.6]]);box(x,y+3.6,z,16.4,.3,12.4,navy);
+   for(const [cx,cz] of [[x-4,z-2.5],[x+4,z+2.5]])box(cx,y,cz,1.8,1.1,1,dark);
+   tube(-8,10,-26,10);tube(8,10,26,10)}
+  dome(-34,10,5,0);dome(34,10,5,Math.PI);
+
+  // ===== MEIO-NORTE: ponte sobre a cratera funda =====
+  {const z=-38,x1=14,x2=46,yb=Math.max(P(x1,z),P(x2,z))+.2;box((x1+x2)/2,yb-.4,z,x2-x1,.4,4,dark);
+   for(const s_ of [-1,1])box((x1+x2)/2,yb,z+s_*1.9,x2-x1,1,.15,hull);for(let x=x1;x<=x2;x+=4)lamp(x,z+2.6)}
+
+  // ===== coberturas espalhadas, pedras e enfeites =====
+  for(const [x,z] of [[-30,-52],[-20,-30],[-44,-30],[-12,-60],[12,-60],[24,-70],[40,-50],[52,-30],[-50,30],[-40,45],[-16,30],[16,30],[40,40],[50,30],[-70,30],[70,-30],[-80,-30],[80,40],[-8,56],[8,56],[-24,68],[24,68]])crate(x,z,rnd(1.3,1.8));
+  for(const [x,z,s] of [[-36,-62,2.4],[-24,-46,1.8],[6,-52,2],[30,-58,2.2],[48,-60,2.6],[-58,22,2.2],[-46,-18,1.8],[-74,-24,2.4],[74,30,2.4],[46,32,2],[-14,44,2],[14,44,2.2],[-60,54,2.4],[60,56,2.6],[88,0,2.6],[-88,-6,2.6],[-100,40,3],[100,-40,3],[-40,-90,2.8],[40,-92,2.8]])rock(x,z,s,Math.random()<.5?rockM:rockD,P(x,z)-.4);
+  for(const [x,z] of [[-50,-40],[44,-20],[-20,70],[20,-14],[-20,-14]])lamp(x,z);
+  for(const [x,z] of [[-44,72],[44,72]]){const y=P(x,z);box(x,y,z,.4,10,.4,hull);const d=new T.Mesh(new T.SphereGeometry(1.6,14,8,0,Math.PI*2,0,1.1),hull);d.position.set(x,y+10.4,z);d.rotation.x=-2;world.add(d)}
+
+  // ===== nascimentos e objetivos =====
+  const S0=[[-10,-86],[-5,-84],[0,-82],[5,-84],[10,-86],[-14,-80],[14,-80]],S1=[[-8,84],[-3,82],[2,82],[7,84],[-12,80],[12,80],[0,78]];
+  TSPAWNS=[S0.map(([x,z])=>({x,y:P(x,z),z})),S1.map(([x,z])=>({x,y:P(x,z),z}))];
+  SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],[[-62,4],[62,-8],[0,0],[-30,-52],[40,-50],[-40,45],[40,40],[-80,-30],[80,40],[30,-38],[-20,-14],[20,-14]].map(([x,z])=>({x,y:P(x,z),z})));
+  if(!G.inf)for(const [x,z] of [[0,10],[-62,4],[62,0],[30,-46],[-30,-52],[0,60]])addPick(x,P(x,z),z,20);
+  MAPOBJ.kepler={flags:[{x:0,y:P(0,-84),z:-84},{x:0,y:P(0,84),z:84}],dom:[{x:-62,y:P(-62,-6)+.35,z:-6,n:'A'},{x:0,y:P(0,10),z:10,n:'B'},{x:62,y:P(62,8),z:8,n:'C'}],
+    sites:[{n:'A',x:-62,y:P(-62,-6)+.35,z:-6,r:5},{n:'B',x:62,y:P(62,4),z:4,r:5.5}]};
+  buildNav();
+}
+
 function buildMoon(){
   clearWorld();mapName='lua';BOUNDS={x:46,z:32};GRAV=.55;amb.intensity=.35;hemi.intensity=.8;
   scene.background=new T.Color(0x03040a);scene.fog=new T.Fog(0x03040a,90,260);
@@ -1207,7 +1333,7 @@ function vehTick(dt){
 function vehNet(v){v.net=1/15;if(mode==='mp')netSend({t:'veh',i:v.i,x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2),yw:+v.yaw.toFixed(3),sp:+v.spd.toFixed(2),d:v.drv,p:v.pas})}
 
 /* ----- eventos dos mapas ----- */
-const MAPEV={fazenda:'tempestade',metro:'apagao',castelo:'tempestade',neve:'nevasca',shopping:'apagao',predio:'apagao',lua:'meteoros',represa:'comporta',navio:'tempestade',praia:'tempestade'};
+const MAPEV={kepler:'meteoros',fazenda:'tempestade',metro:'apagao',castelo:'tempestade',neve:'nevasca',shopping:'apagao',predio:'apagao',lua:'meteoros',represa:'comporta',navio:'tempestade',praia:'tempestade'};
 const EVN={nevasca:['Nevasca!','A neve fecha a visão por um tempo'],apagao:['Apagão!','As luzes apagaram'],meteoros:['Chuva de meteoros!','Saia do lugar marcado de vermelho'],comporta:['A comporta abriu!','O rio subiu e fica mais lento'],tempestade:['Tempestade!','Chuva forte e relâmpagos']};
 const EV={k:'',t:0,next:70,pts:null,met:0,f0:null};
 const ENVF={id:'env',name:'Meteoro',team:-2,kind:'env',pos:new T.Vector3()};
@@ -1303,11 +1429,12 @@ function autoHealth(n){
 }
 function buildNav(){
   if(SKIPNAV)return;
-  const st=1.0,OFF=.17,nodes=[],grid=new Map();
+  const st=TERR?1.5:1.0,OFF=.17,nodes=[],grid=new Map();
   const nx=Math.floor(2*BOUNDS.x/st),nz=Math.floor(2*BOUNDS.z/st);
   for(let ix=0;ix<=nx;ix++)for(let iz=0;iz<=nz;iz++){
     const x=-BOUNDS.x+OFF+ix*st,z=-BOUNDS.z+OFF+iz*st,tops=new Set();
-    for(const b of boxes)if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>-.5&&b.maxY<11)tops.add(Math.round(b.maxY*1000)/1000);
+    for(const b of (TERR?nearBoxes(x,z,0):boxes))if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>-.5&&b.maxY<(TERR?40:11))tops.add(Math.round(b.maxY*1000)/1000);
+    if(TERR)tops.add(Math.round(terrH(x,z)*1000)/1000);
     for(const y of tops){if(blockedAt(x,z,y,.3))continue;const n={x,y,z,ix,iz,nb:[],i:nodes.length,c:-1};nodes.push(n);const k=ix+','+iz;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n)}
   }
   for(const n of nodes)for(const [dx,dz] of [[1,0],[0,1],[1,1],[1,-1]]){const l=grid.get((n.ix+dx)+','+(n.iz+dz));if(!l)continue;for(const m of l){if(Math.abs(m.y-n.y)>1.1)continue;if(canWalk(n,m)&&canWalk(m,n)){n.nb.push(m.i);m.nb.push(n.i)}}}
@@ -1637,7 +1764,7 @@ function botGun(f){if(!shopMode())return pick(BOT_GUNS);const c=BOT_GUNS.filter(
 const teamMode=()=>['tdm','bomba','zombi','ctf','dom','rei','infec','coop'].includes(G.mode);
 const roundMode=()=>['zombi','rei','infec','bomba'].includes(G.mode);
 const sideMode=()=>teamMode()&&G.mode!=='infec'&&G.mode!=='coop';
-const roundT=()=>G.mode==='rei'?180:G.mode==='infec'?150:G.mode==='bomba'?115:ROUND_T;
+const roundT=()=>G.mode==='rei'?180:G.mode==='infec'?150:G.mode==='bomba'?(G.map==='kepler'?150:115):ROUND_T;
 const zmode=()=>G.mode==='zombi';
 const zombieTeam=t=>(G.mode==='zombi'||G.mode==='infec')&&t===1;
 const enemyOf=(a,b)=>a!==b&&(!teamMode()||a.team!==b.team);
@@ -3454,7 +3581,7 @@ function startMatch(m,cfg){
   if(roundMode()){G.time=0;G.limit=0}ZR.n=1;ZR.phase='play';ZR.t=0;ZR.kd=null;ZR.zero=false;ZR.kings=null;
   if(G.mode==='ctf')G.limit=3;if(G.mode==='dom')G.limit=150;
   me.name=S.name;if(m==='local')me.id='me';
-  SKIPNAV=G.mode!=='coop';if(G.mode==='coop')buildArena();else if(G.map==='custom')buildCustom(G.cm||S.custom);else ({predio:buildTower,navio:buildShip,neve:buildSnow,shopping:buildMall,lua:buildMoon,represa:buildDam,fazenda:buildFarm,metro:buildMetro,castelo:buildCastle}[G.map]||buildBeach)();
+  SKIPNAV=G.mode!=='coop';if(G.mode==='coop')buildArena();else if(G.map==='custom')buildCustom(G.cm||S.custom);else ({predio:buildTower,navio:buildShip,neve:buildSnow,shopping:buildMall,lua:buildMoon,kepler:buildKepler,represa:buildDam,fazenda:buildFarm,metro:buildMetro,castelo:buildCastle}[G.map]||buildBeach)();
   if(SKIPNAV){SKIPNAV=false;const sh=addSpawnShields(),nv=()=>mapName==='predio'?buildNavInter():buildNav();nv();if(checkShields(sh))nv()}
   autoHealth(BIGMAP[G.map]?9:G.map==='praia'?4:5);
   ZR.atk=0;ZR.bsite='A';ZR.ls=[0,0];

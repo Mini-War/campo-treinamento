@@ -1380,7 +1380,8 @@ if(RED_SIDE.includes(S.char)){S.charR=S.char;S.char='sold1'}
 if(!BLUE_SIDE.includes(S.char))S.char='sold1';if(!RED_SIDE.includes(S.charR))S.charR='alien1';if(S.side!=='r')S.side='b';
 const baseChar=()=>S.side==='r'?S.charR:S.char;
 const charSideMode=()=>teamMode()&&!['zombi','infec','coop'].includes(G.mode);
-function sideChar(f,t){if(!charSideMode()||t<0||f.kind==='remote'||f.zombie)return;const sd=t===0?'r':'b';let want;
+// no modo bomba: quem ataca é alienígena, quem defende é soldado (troca junto quando os times trocam de lado)
+function sideChar(f,t){if(!charSideMode()||t<0||f.kind==='remote'||f.zombie)return;const sd=G.mode==='bomba'?(t===(ZR.atk||0)?'r':'b'):t===0?'r':'b';let want;
   if(f===me)want=sd==='r'?S.charR:S.char;else{if(sideOf(f.char)===sd&&f.char!=='zumbi')return;const L=PLAY_CHARS.filter(id=>sideOf(id)===sd);want=L[Math.floor(Math.random()*L.length)]}
   if(want&&f.char!==want){f.char=want;rebuildModel(f)}}
 const gltfLoader=T.GLTFLoader?new T.GLTFLoader():null;
@@ -1913,7 +1914,7 @@ function newRound(remote){
   let swap=false;
   if(bombMode()){bombReset();
     for(const f of fighters)if(f.kind!=='remote')f.nadesKeep=f.alive&&f.nades?Object.assign({},f.nades):null;
-    if(ZR.n===BOMB_HALF+1){swap=true;ZR.atk=1-ZR.atk;ZR.ls=[0,0];for(const f of fighters)if(f.kind!=='remote'){f.money=MONEY0;f.owned=new Set(['pistol']);f.nadesKeep=null;f.armor=0;f.helmet=false;f.kit=false}}
+    if(ZR.n===BOMB_HALF+1){swap=true;ZR.atk=1-ZR.atk;ZR.ls=[0,0];for(const f of fighters)sideChar(f,f.team);for(const f of fighters)if(f.kind!=='remote'){f.money=MONEY0;f.owned=new Set(['pistol']);f.nadesKeep=null;f.armor=0;f.helmet=false;f.kit=false}}
     if(!remote)for(const b of fighters)if(b.kind==='bot'){b.main=botGun(b);botNades(b)}}
   if(!remote)for(const b of fighters)if(b.kind==='bot')spawnFighter(b,pickSpawn(b));
   if(me.joined){me.roundDead=false;spawnMe()}
@@ -2814,7 +2815,7 @@ function onNet(d,from){
   else if(d.t==='wv'){if(!NET.host&&G.mode==='coop'){W.n=num(d.n,0,999)|0;banner('Onda '+W.n,'',1.8);if(!me.alive&&me.joined)respawnMe()}}
   else if(d.t==='bomb'){if(!NET.host&&Array.isArray(d.b)){const a=d.b,prev=BOMB.st,pby=BOMB.by;BOMB.st=['none','carry','drop','plant','def','boom'].includes(a[0])?a[0]:'none';BOMB.by=str(a[1],64);
       BOMB.x=num(a[2],-300,300);BOMB.y=num(a[3],-50,50);BOMB.z=num(a[4],-300,300);BOMB.site=a[5]==='B'?'B':a[5]==='A'?'A':'';BOMB.t=num(a[6],0,99);BOMB.pp=num(a[7],0,1);BOMB.dp=num(a[8],0,1);BOMB.dBy=str(a[9],64);
-      ZR.atk=num(d.atk,0,1)|0;ZR.bsite=d.bs==='B'?'B':'A';if(BOMB.st==='boom'&&prev!=='boom')bombBoom(false);if(BOMB.st==='carry'&&BOMB.by===me.id&&pby!==me.id)bombTell()}}
+      {const na=num(d.atk,0,1)|0;if(na!==(ZR.atk||0)){ZR.atk=na;sideChar(me,me.team)}}ZR.bsite=d.bs==='B'?'B':'A';if(BOMB.st==='boom'&&prev!=='boom')bombBoom(false);if(BOMB.st==='carry'&&BOMB.by===me.id&&pby!==me.id)bombTell()}}
   else if(d.t==='bh'){if(NET.host){const f=remoteOf(str(from,64));if(f)f.bHold=!!d.on}}
   else if(d.t==='air'){const q=arr3(d.p);if(q)airStrike(q,remoteOf(str(d.id,64))||{kind:'remote'})}
   else if(d.t==='veh'){const v=VEH[num(d.i,0,99)|0];if(v&&v.drv!==me.id){v.nt={x:num(d.x,-300,300),y:num(d.y,-50,50),z:num(d.z,-300,300),yaw:num(d.yw,-1e4,1e4)};v.spd=num(d.sp,-20,20);v.last=time;

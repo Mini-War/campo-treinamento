@@ -436,3 +436,5 @@ button.ccard{cursor:pointer}
 .buyinfo{margin:8px 0 0!important;font-size:13px;color:#cfe3e6!important;min-height:18px}
 @media(max-width:760px){.buycols{grid-template-columns:repeat(3,minmax(0,1fr))}.buybot{grid-template-columns:1fr}}
 @media(max-height:460px){.bt{min-height:54px}.bt>img{height:24px}.brow .bt{min-height:52px}}
+
+body.nocross #cross{display:none}

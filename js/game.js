@@ -1033,8 +1033,9 @@ function buildKepler(){
      m.position.set(mx,y+WT/2,mz);if(!h)m.rotation.y=Math.PI/2;world.add(m);for(const yy of [.04,WT-.04]){const e=new T.Mesh(boxGeo(L,.08,.08),Basic(col));e.position.y=yy-WT/2;e.rotation.y=0;m.add(e)}const b={minX:h?ax:mx-.15,maxX:h?bx:mx+.15,minY:y-1,maxY:y+WT,minZ:h?mz-.15:az,maxZ:h?mz+.15:bz,mt:'glass'};BARS.push({b,m,col})};
    const line=(x1,z1,x2,z2,col)=>{const h=Math.abs(z1-z2)<.01;let run=null;const end=v=>{if(run!=null){h?mkBar(run,z1,v,z1,col):mkBar(x1,run,x1,v,col);run=null}};
      for(let v=(h?x1:z1);v<=(h?x2:z2)+.01;v+=.25){const x=h?v:x1,z=h?z1:v,ok=WALK(P(h?x:x-.4,h?z-.4:z))&&WALK(P(h?x:x+.4,h?z+.4:z))&&WALK(P(x,z));if(ok&&run==null)run=v;if(!ok)end(v)}end((h?x2:z2))};
-   for(const [x1,z1,x2,z2] of [[-12,36.9,12.6,36.9],[-12,36.9,-12,50.8],[12.6,36.9,12.6,50.8]])line(x1,z1,x2,z2,0xff4a3a);
-   for(const [x1,z1,x2,z2] of [[-12.9,-37.8,12.9,-37.8],[-12.9,-51.6,-12.9,-37.8],[12.9,-51.6,12.9,-37.8]])line(x1,z1,x2,z2,0x3aa8ff)}
+   // posições marcadas pelo dono do mapa na planta: azul segura a defesa, vermelha segura o ataque
+   for(const [x1,z1,x2,z2] of [[-9.5,24.3,6.5,24.3],[-43,34.5,-28,34.5],[16,35.7,37,35.7]])line(x1,z1,x2,z2,0xff4a3a);
+   for(const [x1,z1,x2,z2] of [[-15.5,-19,-2,-19],[11.3,-14.5,11.3,-1],[-61,14.1,-47,14.1],[-42,10.4,-28,10.4],[28,10.1,38.5,10.1],[49,8.2,61,8.2]])line(x1,z1,x2,z2,0x3aa8ff)}
   // nomes das áreas pintados no chão (como na planta)
   const label=(t,x,z,sz,rot)=>{const y=P(x,z);if(!WALK(y))return;if(t!=='DEFESA'&&t!=='ATAQUE'&&t!=='HANGAR'&&t!=='REATOR')MAPLABELS.push({t,x,z});const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');
     g2.font='bold 84px "Chakra Petch",sans-serif';{const w=g2.measureText(t).width;if(w>470)g2.font='bold '+Math.floor(84*470/w)+'px "Chakra Petch",sans-serif'}g2.textAlign='center';g2.textBaseline='middle';g2.lineWidth=10;g2.strokeStyle='rgba(20,30,48,.55)';g2.strokeText(t,256,66);g2.fillStyle='rgba(235,242,250,.85)';g2.fillText(t,256,66);

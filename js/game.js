@@ -3436,19 +3436,40 @@ function fpvTick(dt,on){
     mag=k<.3?0:k<.5?(k-.3)/.2:k<.62?1-(k-.5)/.12:k<.8?0:-1;if(k>.84&&k<.95)dy-=Math.sin((k-.84)/.11*Math.PI)*.03}
   if(!FPV.mag){FPV.mag=new T.Mesh(boxGeo(.05,.16,.08),M(0x2b2f36,{metalness:.5}));FPV.g.add(FPV.mag)}
   if(FPV.mag.parent!==FPV.g)FPV.g.add(FPV.mag);FPV.mag.visible=mag>=0&&me.prim!=='bow'&&me.prim!=='flame'&&!smOn;if(mag>=0)FPV.mag.position.set(0,-.12-mag*.28,-.08);
-  if(!FPV.hands){const gm=M(0x2a2f38,{roughness:.8});FPV.hands=[0,1].map(()=>{const q=new T.Group(),h_=new T.Mesh(boxGeo(.075,.085,.11),gm),cf=new T.Mesh(boxGeo(.085,.05,.14),M(0x30394a));cf.position.z=.1;q.add(h_,cf);return q})}
-  for(const q of FPV.hands)if(q.parent!==FPV.g)FPV.g.add(q);
-  {const gun=me.cur==='prim',dual=me.prim==='dual',[hr,hl]=FPV.hands;hr.visible=hl.visible=gun;
-   hr.position.set(0,-.09,.05);hr.rotation.set(.3,0,0);
-   const smm=smOn&&FPV.sm.userData.mag,smk=smOn&&me.reload>0?rlPose(SMD[FPV.sm.userData.sm].rl,clamp(1-me.reload/(WEAP[me.prim].reload*((me.fx&&me.fx.rel)||1)),0,1)):null;
-   if(dual||(smOn&&WEAP[me.prim].dualSm)){hl.position.set(-.52,-.09,.05);hl.rotation.set(.3,0,0)}
-   else if(smk&&smm&&smk.inn>=0&&smk.inn<1){smm.getWorldPosition(_v);FPV.g.worldToLocal(_v);hl.position.set(_v.x-.02,_v.y-.05,_v.z);hl.rotation.set(-.2,0,.3)}
+  // mãos de verdade: luva (cosmético futuro: S.glove), dedos fechados no cabo, e braço com manga até fora da tela
+  const sd=sideOf(me.char);
+  if(!FPV.hands||FPV.hSide!==sd||FPV.hGlove!==(S.glove||'')){if(FPV.hands)for(const q of FPV.hands){if(q.parent)q.parent.remove(q);if(q.userData.arm&&q.userData.arm.parent)q.userData.arm.parent.remove(q.userData.arm)}
+    FPV.hSide=sd;FPV.hGlove=S.glove||'';const GL={'':sd==='r'?0x3a2a4a:0x2a2f38,preta:0x1c1d20,vermelha:0xa8322c,dourada:0xc9a24a,azul:0x2f6fd6,verde:0x3f8a4a};
+    const gm=M(GL[S.glove||'']!=null?GL[S.glove||'']:GL[''],{roughness:.75}),km=M(sd==='r'?0x45305e:0x2e3a4a,{roughness:.6,metalness:.3}),sm_=M(sd==='r'?0x2c1d3d:0x22324a,{roughness:.9});
+    FPV.hands=[0,1].map(i=>{const q=new T.Group(),L=i===1;
+      const palm=new T.Mesh(boxGeo(.072,.08,.095),gm);q.add(palm);
+      const kn=new T.Mesh(boxGeo(.074,.022,.05),km);kn.position.set(0,.045,-.01);q.add(kn);
+      for(let f=0;f<4;f++){const fg=new T.Mesh(boxGeo(.017,.022,.055),gm);fg.position.set(-.027+f*.018,-.035,-.045);fg.rotation.x=1.1;q.add(fg);const tip=new T.Mesh(boxGeo(.016,.02,.035),gm);tip.position.set(-.027+f*.018,-.065,-.02);tip.rotation.x=2.2;q.add(tip)}
+      const th=new T.Mesh(boxGeo(.022,.024,.06),gm);th.position.set(L?.045:-.045,.012,-.03);th.rotation.set(.3,L?-.5:.5,0);q.add(th);
+      const cuff=new T.Mesh(boxGeo(.084,.09,.05),km);cuff.position.z=.07;q.add(cuff);q.scale.setScalar(1.45);
+      const ag=new T.CylinderGeometry(.055,.07,1,10);ag.rotateX(Math.PI/2);ag.translate(0,0,.5);const arm=new T.Mesh(ag,sm_);q.userData.arm=arm;return q})}
+  for(const q of FPV.hands){if(q.parent!==FPV.g)FPV.g.add(q);if(q.userData.arm.parent!==FPV.g)FPV.g.add(q.userData.arm)}
+  {const gun=me.cur==='prim',W_=WEAP[me.prim]||{},dual=me.prim==='dual'||(smOn&&W_.dualSm),pist=W_.cat==='pist'&&!dual,[hr,hl]=FPV.hands;hr.visible=hl.visible=gun;
+   hr.position.set(0,-.085,.04);hr.rotation.set(.25,0,0);
+   const smm=smOn&&FPV.sm.userData.mag,rlT=W_.shell?W_.shell:(W_.reload||1)*((me.fx&&me.fx.rel)||1),smk=smOn&&me.reload>0&&!me.shellRl?rlPose(SMD[FPV.sm.userData.sm].rl,clamp(1-me.reload/rlT,0,1)):null;
+   const front=-(W_.len||.8)*.5*(W_.sm==='p90'?.35:W_.cat==='snip'?.42:.5);
+   if(dual){hl.position.set(-.52,-.085,.04);hl.rotation.set(.25,0,0)}
+   else if(me.shellRl&&me.reload>0){const k=clamp(1-me.reload/rlT,0,1),t=k<.55?k/.55:1-(k-.55)/.45,e=t*t*(3-2*t);   // pega a bala embaixo e empurra no carregador
+     hl.position.set(-.13+.12*e,-.3+.22*e,.02-.1*e);hl.rotation.set(-.4+.5*e,0,.9-.5*e)}
+   else if(smk&&smm&&smk.inn>=0&&smk.inn<1){smm.getWorldPosition(_v);FPV.g.worldToLocal(_v);hl.position.set(_v.x-.01,_v.y-.06,_v.z);hl.rotation.set(-.2,0,.3)}
    else if(smk&&SMD[FPV.sm.userData.sm].rl!=='mag'){hl.position.set(-.06,-.16+smk.dy,-.1);hl.rotation.set(-.3,0,.5)}
    else if(mag>=0){hl.position.set(-.01,-.14-mag*.28,-.06);hl.rotation.set(-.2,0,.3)}
-   else{const r_=me.reload>0?rk:0;hl.position.set(-.04+r_*-.06,-.07-r_*.1,-.24+r_*.08);hl.rotation.set(.1,0,.5)}}
+   else if(pist){hl.position.set(-.04,-.12,.035);hl.rotation.set(.35,.2,.6)}   // pistola: a outra mão segura por baixo
+   else{const r_=me.reload>0?rk:0;hl.position.set(-.012+r_*-.06,-.065-r_*.1,front+r_*.08);hl.rotation.set(.05,0,.75)}
+   // braços: do punho até o ombro (fora da tela)
+   const sh=[[.16,-.42,.62],[-.42,-.4,.55]];FPV.hands.forEach((q,i)=>{const arm=q.userData.arm;arm.visible=q.visible;if(!q.visible)return;
+     const wx=q.position.x,wy=q.position.y,wz=q.position.z+.11,dx=sh[i][0]-wx,dy=sh[i][1]-wy,dz=sh[i][2]-wz,L=Math.hypot(dx,dy,dz);
+     arm.position.set(wx,wy,wz);arm.scale.set(1,1,L);arm.quaternion.setFromUnitVectors(_zAx,_v.set(dx/L,dy/L,dz/L))});
+   if(me.shellRl&&me.reload>0)rz+=.3}
   if(me.crouchK==null)me.crouchK=0;me.crouchK+=((me.stance===1?1:0)-me.crouchK)*Math.min(1,dt*8);
   FPV.g.position.set(.26-.17*a,-.27-.07*a+bob+dy-me.crouchK*.015,-.5+FPV.kick*.06*(1-a*.5)-.04*a);FPV.g.rotation.set(FPV.kick*.08+rx,0,rz);
 }
+const _zAx=new T.Vector3(0,0,1);
 function aimTrajectory(){
   const show=press.gren&&me.alive&&mode&&(me.zombie?me.rockCd<=0:nadeN(me)>0);aimLine.visible=aimRing.visible=!!show;if(!show){if(aimDots[0].visible)for(const d of aimDots)d.visible=false;return}
   const p=new T.Vector3(me.pos.x,me.pos.y+me.eye-.2,me.pos.z),v=grenadeVel(camDir).multiplyScalar(me.zombie?1.3:1),arr=aimGeo.attributes.position.array;let n=0,last=p.clone();
@@ -4453,5 +4474,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
 }

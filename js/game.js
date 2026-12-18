@@ -860,7 +860,7 @@ function buildKepler(){
   clearWorld();mapName='kepler';const D=window.KEPLER_DATA;if(!D){buildMoon();return}
   BOUNDS={x:59.5,z:51.5};GRAV=1;amb.intensity=.35;hemi.intensity=.75;
   {const s=atob(D.h),h=new Float32Array(D.n*D.n);for(let i=0;i<h.length;i++)h[i]=s.charCodeAt(i)*.05;TERR={n:D.n,half:D.half,cell:D.cell,h}}
-  const cs=atob(D.c),CN=D.cn,P=(x,z)=>terrH(x,z),TOP=7.5;
+  const cs=atob(D.c),CN=D.cn,P=(x,z)=>terrH(x,z),TOP=D.top||7.5;
   scene.background=new T.Color(0x02030a);scene.fog=new T.Fog(0x02030a,90,320);camera.far=700;camera.updateProjectionMatrix();
   const hull=M(0xb9c0ca,{roughness:.6,metalness:.25}),navy=M(0x22314f,{roughness:.5,metalness:.3}),dark=M(0x2b3038,{metalness:.45,roughness:.45}),
     yellow=M(0xf2c230,{roughness:.5}),cyan=Basic(0x39e6ff),rockM=M(0x6f727a,{roughness:1}),glassM=M(0x9fe4ff,{transparent:true,opacity:.25,roughness:.1,side:T.DoubleSide,depthWrite:false});
@@ -879,9 +879,9 @@ function buildKepler(){
   tm.material.map=tex;tm.material.needsUpdate=true;
   // paredes da estação nas bordas dos corredores (só visual: quem segura é o relevo)
   {const W=D.walls,geo=boxGeo(1,1,1),mk=(mat,n)=>{const im=new T.InstancedMesh(geo,mat,n);world.add(im);return im};
-   const starM=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#050914');g.addColorStop(1,'#0d1a30');x.fillStyle=g;x.fillRect(0,0,128,128);
-     for(let i=0;i<90;i++){const v=150+Math.random()*105|0;x.fillStyle=`rgba(${v},${v},255,${.4+Math.random()*.6})`;x.fillRect(Math.random()*128,Math.random()*128,Math.random()<.15?2:1,Math.random()<.15?2:1)}
-     const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return new T.MeshBasicMaterial({map:t})})();
+   const starM=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,128,128);g.addColorStop(0,'#1d4766');g.addColorStop(.5,'#0f2a40');g.addColorStop(1,'#163a55');x.fillStyle=g;x.fillRect(0,0,128,128);
+     x.globalAlpha=.18;x.fillStyle='#bfefff';x.beginPath();x.moveTo(10,128);x.lineTo(40,128);x.lineTo(110,0);x.lineTo(80,0);x.fill();x.globalAlpha=.1;x.beginPath();x.moveTo(50,128);x.lineTo(60,128);x.lineTo(128,8);x.lineTo(118,8);x.fill();
+     const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return new T.MeshStandardMaterial({map:t,metalness:.4,roughness:.15})})();
    const pan=mk(starM,W.length),str=mk(cyan,W.length*2),bas=mk(navy,W.length),m4=new T.Matrix4(),q=new T.Quaternion(),sc=new T.Vector3(),ps=new T.Vector3();let si=0;
    W.forEach((w,i)=>{const [t,a,b,c,sd]=w,L=b-a,mid=(a+b)/2,h=t==='h';const fx=h?mid:c-sd*.12,fz=h?c-sd*.12:mid,fl=Math.min(P(h?a+.3:fx,h?fz:a+.3),P(h?b-.3:fx,h?fz:b-.3),P(fx,fz))-.3;
      const H=TOP-fl;ps.set(fx,fl+H/2,fz);sc.set(h?L:.24,H,h?.24:L);m4.compose(ps,q,sc);pan.setMatrixAt(i,m4);
@@ -894,9 +894,9 @@ function buildKepler(){
      const tot=TYPES.reduce((a,t)=>a+t[1],0),utot=UP.reduce((a,t)=>a+t[1],0),lists={};
      const pickT=(arr,sum,r)=>{let a=r*sum;for(const [k,wt] of arr){a-=wt;if(a<=0)return k}return arr[0][0]};
      str.visible=false;bas.visible=false;
-     W.forEach((w,wi)=>{const [t,a0,b0,c,sd]=w,a=a0+.32,b=b0-.32,L=b-a,h=t==='h';if(L<.9)return;const n=Math.max(1,Math.round(L/3)),pw=L/n;
+     W.forEach((w,wi)=>{const [t,a0,b0,c,sd]=w,a=a0+.32,b=b0-.32,L=b-a,h=t==='h';if(L<.9)return;const fl0=P(h?(a+b)/2:c-sd*.6,h?c-sd*.6:(a+b)/2),n=Math.max(1,Math.round(L/Math.max(2.5,TOP-fl0))),pw=L/n;
        for(let k=0;k<n;k++){const mid=a+pw*(k+.5),fx=h?mid:c-sd*.3,fz=h?c-sd*.3:mid,fl=P(h?mid:c-sd*.6,h?c-sd*.6:mid);if(fl>TOP-1)continue;
-         const Hh=TOP-fl,rows=Math.max(1,Math.round(Hh/3)),ph=Hh/rows,ry=h?(sd>0?Math.PI:0):(sd>0?-Math.PI/2:Math.PI/2);
+         const Hh=TOP-fl,rows=1,ph=Hh,ry=h?(sd>0?Math.PI:0):(sd>0?-Math.PI/2:Math.PI/2);
          for(let r=0;r<rows;r++){const rr=Math.abs(Math.sin((wi*31+k*17+r*7)*12.9898)*43758.5453)%1;const key=r===0?pickT(TYPES,tot,rr):pickT(UP,utot,rr);
            (lists[key]=lists[key]||[]).push([fx,fl+ph*(r+.5),fz,pw,ph,ry])}}});
      const m4=new T.Matrix4(),q=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),nm=new T.Matrix4(),YA=new T.Vector3(0,1,0);

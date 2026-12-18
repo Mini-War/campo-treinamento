@@ -859,8 +859,8 @@ function kProp(fi,n,x,y,z,o){o=o||{};const g=new T.Group();g.position.set(x,y,z)
 function buildKepler(){
   clearWorld();mapName='kepler';const D=window.KEPLER_DATA;if(!D){buildMoon();return}
   BOUNDS={x:59.5,z:51.5};GRAV=1;amb.intensity=.35;hemi.intensity=.75;
-  {const s=atob(D.h),h=new Float32Array(D.n*D.n);for(let i=0;i<h.length;i++)h[i]=s.charCodeAt(i)*.05;TERR={n:D.n,half:D.half,cell:D.cell,h}}
-  const cs=atob(D.c),CN=D.cn,P=(x,z)=>terrH(x,z),TOP=D.top||7.5;
+  {const s=atob(D.h),h=new Float32Array(D.n*D.n),off=D.off||0;for(let i=0;i<h.length;i++)h[i]=s.charCodeAt(i)*.05-off;TERR={n:D.n,half:D.half,cell:D.cell,h}}
+  const cs=atob(D.c),CN=D.cn,P=(x,z)=>terrH(x,z),GND=D.ground!=null?D.ground:-.4,WT=4.6,WALK=y=>y>GND+.2;
   scene.background=new T.Color(0x02030a);scene.fog=new T.Fog(0x02030a,90,320);camera.far=700;camera.updateProjectionMatrix();
   const hull=M(0xb9c0ca,{roughness:.6,metalness:.25}),navy=M(0x22314f,{roughness:.5,metalness:.3}),dark=M(0x2b3038,{metalness:.45,roughness:.45}),
     yellow=M(0xf2c230,{roughness:.5}),cyan=Basic(0x39e6ff),rockM=M(0x6f727a,{roughness:1}),glassM=M(0x9fe4ff,{transparent:true,opacity:.25,roughness:.1,side:T.DoubleSide,depthWrite:false});
@@ -873,38 +873,60 @@ function buildKepler(){
     x.strokeStyle='rgba(120,128,140,.35)';x.lineWidth=2;x.strokeRect(40,40,176,176);
     for(const [a,b] of [[18,18],[238,18],[18,238],[238,238]]){x.fillStyle='rgba(60,66,78,.8)';x.beginPath();x.arc(a,b,5,0,7);x.fill();x.fillStyle='rgba(230,235,240,.7)';x.beginPath();x.arc(a-1,b-1,2,0,7);x.fill()}
     const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(D.half,D.half);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t})();
-  const tm=terrMesh((x,z,y,c)=>{if(y>TOP-.3){const n=.5+.5*Math.sin(x*.9+z*.4)*Math.cos(x*.3-z*.7);const v=.16+n*.05;c.setRGB(v,v*1.02,v*1.1);return}
-    const i=clamp(Math.round(x+D.half),0,CN-1),j=clamp(Math.round(z+D.half),0,CN-1),k=(j*CN+i)*3;let r=cs.charCodeAt(k)/255,g=cs.charCodeAt(k+1)/255,b=cs.charCodeAt(k+2)/255;
-    const lum=(r+g+b)/3;if(lum<.45){r=g=b=.7}const t=.5,f=.62;c.setRGB((.72*(1-t)+r*t)*f,(.74*(1-t)+g*t)*f,(.78*(1-t)+b*t)*f)});
-  tm.material.map=tex;tm.material.needsUpdate=true;
-  // paredes da estação nas bordas dos corredores (só visual: quem segura é o relevo)
-  {const W=D.walls,geo=boxGeo(1,1,1),mk=(mat,n)=>{const im=new T.InstancedMesh(geo,mat,n);world.add(im);return im};
-   const starM=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,128,128);g.addColorStop(0,'#1d4766');g.addColorStop(.5,'#0f2a40');g.addColorStop(1,'#163a55');x.fillStyle=g;x.fillRect(0,0,128,128);
-     x.globalAlpha=.18;x.fillStyle='#bfefff';x.beginPath();x.moveTo(10,128);x.lineTo(40,128);x.lineTo(110,0);x.lineTo(80,0);x.fill();x.globalAlpha=.1;x.beginPath();x.moveTo(50,128);x.lineTo(60,128);x.lineTo(128,8);x.lineTo(118,8);x.fill();
-     const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return new T.MeshStandardMaterial({map:t,metalness:.4,roughness:.15})})();
-   const pan=mk(starM,W.length),str=mk(cyan,W.length*2),bas=mk(navy,W.length),m4=new T.Matrix4(),q=new T.Quaternion(),sc=new T.Vector3(),ps=new T.Vector3();let si=0;
-   W.forEach((w,i)=>{const [t,a,b,c,sd]=w,L=b-a,mid=(a+b)/2,h=t==='h';const fx=h?mid:c-sd*.12,fz=h?c-sd*.12:mid,fl=Math.min(P(h?a+.3:fx,h?fz:a+.3),P(h?b-.3:fx,h?fz:b-.3),P(fx,fz))-.3;
-     const H=TOP-fl;ps.set(fx,fl+H/2,fz);sc.set(h?L:.24,H,h?.24:L);m4.compose(ps,q,sc);pan.setMatrixAt(i,m4);
-     ps.set(fx-(h?0:sd*.02),fl+.3+.35,fz-(h?sd*.02:0));sc.set(h?L:.26,.7,h?.26:L);m4.compose(ps,q,sc);bas.setMatrixAt(i,m4);
-     for(const yy of [2.9,TOP-fl-.25]){ps.set(fx-(h?0:sd*.03),fl+yy,fz-(h?sd*.03:0));sc.set(h?L*.98:.27,.09,h?.27:L*.98);m4.compose(ps,q,sc);str.setMatrixAt(si++,m4)}});
-   pan.instanceMatrix.needsUpdate=bas.instanceMatrix.needsUpdate=str.instanceMatrix.needsUpdate=true
-   // painéis da Tripo (parede com canos, X, ventilador, porta, plantas e janelas) cobrindo as paredes; um desenho por tipo
-   const w0=world;let got=0;const ready=()=>{if(++got<2||world!==w0)return;
-     const TYPES=[['9:w2',10],['9:w0',2],['9:w1',2],['9:w5',2],['9:w4',1],['9:w3',1],['8:w1',1.2],['8:w2',1],['8:w0',.8]],UP=[['9:w2',6],['8:w2',2],['8:w1',2],['8:w0',1]];
-     const tot=TYPES.reduce((a,t)=>a+t[1],0),utot=UP.reduce((a,t)=>a+t[1],0),lists={};
-     const pickT=(arr,sum,r)=>{let a=r*sum;for(const [k,wt] of arr){a-=wt;if(a<=0)return k}return arr[0][0]};
-     str.visible=false;bas.visible=false;
-     W.forEach((w,wi)=>{const [t,a0,b0,c,sd]=w,a=a0+.32,b=b0-.32,L=b-a,h=t==='h';if(L<.9)return;const fl0=P(h?(a+b)/2:c-sd*.6,h?c-sd*.6:(a+b)/2),n=Math.max(1,Math.round(L/Math.max(2.5,TOP-fl0))),pw=L/n;
-       for(let k=0;k<n;k++){const mid=a+pw*(k+.5),fx=h?mid:c-sd*.3,fz=h?c-sd*.3:mid,fl=P(h?mid:c-sd*.6,h?c-sd*.6:mid);if(fl>TOP-1)continue;
-         const Hh=TOP-fl,rows=1,ph=Hh,ry=h?(sd>0?Math.PI:0):(sd>0?-Math.PI/2:Math.PI/2);
-         for(let r=0;r<rows;r++){const rr=Math.abs(Math.sin((wi*31+k*17+r*7)*12.9898)*43758.5453)%1;const key=r===0?pickT(TYPES,tot,rr):pickT(UP,utot,rr);
-           (lists[key]=lists[key]||[]).push([fx,fl+ph*(r+.5),fz,pw,ph,ry])}}});
-     const m4=new T.Matrix4(),q=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),nm=new T.Matrix4(),YA=new T.Vector3(0,1,0);
-     for(const key in lists){const src=KPF.nodes[key];if(!src)continue;const bb=src.geometry.boundingBox,sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
-       nm.makeTranslation(-(bb.min.x+bb.max.x)/2,-(bb.min.y+bb.max.y)/2,-bb.max.z);const L_=lists[key],mt=src.material.clone();mt.transparent=false;mt.opacity=1;mt.alphaTest=0;mt.depthWrite=true;const im=new T.InstancedMesh(src.geometry,mt,L_.length);
-       L_.forEach(([x,y,z,pw,ph,ry],i)=>{q.setFromAxisAngle(YA,ry);ps.set(x,y,z);sc.set(pw/sx,ph/sy,.25/sz);m4.compose(ps,q,sc).multiply(nm);im.setMatrixAt(i,m4)});
+  {const t=TERR,N=t.n,g=new T.PlaneGeometry(t.half*2,t.half*2,N-1,N-1);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=new Float32Array(p.count*3),cc=new T.Color();
+   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),ix=Math.round((x+t.half)/t.cell),iz=Math.round((z+t.half)/t.cell),y=t.h[iz*N+ix];p.setY(i,y);
+     if(!WALK(y)){const n=.5+.5*Math.sin(x*.9+z*.4)*Math.cos(x*.3-z*.7),n2=.5+.5*Math.sin(x*.21-z*.17);const v=.36+n*.06+n2*.06;cc.setRGB(v,v,v*1.04)}
+     else{const i2=clamp(Math.round(x+D.half),0,CN-1),j=clamp(Math.round(z+D.half),0,CN-1),k=(j*CN+i2)*3;let r=cs.charCodeAt(k)/255,gg=cs.charCodeAt(k+1)/255,b=cs.charCodeAt(k+2)/255;
+       const lum=(r+gg+b)/3;if(lum<.45){r=gg=b=.7}const tt=.5,f=.62;cc.setRGB((.72*(1-tt)+r*tt)*f,(.74*(1-tt)+gg*tt)*f,(.78*(1-tt)+b*tt)*f)}
+     col[i*3]=cc.r;col[i*3+1]=cc.g;col[i*3+2]=cc.b}
+   g.setAttribute('color',new T.BufferAttribute(col,3));g.computeVertexNormals();
+   const idx=g.index.array,fi=[],mi=[];for(let q=0;q<idx.length;q+=3){const a=idx[q],b=idx[q+1],c=idx[q+2];(WALK(p.getY(a))&&WALK(p.getY(b))&&WALK(p.getY(c))?fi:mi).push(a,b,c)}
+   const gf=g.clone();gf.setIndex(fi);const gm=g.clone();gm.setIndex(mi);
+   world.add(new T.Mesh(gf,new T.MeshStandardMaterial({vertexColors:true,map:tex,roughness:.85,metalness:.05})));
+   world.add(new T.Mesh(gm,new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0})))}
+  // chão da Lua em volta de tudo (até o horizonte), com crateras e morros
+  {const R=700,g=new T.PlaneGeometry(R*2,R*2,140,140);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=new Float32Array(p.count*3);
+   const cr=[[0,95,26],[-120,-60,40],[140,40,34],[-80,130,22],[90,-150,48],[-200,10,60],[220,-110,55],[30,-230,70],[-60,-110,18],[110,110,20]];
+   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),e=Math.max(Math.abs(x),Math.abs(z));let y=GND-.08;
+     if(e>64){const k=Math.min(1,(e-64)/30);y+=k*(2.2*Math.sin(x*.021+1)*Math.cos(z*.017)+1.3*Math.sin(x*.05+z*.04)+(e>250?(e-250)*.06:0));
+       for(const [cx,cz,r] of cr){const d=Math.hypot(x-cx,z-cz);if(d<r)y-=k*r*.12*(1-(d/r)**2);else if(d<r*1.3)y+=k*r*.05*Math.sin((d-r)/(r*.3)*Math.PI)}}
+     p.setY(i,y);const n=.5+.5*Math.sin(x*.13+z*.07)*Math.cos(x*.05-z*.11);const v=.34+n*.08+(y-GND)*.006;col[i*3]=v;col[i*3+1]=v;col[i*3+2]=v*1.05}
+   g.setAttribute('color',new T.BufferAttribute(col,3));g.computeVertexNormals();world.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1})));
+   // pedras, naves e enfeites do lado de fora (vistos pelas janelas)
+   for(let i=0;i<70;i++){const a=i*2.399,r=75+((i*37)%170),x=Math.cos(a)*r,z=Math.sin(a)*r;kProp(4,['w0','w1','w2','w3','w5','w2_mag'][i%6],x,GND-.3,z,{h:[4,3,3.5,7,1.4,1.6][i%6]*(1+(i%4)*.4),ry:a*3})}
+   const big=[[2,'w1',-95,-75,14,.6],[2,'w1',-60,-95,10,2.2],[2,'w1',120,-60,16,-.7],[5,'w3',-110,40,16,.4],[5,'w4',105,70,18,0],[1,'comando',-75,105,16,.8],[5,'w0',85,-110,22,-.5],
+     [1,'cupula',130,0,14,0],[1,'cupula',145,25,10,0],[1,'modulo',-130,-20,12,1.2],[2,'w2',-70,-70,5,.9],[2,'w2',75,85,5,2],[6,'w5',-95,-75,30,0],[2,'w0',40,120,28,2.6],[2,'w5',55,112,12,0],[2,'w5',25,128,10,1]];
+   for(const [fi,n,x,z,h,ry] of big)if(fi===6)kProp(fi,n,x,GND-.06,z,{w:h,fit:'flat'});else kProp(fi,fi===1?KEPLER_BIG[n]:n,x,GND-.2,z,{h,ry});
+   // naves voando bem alto
+   for(const [x,y,z,h,ry] of [[-60,45,-160,12,.4],[150,60,-40,16,-1.2],[-170,70,90,20,2]])kProp(2,'w1',x,y,z,{h,ry})}
+  // paredes da estação: peças modeladas no Blender (parede cheia e parede com janela de vidro de verdade)
+  {const W=D.walls,mods=[],w0=world;
+   W.forEach((w,wi)=>{const [t,a,b,c,sd]=w,L=b-a,h=t==='h';if(L<.3)return;const n=Math.max(1,Math.round(L/3)),pw=L/n,ry=h?(sd>0?Math.PI:0):(sd>0?-Math.PI/2:Math.PI/2);
+     const fls=[];for(let k=0;k<n;k++){const mid=a+pw*(k+.5);fls.push(P(h?mid:c-sd*.6,h?c-sd*.6:mid))}const fmin=Math.min(...fls),fmax=Math.max(...fls);
+     // janelas no meio dos trechos compridos (acima da cabeça: dá para ver fora sem virar linha de visão)
+     const win=k=>n>=2&&k>=Math.floor(n*.25)&&k<Math.ceil(n*.75)&&((wi*7+k)%5!==0);
+     const cx=(t,mid)=>t?mid:c,cz=(t,mid)=>t?c:mid;
+     // colisão: parte de baixo inteira, parte de cima separando vidro e parede
+     const len=L,midAll=(a+b)/2;box(cx(h,midAll),GND,cz(h,midAll),h?len:.5,fmin+2.2-GND,h?.5:len,null,{nomesh:true,mt:'wall'});
+     let run=null;const flush=(k1)=>{if(!run)return;const m0=a+pw*run.k0,m1=a+pw*k1,mm=(m0+m1)/2;box(cx(h,mm),fmin+2.2,cz(h,mm),h?m1-m0:.5,fmax+WT-fmin-2.2,h?.5:m1-m0,null,{nomesh:true,mt:run.g?'glass':'wall'});run=null};
+     for(let k=0;k<n;k++){const g=win(k);if(run&&run.g!==g)flush(k);if(!run)run={k0:k,g};mods.push({x:h?a+pw*(k+.5):c,z:h?c:a+pw*(k+.5),fl:fls[k],pw,ry,g,sd,h,r:(wi*31+k*17)%97/97})}flush(n)});
+   // base do lado de fora (até o chão da Lua)
+   const fnd=new T.InstancedMesh(boxGeo(1,1,1),navy,mods.length),m4=new T.Matrix4(),q=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),YA=new T.Vector3(0,1,0);
+   mods.forEach((m,i)=>{q.setFromAxisAngle(YA,m.ry);ps.set(m.x,(GND+m.fl)/2,m.z);sc.set(m.pw,Math.max(.05,m.fl-GND),.36);m4.compose(ps,q,sc);fnd.setMatrixAt(i,m4)});fnd.instanceMatrix.needsUpdate=true;world.add(fnd);
+   const glass=new T.MeshStandardMaterial({color:0xbfeaff,transparent:true,opacity:.18,roughness:.05,metalness:.3,depthWrite:false,side:T.DoubleSide});
+   const glow=Basic(0x39e6ff);
+   gltfLoader.load('models/mapas/kepler_paredes.glb',gl=>{if(world!==w0)return;for(const [name,sel] of [['parede',m=>!m.g],['janela',m=>m.g]]){const grp=gl.scene.getObjectByName(name);if(!grp)continue;const L_=mods.filter(sel);
+     const meshes=[];grp.traverse(o=>{if(o.isMesh)meshes.push(o)});
+     for(const me_ of meshes){const nm=(me_.material&&me_.material.name)||'';const mt=nm.startsWith('vidro')?glass:nm.startsWith('luz')?glow:me_.material;if(mt.map)mt.map.encoding=T.sRGBEncoding;
+       const im=new T.InstancedMesh(me_.geometry,mt,L_.length);L_.forEach((m,i)=>{q.setFromAxisAngle(YA,m.ry);ps.set(m.x,m.fl,m.z);sc.set(m.pw/3,1,1);m4.compose(ps,q,sc);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;world.add(im)}}});
+   // painéis da Tripo na frente das paredes cheias (canos, X, ventilador, porta, plantas)
+   let got=0;const ready=()=>{if(++got<1||world!==w0)return;const TYPES=[['9:w2',8],['9:w0',2],['9:w1',2],['9:w5',2],['9:w4',1.2],['9:w3',1.2]],tot=TYPES.reduce((s_,t_)=>s_+t_[1],0),lists={};
+     for(const m of mods){if(m.g)continue;let r=m.r*tot,key=TYPES[0][0];for(const [k,wt] of TYPES){r-=wt;if(r<=0){key=k;break}}(lists[key]=lists[key]||[]).push(m)}
+     const nm=new T.Matrix4();for(const key in lists){const src=KPF.nodes[key];if(!src)continue;const bb=src.geometry.boundingBox,sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
+       nm.makeTranslation(-(bb.min.x+bb.max.x)/2,-(bb.min.y+bb.max.y)/2,-bb.min.z);const mt=src.material.clone();mt.transparent=false;mt.opacity=1;const L_=lists[key],im=new T.InstancedMesh(src.geometry,mt,L_.length);
+       L_.forEach((m,i)=>{q.setFromAxisAngle(YA,m.ry);const off=.19;ps.set(m.x+(m.h?0:-m.sd*off),m.fl+2.6,m.z+(m.h?-m.sd*off:0));sc.set(m.pw*.94/sx,3.1/sy,.06/sz);m4.compose(ps,q,sc).multiply(nm);im.setMatrixAt(i,m4)});
        im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;world.add(im)}};
-   kLoad(8,ready);kLoad(9,ready)}
+   kLoad(9,ready)}
   // céu: estrelas, planeta com anel e a Terra
   {const g=new T.BufferGeometry(),n=1200,a=new Float32Array(n*3);for(let i=0;i<n;i++){const u=rnd(0,6.28),v=rnd(.03,1.5),r=600;a[i*3]=Math.cos(u)*Math.cos(v)*r;a[i*3+1]=Math.sin(v)*r;a[i*3+2]=Math.sin(u)*Math.cos(v)*r}
    g.setAttribute('position',new T.BufferAttribute(a,3));world.add(new T.Points(g,new T.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false,fog:false})))
@@ -922,11 +944,11 @@ function buildKepler(){
     [32.1,-9.3,3,3,'D'],[43.9,-9.7,2.5,2.5,'H'],[43.9,-7,1.6,1.6,'L'],[39,-2,3,3,'D'],[25.8,-4.5,2.5,2.5,'H'],[42.6,3.4,3.2,5.2,'C'],[33.8,4.4,4.5,2.5,'C'],[28.7,3,3,2,'L'],[46.5,5.9,2.5,3,'L'],[58.3,3.9,3,3,'D'],
     [48.3,14.5,3.8,3.8,'H'],[54,14,3,2,'L'],[24.8,28.6,2.5,2.5,'H'],[40.8,33.5,4.5,2,'L'],[29,37.6,3.5,4.5,'H']];
   const HT={H:2.2,L:1.05,C:2.5,D:1.8},MODEL={H:['w2','w3'],L:['w0','w4'],C:['w1'],D:['w12','w7','w6']};
-  for(const [x,z,w,d,t] of COV){const y=P(x,z);if(y>TOP-1)continue;const h=HT[t];box(x,y,z,w,h,d,null,{nomesh:true,mt:t==='C'||t==='D'?'metal':'crate'});
+  for(const [x,z,w,d,t] of COV){const y=P(x,z);if(!WALK(y))continue;const h=HT[t];box(x,y,z,w,h,d,null,{nomesh:true,mt:t==='C'||t==='D'?'metal':'crate'});
     const mm=MODEL[t]&&MODEL[t][(Math.abs(x*7+z*3)|0)%MODEL[t].length];
     if(mm){const rot=w<d;kProp(3,mm,x,y,z,{w:(rot?d:w)*.98,h,d:(rot?w:d)*.98,fit:'box',ry:rot?Math.PI/2:0})}
     else{box(x,y,z,w,h,d,t==='L'?hull:t==='C'?navy:dark,{nocol:true});box(x,y+h*.72,z,w+.04,h*.1,d+.04,t==='L'?yellow:cyan,{nocol:true})}}
-  const decal=(draw,x,z,w,d,rot)=>{const y=P(x,z);if(y>TOP-1)return;const c=document.createElement('canvas');c.width=Math.round(256*w/Math.max(w,d));c.height=Math.round(256*d/Math.max(w,d));draw(c.getContext('2d'),c.width,c.height);
+  const decal=(draw,x,z,w,d,rot)=>{const y=P(x,z);if(!WALK(y))return;const c=document.createElement('canvas');c.width=Math.round(256*w/Math.max(w,d));c.height=Math.round(256*d/Math.max(w,d));draw(c.getContext('2d'),c.width,c.height);
     const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
     m.rotation.set(-Math.PI/2,0,rot||0);m.position.set(x,y+.03,z);world.add(m)};
   // locais de plantio: borda de perigo e a letra pintada
@@ -945,7 +967,7 @@ function buildKepler(){
   {const x=-.45,z=-4.8,y=P(x,z);const r=new T.Mesh(new T.TorusGeometry(3.2,.18,8,40),cyan);r.rotation.x=Math.PI/2;r.position.set(x,y+.3,z);world.add(r);
    const c=new T.Mesh(new T.CylinderGeometry(.7,.7,6,16,1,true),new T.MeshBasicMaterial({color:0x39e6ff,transparent:true,opacity:.35,side:T.DoubleSide,depthWrite:false}));c.position.set(x,y+3,z);world.add(c)}
   // os 12 cenários sem acesso (em cima dos blocos), como na imagem do cenário externo
-  const site=(x,z,f)=>{const y=P(x,z);if(y<TOP-.5)return;f(y)};
+  const site=(x,z,f)=>{const y=P(x,z);if(WALK(y))return;f(GND)};
   site(-52.6,-41.7,y=>kProp(5,'w1',-52.6,y,-41.7,{h:15}));                                   // 01 estufa de árvores
   site(-20,-25.6,y=>kProp(5,'w2',-20,y,-25.6,{h:8}));                                     // 02 água
   site(14.5,-26.2,y=>{kProp(5,'w0',14.5,y,-26.2,{h:17,ry:-.6});const l=new T.PointLight(0x39e6ff,.7,20);l.position.set(14.5,y+5,-26.2);world.add(l)}); // 03 radar
@@ -963,18 +985,18 @@ function buildKepler(){
   // reator no meio do bomb B (cobertura de verdade)
   {const x=36.7,z=-3.4,y=P(x,z);box(x,y,z,2.6,2.8,2.6,null,{nomesh:true,mt:'metal'});kProp(1,KEPLER_BIG.reator,x,y,z,{h:3.4})}
   // construções em cima dos blocos (aparecem por cima das paredes)
-  for(const [fi,n,x,z,h,ry] of KEPLER_DECOR){const y=P(x,z);if(y<TOP-.5)continue;kProp(fi,fi===1?KEPLER_BIG[n]:n,x,y,z,{h,ry})}
+  for(const [fi,n,x,z,h,ry] of KEPLER_DECOR){const y=GND;if(WALK(P(x,z)))continue;kProp(fi,fi===1?KEPLER_BIG[n]:n,x,y,z,{h,ry})}
   // em cima dos blocos: painéis solares, antenas, parabólicas e pedras da lua (posições fixas, sem sorteio)
-  {let k=0;for(let gx=-56;gx<=56;gx+=7)for(let gz=-58;gz<=58;gz+=7){const x=gx+3*Math.sin(gz*1.7+gx),z=gz+3*Math.cos(gx*1.3-gz);if(KEPLER_SITES.some(([a,b])=>Math.hypot(a-x,b-z)<9))continue;if(P(x,z)<TOP-.2||P(x+2,z)<TOP-.2||P(x-2,z)<TOP-.2||P(x,z+2)<TOP-.2||P(x,z-2)<TOP-.2)continue;
+  {let k=0;for(let gx=-56;gx<=56;gx+=7)for(let gz=-58;gz<=58;gz+=7){const x=gx+3*Math.sin(gz*1.7+gx),z=gz+3*Math.cos(gx*1.3-gz);if(KEPLER_SITES.some(([a,b])=>Math.hypot(a-x,b-z)<9))continue;if(WALK(P(x,z))||WALK(P(x+2,z))||WALK(P(x-2,z))||WALK(P(x,z+2))||WALK(P(x,z-2)))continue;
     const r=(Math.sin(x*12.9898+z*78.233)*43758.5453)%1,a=Math.abs(r);k++;
-    if(a<.42)kProp(4,['w0','w1','w2','w3','w5','w2_mag'][k%6],x,TOP,z,{h:[2.2,1.6,1.8,3.2,.7,.8][k%6],ry:a*20});
-    else if(a<.6)kProp(3,'w8',x,TOP,z,{h:1.8,ry:a*10});else if(a<.7)kProp(3,'w5',x,TOP,z,{h:3.5});else if(a<.78)kProp(3,'w13',x,TOP,z,{h:2.2,ry:a*30})}}
+    if(a<.42)kProp(4,['w0','w1','w2','w3','w5','w2_mag'][k%6],x,GND,z,{h:[2.2,1.6,1.8,3.2,.7,.8][k%6],ry:a*20});
+    else if(a<.6)kProp(3,'w8',x,GND,z,{h:1.8,ry:a*10});else if(a<.7)kProp(3,'w5',x,GND,z,{h:3.5});else if(a<.78)kProp(3,'w13',x,GND,z,{h:2.2,ry:a*30})}}
   // postes de luz nos corredores
-  for(const [x,z,ry] of [[-6,-30,0],[6,-30,0],[-56,6,0],[-56,34,0],[44,22,0],[20,40,0],[-20,40,0],[-12,30,0],[16,-14,0],[-20,-20,0]]){const y=P(x,z);if(y>TOP-1)continue;kProp(3,'w10',x,y,z,{h:3.6,ry});box(x,y,z,.35,3.6,.35,null,{nomesh:true})}
+  for(const [x,z,ry] of [[-6,-30,0],[6,-30,0],[-56,6,0],[-56,34,0],[44,22,0],[20,40,0],[-20,40,0],[-12,30,0],[16,-14,0],[-20,-20,0]]){const y=P(x,z);if(!WALK(y))continue;kProp(3,'w10',x,y,z,{h:3.6,ry});box(x,y,z,.35,3.6,.35,null,{nomesh:true})}
   // tetos (arco de vidro) sobre os corredores curtos
-  for(const [x,z0,z1,w] of [[-16,-11,1,6.4],[17.3,-8,4,6.4]])for(let z=z0;z<z1;z+=3){kProp(10,'w0',x,TOP-.1,z+1.5,{w,h:2.6,d:3.05,fit:'box'})}
+  for(const [x,z0,z1,w] of [[-16,-11,1,6.4],[17.3,-8,4,6.4]])for(let z=z0;z<z1;z+=3){kProp(10,'w0',x,1.5+WT-.05,z+1.5,{w,h:2.6,d:3.05,fit:'box'})}
   // nomes das áreas pintados no chão (como na planta)
-  const label=(t,x,z,sz,rot)=>{const y=P(x,z);if(y>TOP-1)return;const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');
+  const label=(t,x,z,sz,rot)=>{const y=P(x,z);if(!WALK(y))return;const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');
     g2.font='bold 84px "Chakra Petch",sans-serif';{const w=g2.measureText(t).width;if(w>470)g2.font='bold '+Math.floor(84*470/w)+'px "Chakra Petch",sans-serif'}g2.textAlign='center';g2.textBaseline='middle';g2.lineWidth=10;g2.strokeStyle='rgba(20,30,48,.55)';g2.strokeText(t,256,66);g2.fillStyle='rgba(235,242,250,.85)';g2.fillText(t,256,66);
     const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;const m=new T.Mesh(new T.PlaneGeometry(sz,sz/4),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));
     m.rotation.set(-Math.PI/2,0,rot||0);m.position.set(x,y+.04,z);world.add(m)};
@@ -982,7 +1004,7 @@ function buildKepler(){
     ['DOCA',55.8,9.2,4,-Math.PI/2],['FOSSO',29.7,17.2,5],['OFICINA',-22.3,16.5,6],['SUL',-1.3,29.8,4,Math.PI/2],['CARGA',36.2,25.5,5],['LONG A',-56.2,15.6,6,Math.PI/2],
     ['HANGAR',-36.5,-11,7],['REATOR',37,-10,7],['DEFESA',0,-49.5,6],['ATAQUE',0,50,6]])label(t,x,z,sz,r);
   // salas decoradas (perto das paredes, sem fechar caminho)
-  const deco=(fi,n,x,z,h,ry,col)=>{const y=P(x,z);if(y>TOP-1)return;kProp(fi,n,x,y,z,{h,ry});if(col)box(x,y,z,col[0],h*.9,col[1],null,{nomesh:true})};
+  const deco=(fi,n,x,z,h,ry,col)=>{const y=P(x,z);if(!WALK(y))return;kProp(fi,n,x,y,z,{h,ry});if(col)box(x,y,z,col[0],h*.9,col[1],null,{nomesh:true})};
   for(const d of [
     [3,'w12',-29,-48.2,1.5,0,[2.4,1]],[3,'w12',-25.5,-48.2,1.5,0,[2.4,1]],[3,'w13',-38.5,-48,1.8,.6,[1.2,1.2]],[3,'w5',-23.4,-37.6,2.6,0],      // controle
     [3,'w6',36.5,-47.6,2,0,[1.5,1.5]],[3,'w6',33.8,-47.6,2,0,[1.5,1.5]],[2,'w5',24,-47.4,1.3,0,[1.4,1.4]],[2,'w6',38.6,-44,1.4,-1.2,[1.2,1.2]],[3,'w12',27.2,-48.2,1.4,0,[2.2,1]], // laboratório
@@ -994,13 +1016,13 @@ function buildKepler(){
   const hut=(x,z,w,d,alongZ)=>{const y=P(x,z),H=3.2;if(alongZ){wallZ(z-d/2,z+d/2,x-w/2,y,H,.3,hull,[]);wallZ(z-d/2,z+d/2,x+w/2,y,H,.3,hull,[]);wallX(x-w/2,x+w/2,z-d/2,y,H,.3,hull,[[x-1.4,x+1.4]]);wallX(x-w/2,x+w/2,z+d/2,y,H,.3,hull,[[x-1.4,x+1.4]])}
     else{wallX(x-w/2,x+w/2,z-d/2,y,H,.3,hull,[]);wallX(x-w/2,x+w/2,z+d/2,y,H,.3,hull,[]);wallZ(z-d/2,z+d/2,x-w/2,y,H,.3,hull,[[z-1.4,z+1.4]]);wallZ(z-d/2,z+d/2,x+w/2,y,H,.3,hull,[[z-1.4,z+1.4]])}
     box(x,y+H,z,w+.4,.3,d+.4,navy);for(let k=-1;k<=1;k+=2){const l=new T.Mesh(boxGeo(alongZ?.3:w*.7,.1,alongZ?d*.7:.3),cyan);l.position.set(x+(alongZ?k*w*.25:0),y+H-.12,z+(alongZ?0:k*d*.25));world.add(l)}};
-  for(const [x,z,w,d,az] of KEPLER_HUTS)if(P(x,z)<TOP-1)hut(x,z,w,d,az);
+  for(const [x,z,w,d,az] of KEPLER_HUTS)if(WALK(P(x,z)))hut(x,z,w,d,az);
   // luzes de teto (postes) e marcações
-  for(const [x,z] of [[-36,-5],[37,-3],[0,-44],[0,44],[-56,20],[40,30],[-8,-20],[8,-28]]){const y=P(x,z);if(y>TOP-1)continue;const l=new T.PointLight(0xbfe9ff,.5,22);l.position.set(x,y+5.5,z);world.add(l)}
+  for(const [x,z] of [[-36,-5],[37,-3],[0,-44],[0,44],[-56,20],[40,30],[-8,-20],[8,-28]]){const y=P(x,z);if(!WALK(y))continue;const l=new T.PointLight(0xbfe9ff,.5,22);l.position.set(x,y+5.5,z);world.add(l)}
   // nascimentos e objetivos (ataque no sul, defesa no norte, como na planta)
   const SA=[[-8.1,44],[-4.1,47.1],[-.1,44],[4.1,47.1],[8.1,44],[-6,49],[6,46]],SD=[[-8.1,-44.3],[-4.1,-47.2],[-.1,-44.3],[4.1,-47.2],[8.1,-44.3],[-6,-41.5],[6,-41.5]];
   TSPAWNS=[SA.map(([x,z])=>({x,y:P(x,z),z})),SD.map(([x,z])=>({x,y:P(x,z),z}))];
-  SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],[[-56,18],[-36,-5],[37,-3],[-20,14],[0,-22],[30,-40],[-30,-44],[52,14],[32,30],[-2,24],[-48,36],[12,-8]].map(([x,z])=>({x,y:P(x,z),z})).filter(p=>p.y<TOP-1));
+  SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],[[-56,18],[-36,-5],[37,-3],[-20,14],[0,-22],[30,-40],[-30,-44],[52,14],[32,30],[-2,24],[-48,36],[12,-8]].map(([x,z])=>({x,y:P(x,z),z})).filter(p=>WALK(p.y)));
   if(!G.inf)for(const [x,z] of [[-20,14],[0,-22],[52,14],[-56,18],[30,-40]])addPick(x,P(x,z),z,20);
   MAPOBJ.kepler={flags:[{x:0,y:P(0,42),z:42},{x:0,y:P(0,-42),z:-42}],dom:[{x:-36.1,y:P(-36.1,-4.9),z:-4.9,n:'A'},{x:0,y:P(0,24),z:24,n:'B'},{x:36.7,y:P(36.7,-2),z:-2,n:'C'}],
     sites:[{n:'A',x:-36.1,y:P(-36.1,-4.9),z:-4.9,r:4.2},{n:'B',x:36.7,y:P(36.7,-2),z:-2,r:4.2}]};
@@ -1009,8 +1031,8 @@ function buildKepler(){
 // nomes das peças dentro de kepler1.glb (construções) e onde enfeitar
 const KEPLER_BIG={radar:'w0',cupula:'w1',reator:'w2',comando:'w3',hangar:'w4',modulo:'w5'};
 // enfeites em cima dos blocos: [arquivo, peça, x, z, altura, giro]. Arquivo 2: w0 nave alienígena, w1 nave da estação, w2 carro, w3 tubo, w4 totem, w5 cristais, w6 ovo, w7 cápsula
-const KEPLER_DECOR=[[2,'w0',0,60,20,Math.PI],[2,'w5',-16,56,9,0],[2,'w5',17,57,7,1],[2,'w6',-27,54,5,0],[2,'w4',26,54,8,0],[2,'w7',-8,58,4,0],
-  [2,'w2',-22,-56,5,.4],[2,'w3',30,-54,6,Math.PI/2],[1,'cupula',-12,-58,11,0],[1,'modulo',15,-58,9,0],[1,'comando',0,-60,14,0]];
+const KEPLER_DECOR=[[2,'w0',0,95,26,Math.PI],[2,'w5',-24,80,10,0],[2,'w5',26,84,8,1],[2,'w6',-36,72,6,0],[2,'w4',36,74,9,0],[2,'w7',-12,78,4,0],
+  [2,'w2',-26,-76,5,.4],[2,'w3',32,-74,6,Math.PI/2],[1,'cupula',-14,-82,12,0],[1,'modulo',18,-82,10,0],[1,'comando',0,-90,16,0]];
 const KEPLER_SITES=[[-52.6,-41.7],[-20,-25.6],[14.5,-26.2],[53.2,-43.5],[-57.5,-15.5],[54.4,-22.6],[-47.2,16],[16.9,13.7],[-53.2,44.6],[-21.8,29.2],[8.5,31],[49,45.8]];
 const KEPLER_HUTS=[[-56,20,7,8,true],[35,29.5,7,5,false]];
 
@@ -3609,7 +3631,7 @@ function mmStatic(){
   MM.key=k;MM.bt=time;const sc=MM.sc,Wd=Math.ceil(BOUNDS.x*2*sc),Hd=Math.ceil(BOUNDS.z*2*sc);
   const cv=MM.cv||document.createElement('canvas');cv.width=Wd;cv.height=Hd;MM.cv=cv;const c=cv.getContext('2d');
   c.clearRect(0,0,Wd,Hd);c.fillStyle={fazenda:'rgba(127,174,78,.3)',metro:'rgba(120,125,130,.3)',castelo:'rgba(111,154,78,.3)',custom:'rgba(122,143,106,.3)',praia:'rgba(232,214,160,.35)',neve:'rgba(235,242,248,.3)',navio:'rgba(110,140,160,.3)',lua:'rgba(160,160,170,.3)',represa:'rgba(120,170,100,.3)'}[mapName]||'rgba(170,180,190,.28)';c.fillRect(0,0,Wd,Hd);
-  if(TERR){for(let x=-BOUNDS.x;x<BOUNDS.x;x+=1)for(let z=-BOUNDS.z;z<BOUNDS.z;z+=1){const h=terrH(x+.5,z+.5);c.fillStyle=h>5?'rgba(14,24,40,.92)':h>2.5?'rgba(190,175,240,.55)':h<1?'rgba(120,150,195,.55)':'rgba(205,215,228,.5)';c.fillRect((x+BOUNDS.x)*sc,(z+BOUNDS.z)*sc,sc+.5,sc+.5)}}
+  if(TERR){for(let x=-BOUNDS.x;x<BOUNDS.x;x+=1)for(let z=-BOUNDS.z;z<BOUNDS.z;z+=1){const h=terrH(x+.5,z+.5);c.fillStyle=h<-.2||h>5?'rgba(14,24,40,.92)':h>2.5?'rgba(190,175,240,.55)':h<1?'rgba(120,150,195,.55)':'rgba(205,215,228,.5)';c.fillRect((x+BOUNDS.x)*sc,(z+BOUNDS.z)*sc,sc+.5,sc+.5)}}
   const list=boxes.filter(b=>!(b.maxY-b.minY<.5&&b.minY>.3)&&b.maxY>.25).sort((a,b)=>a.maxY-b.maxY);
   for(const b of list){const tall=b.maxY-b.minY>1.6;c.fillStyle=tall?'rgba(225,240,245,.92)':'rgba(140,160,168,.85)';
     c.fillRect((b.minX+BOUNDS.x)*sc,(b.minZ+BOUNDS.z)*sc,Math.max(1,(b.maxX-b.minX)*sc),Math.max(1,(b.maxZ-b.minZ)*sc))}

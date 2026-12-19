@@ -942,7 +942,7 @@ function kLoad(fi,cb){if(KPF.st[fi]===2){cb();return}(KPF.wait[fi]=KPF.wait[fi]|
 // coloca um modelo encaixado numa caixa (largura w, altura h, fundo d); fit:'box' estica nas 3 medidas, senão mantém a proporção pela maior medida
 function kProp(fi,n,x,y,z,o){o=o||{};const g=new T.Group();g.position.set(x,y,z);g.rotation.y=o.ry||0;world.add(g);const w0=world;if(o.col)o.onload=()=>{g.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(g),sh=o.col===true?.85:o.col,cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2,hx=(bb.max.x-bb.min.x)*sh/2,hz=(bb.max.z-bb.min.z)*sh/2;boxes.push({minX:cx-hx,maxX:cx+hx,minY:bb.min.y,maxY:bb.max.y,minZ:cz-hz,maxZ:cz+hz,mt:'metal'});bgDirty()};
   kLoad(fi,()=>{if(world!==w0)return;const src=KPF.nodes[fi+':'+n];if(!src)return;const bb=src.geometry.boundingBox,sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
-    const m=new T.Mesh(src.geometry,src.material);let kx,ky,kz;if(o.fit==='box'){kx=o.w/sx;ky=o.h/sy;kz=o.d/sz}else if(o.fit==='flat'){kx=kz=o.w/Math.max(sx,sz);ky=Math.min(kx,.12/sy)}else{const k=o.h?o.h/sy:o.w/Math.max(sx,sz);kx=ky=kz=k}
+    const m=new T.Mesh(src.geometry,src.material);let kx,ky,kz;if(o.fit==='box'){kx=o.w/sx;ky=o.h/sy;kz=o.d/sz}else if(o.fit==='fit'){kx=ky=kz=Math.min(o.w/sx,o.d/sz,(o.hmax||99)/sy)}else if(o.fit==='flat'){kx=kz=o.w/Math.max(sx,sz);ky=Math.min(kx,.12/sy)}else{const k=o.h?o.h/sy:o.w/Math.max(sx,sz);kx=ky=kz=k}
     m.scale.set(kx,ky,kz);m.position.set(-(bb.min.x+bb.max.x)/2*kx,-bb.min.y*ky,-(bb.min.z+bb.max.z)/2*kz);g.add(m);if(o.onload)o.onload()});
   return g}
 function buildKepler(){
@@ -1035,9 +1035,10 @@ function buildKepler(){
     [32.1,-9.3,3,3,'D'],[43.9,-9.7,2.5,2.5,'H'],[43.9,-7,1.6,1.6,'L'],[39,-2,3,3,'D'],[25.8,-4.5,2.5,2.5,'H'],[42.6,3.4,3.2,5.2,'C'],[33.8,4.4,4.5,2.5,'C'],[28.7,3,3,2,'L'],[46.5,5.9,2.5,3,'L'],[58.3,3.9,3,3,'D'],
     [48.3,14.5,3.8,3.8,'H'],[54,14,3,2,'L'],[24.8,28.6,2.5,2.5,'H'],[40.8,33.5,4.5,2,'L'],[29,37.6,3.5,4.5,'H']];
   const HT={H:2.2,L:1.05,C:2.5,D:1.8},MODEL={H:['w2','w3'],L:['w3'],C:['w1'],D:['w12','w7']};
-  for(const [x,z,w,d,t] of COV){const y=P(x,z);if(!WALK(y))continue;const h=HT[t];box(x,y,z,w,h,d,null,{nomesh:true,mt:t==='C'||t==='D'?'metal':'crate'});
+  for(const [x,z,w,d,t] of COV){const y=P(x,z);if(!WALK(y))continue;const h=HT[t];box(x,y,z,w,h,d,null,{nomesh:true,mt:t==='C'||t==='D'?'metal':'crate'});const cb=boxes[boxes.length-1];
     const mm=MODEL[t]&&MODEL[t][(Math.abs(x*7+z*3)|0)%MODEL[t].length];
-    if(mm){const rot=w<d;kProp(3,mm,x,y,z,{w:(rot?d:w)*.98,h,d:(rot?w:d)*.98,fit:'box',ry:rot?Math.PI/2:0})}
+    if(mm){const rot=w<d,g_=kProp(3,mm,x,y,z,{w:(rot?d:w),h,d:(rot?w:d),hmax:h*1.5,fit:'fit',ry:rot?Math.PI/2:0,onload:()=>{g_.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(g_);
+      cb.minX=bb.min.x+.04;cb.maxX=bb.max.x-.04;cb.minZ=bb.min.z+.04;cb.maxZ=bb.max.z-.04;cb.minY=y;cb.maxY=bb.max.y;bgDirty()}})}
     else{box(x,y,z,w,h,d,t==='L'?hull:t==='C'?navy:dark,{nocol:true});box(x,y+h*.72,z,w+.04,h*.1,d+.04,t==='L'?yellow:cyan,{nocol:true})}}
   const decal=(draw,x,z,w,d,rot)=>{const y=P(x,z);if(!WALK(y))return;const c=document.createElement('canvas');c.width=Math.round(256*w/Math.max(w,d));c.height=Math.round(256*d/Math.max(w,d));draw(c.getContext('2d'),c.width,c.height);
     const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
@@ -2696,6 +2697,7 @@ function stepGrenade(p,v,dt){
     if(prev.y>=b.maxY){p.y=b.maxY+.01;v.y*=-.4;v.x*=.7;v.z*=.7}
     else if(prev.y<=b.minY){p.y=b.minY-.01;v.y=-Math.abs(v.y)*.3}
     else{p.x=prev.x;p.z=prev.z;v.x*=-.5;v.z*=-.5}}}
+  if(TERR){const g=terrH(p.x,p.z);if(p.y<g+.08){p.y=g+.08;if(v.y<0)v.y=-v.y*.35;v.x*=.65;v.z*=.65;if(Math.abs(v.y)<.8)v.y=0;hit=true}}
   return hit;
 }
 function boomAt(p,dist,k){if(!AC||!S.sound)return;k=k||1;const d=dist<3?OUT():spot(p,{max:160,ref:6,roll:.7,wet:.6,occ:false});if(!d)return;nz(d,.9*k,.9,'lowpass',420,0,.004);tn(d,110,30,.8*k,.7,'sine');nz(d,.06,.6,'highpass',2500);nz(d,1.6*k,.25,'lowpass',260,0,.05,.05)}

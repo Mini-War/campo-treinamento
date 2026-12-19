@@ -531,8 +531,44 @@ function buildMenuScene(){
   clearWorld();mapName='menu';BOUNDS={x:10,z:10};amb.intensity=.35;hemi.intensity=.7;
   scene.background=new T.Color(0x05080c);scene.fog=new T.Fog(0x05080c,14,40);
   box(0,-1,0,30,1,30,null,{nomesh:true});
-  prop('menu/hangar.glb',0,0,0,{raw:true,keep:false,s:1});
+  // hangar da Estação Kepler: lado azul (soldado) à esquerda, lado vermelho (alienígena) à direita, janela para a Lua no fundo
+  scene.background=new T.Color(0x070b14);scene.fog=new T.Fog(0x070b14,16,46);amb.intensity=.5;hemi.intensity=.85;
+  {const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle='#2a3240';g.fillRect(0,0,512,512);
+   for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'#2e3746':'#283040';g.fillRect(i*128+3,j*128+3,122,122);g.fillStyle='#1c222c';for(const [x,y] of [[10,10],[116,10],[10,116],[116,116]]){g.beginPath();g.arc(i*128+x,j*128+y,3,0,7);g.fill()}}
+   const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(9,6);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;
+   const fl=new T.Mesh(new T.PlaneGeometry(36,24),new T.MeshStandardMaterial({map:tx,roughness:.45,metalness:.55}));fl.rotation.x=-Math.PI/2;world.add(fl)}
+  // faixa de luz dividindo os dois lados
+  for(const [x,c] of [[-.02,0x39a8ff],[.02,0xff3a6a]]){const l=new T.Mesh(boxGeo(.04,.01,14),Basic(c));l.position.set(x,.01,-2);world.add(l)}
+  // céu da Lua atrás da janela grande
+  {const tl=new T.TextureLoader().load('img/menu_sky.jpg');tl.encoding=T.sRGBEncoding;const sky=new T.Mesh(new T.PlaneGeometry(44,22),new T.MeshBasicMaterial({map:tl,fog:false}));sky.position.set(0,6.2,-17);world.add(sky)}
+  const frame=M(0xd9dee6,{roughness:.4,metalness:.4}),navy=M(0x1d2a40,{roughness:.5,metalness:.5}),glow=c=>Basic(c);
+  // parede do fundo com a janela (vão de 15 × 6.5)
+  box(-12.5,0,-8,10,9,.5,navy,{nocol:true});box(12.5,0,-8,10,9,.5,navy,{nocol:true});box(0,6.8,-8,15,2.2,.5,navy,{nocol:true});box(0,0,-8,15,.3,.5,navy,{nocol:true});
+  for(let i=-3;i<=3;i++){box(i*2.5,.3,-7.8,.18,6.5,.18,frame,{nocol:true})}box(0,3.4,-7.8,15,.16,.16,frame,{nocol:true});
+  box(0,6.7,-7.7,15.2,.12,.1,glow(0x7fe8ff),{nocol:true});box(0,.3,-7.7,15.2,.08,.1,glow(0x7fe8ff),{nocol:true});
+  {const gl=new T.Mesh(new T.PlaneGeometry(15,6.5),new T.MeshStandardMaterial({color:0x9fd8ff,transparent:true,opacity:.08,roughness:.05,metalness:.6,depthWrite:false}));gl.position.set(0,3.55,-7.95);world.add(gl)}
+  // paredes laterais e teto com faixas de luz
+  box(-9,0,-2,.4,9,14,navy,{nocol:true});box(9,0,-2,.4,9,14,navy,{nocol:true});
+  for(const sx of [-1,1])for(let k=0;k<4;k++){box(sx*8.75,.2,-6.5+k*3.2,.12,6,.12,frame,{nocol:true});box(sx*8.74,3.2,-5+k*3.2,.06,.12,2.6,glow(sx<0?0x39a8ff:0xff3a6a),{nocol:true})}
+  for(let k=0;k<5;k++){box(0,8.2,-7+k*3,18,.25,.35,navy,{nocol:true});box(0,8.05,-7+k*3,14,.05,.12,glow(0xbff3ff),{nocol:true})}
+  // luzes coloridas de cada lado
+  for(const [x,c] of [[-3.5,0x3a8cff],[3.5,0xff3a7a]]){const l=new T.PointLight(c,1.5,12);l.position.set(x,3.2,.5);world.add(l)}
+  {const k=new T.SpotLight(0xffffff,1.1,20,.55,.6);k.position.set(0,7,4);k.target.position.set(0,0,0);world.add(k,k.target)}
+  // peças do menu (arquivos 20 e 21): [arquivo, peça, x, z, altura, giro]
+  for(const [fi,n,x,z,h,ry] of [
+    [20,'w3',-1.45,0,.42,0],[21,'w3',1.45,0,.42,0],                                   // pedestais
+    [20,'w1',-2.7,-2.2,3.1,0],[20,'w2',-4.6,-3.3,2.4,.35],[20,'w0',-6.4,-2.1,2.6,.7],[20,'w4',-3.6,-5.4,3.4,0],[20,'w4',-7.4,-1,3.4,0],
+    [20,'w5',-4.1,-.4,1.5,-.25],[20,'w7',-5.9,-.8,1.3,.5],
+    [21,'w0',2.7,-2.2,3.1,0],[21,'w1',4.8,-3.3,1.9,-.3],[21,'w2',6.5,-2,1.45,-.6],[21,'w4',3.6,-5.4,3.4,0],[21,'w4',7.4,-1,3.4,0],
+    [21,'w7',4.1,-.4,1.05,.25],[21,'w5',6,-1,1.1,-.5]])kProp(fi,n,x,0,z,{h,ry});
+  // drones flutuando
+  MENU.drones=[[20,'w6',-3.2,2.6,-1.2],[21,'w6',3.2,2.6,-1.2]].map(([fi,n,x,y,z])=>{const g=kProp(fi,n,x,y,z,{h:.55});g.userData.base=[x,y,z];return g});
+  // nave cruzando o céu de vez em quando
+  MENU.ship=kProp(2,'w0',-40,9,-15,{h:2.6,ry:-Math.PI/2});
 }
+const MENU={drones:[],ship:null,t:0};
+function menuTick(dt,t){if(mapName!=='menu')return;for(const [i,g] of MENU.drones.entries()){const b=g.userData.base;g.position.set(b[0]+Math.sin(t*.6+i)*.35,b[1]+Math.sin(t*1.7+i*2)*.12,b[2]+Math.cos(t*.5+i)*.25);g.rotation.y=Math.sin(t*.4+i)*.6}
+  if(MENU.ship){const k=((t*.035)%1.4);MENU.ship.position.set(-34+k*50,8.5+Math.sin(t*.3)*.4,-15.5);MENU.ship.visible=k<1.25}}
 /* ----- praia (mapa original de 3 rotas) ----- */
 function palm(x,z,h,col){
   const trunk=M(0x8a6a44,{roughness:.9}),leaf=M(0x3a9a4a,{roughness:.8,side:T.DoubleSide});
@@ -935,7 +971,7 @@ function terrMesh(colFn){const t=TERR,N=t.n,g=new T.PlaneGeometry(t.half*2,t.hal
 
 /* ----- Estação Kepler: base na Lua, feita a partir da planta do jogador (120 x 102 m) ----- */
 // modelos feitos na Tripo (recortados no Blender): kepler1 = construções, kepler2 = naves e coisas alienígenas, kepler3 = coberturas, kepler4 = pedras
-const KPF={files:{1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb',5:'models/mapas/kepler5.glb',6:'models/mapas/kepler6.glb',7:'models/mapas/kepler7.glb',8:'models/mapas/kepler8.glb',9:'models/mapas/kepler9.glb',10:'models/mapas/kepler10.glb',11:'models/mapas/kepler11.glb',12:'models/mapas/kepler12.glb',13:'models/mapas/kepler13.glb'},nodes:{},st:{},wait:{}};
+const KPF={files:{20:'models/menu/menu_sold.glb',21:'models/menu/menu_alien.glb',1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb',5:'models/mapas/kepler5.glb',6:'models/mapas/kepler6.glb',7:'models/mapas/kepler7.glb',8:'models/mapas/kepler8.glb',9:'models/mapas/kepler9.glb',10:'models/mapas/kepler10.glb',11:'models/mapas/kepler11.glb',12:'models/mapas/kepler12.glb',13:'models/mapas/kepler13.glb'},nodes:{},st:{},wait:{}};
 function kLoad(fi,cb){if(KPF.st[fi]===2){cb();return}(KPF.wait[fi]=KPF.wait[fi]||[]).push(cb);if(KPF.st[fi])return;KPF.st[fi]=1;
   const done=()=>{KPF.st[fi]=2;for(const f of KPF.wait[fi])f();KPF.wait[fi]=[]};
   gltfLoader.load(KPF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.25);KPF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
@@ -3523,9 +3559,9 @@ function visuals(dt,t){
   }
   const fp=!!(mode&&(S.fpv||bombMode()||mode==='editor')&&me.alive&&!RP.on);fpvTick(dt,fp&&mode!=='editor');
   if(mode){me.model.g.visible=(me.alive||(me.model.type==='gltf'&&me.deadT<1.6))&&!(me.zoom&&WEAP[me.prim].scope&&fov<40)&&!fp}
-  else{me.model.g.visible=true;me.pos.set(-.85,.36,0);me.yaw=Math.PI-.25+Math.sin(t*.5)*.3;me.pitch=0;me.alive=true;me.ground=true;me.moveAmt=0}
+  else{me.model.g.visible=true;me.pos.set(-1.45,.42,0);me.yaw=Math.PI-.25+Math.sin(t*.5)*.3;me.pitch=0;me.alive=true;me.ground=true;me.moveAmt=0}
   twin.model.g.visible=twin.shadow.visible=!mode;
-  if(!mode){twin.pos.set(.85,.36,0);twin.yaw=Math.PI+.25+Math.sin(t*.5+1.3)*.3;twin.pitch=0;twin.alive=true;twin.ground=true;twin.moveAmt=0;poseHero(twin,dt)}
+  if(!mode){menuTick(dt,t);twin.pos.set(1.45,.42,0);twin.yaw=Math.PI+.25+Math.sin(t*.5+1.3)*.3;twin.pitch=0;twin.alive=true;twin.ground=true;twin.moveAmt=0;poseHero(twin,dt)}
   if(me.swing>0&&me.alive){const pr=1-me.swing/swingDur(me);trail.material.opacity=pr>.25&&pr<.8?.55*(1-Math.abs(pr-.5)*2.2):0;trail.position.set(me.pos.x,me.pos.y+1.05,me.pos.z);trail.rotation.set(-Math.PI/2,0,me.yaw+Math.PI*.05+(1-pr)*.6)}
   else trail.material.opacity=0;
   // câmera
@@ -3562,7 +3598,7 @@ function visuals(dt,t){
     }else txt('kcam','');
     document.body.classList.toggle('spec',!!(mode&&!me.alive&&SPEC.f&&!(KCAM.t>0&&KCAM.f)));
   }else{
-    camera.position.set(0,1.8,5.9);camera.lookAt(0,1.15,0);
+    camera.position.set(Math.sin(t*.12)*.35,1.7+Math.sin(t*.17)*.06,4.9);camera.lookAt(0,1.2,-.6);
   }
   aimTrajectory();
   // mira

@@ -438,3 +438,6 @@ button.ccard{cursor:pointer}
 @media(max-height:460px){.bt{min-height:54px}.bt>img{height:24px}.brow .bt{min-height:52px}}
 
 body.nocross #cross{display:none}
+
+#mLogo{position:absolute;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(34vw,330px);pointer-events:none!important;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));animation:logoIn .7s ease-out}
+@keyframes logoIn{from{opacity:0;transform:translate(-50%,-14px) scale(.9)}to{opacity:1;transform:translateX(-50%)}}

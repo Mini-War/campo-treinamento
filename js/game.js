@@ -549,7 +549,17 @@ function buildMenuScene(){
   {const gl=new T.Mesh(new T.PlaneGeometry(15,6.5),new T.MeshStandardMaterial({color:0x9fd8ff,transparent:true,opacity:.08,roughness:.05,metalness:.6,depthWrite:false}));gl.position.set(0,3.55,-7.95);world.add(gl)}
   // paredes laterais e teto com faixas de luz
   box(-9,0,-2,.4,9,14,navy,{nocol:true});box(9,0,-2,.4,9,14,navy,{nocol:true});
-  for(const sx of [-1,1])for(let k=0;k<4;k++){box(sx*8.75,.2,-6.5+k*3.2,.12,6,.12,frame,{nocol:true});box(sx*8.74,3.2,-5+k*3.2,.06,.12,2.6,glow(sx<0?0x39a8ff:0xff3a6a),{nocol:true})}
+  // paredes com os painéis da Estação Kepler (canos, ventilador, porta, X, plantas); do lado alienígena puxam para o roxo
+  {const w0=world;kLoad(9,()=>{if(world!==w0)return;const mats={};
+    const pan=(key,x,y,z,ry,w,h,tint)=>{const src=KPF.nodes['9:'+key];if(!src)return;const bb=src.geometry.boundingBox,sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
+      const mk=key+tint;if(!mats[mk]){const mt=src.material.clone();mt.transparent=false;mt.opacity=1;if(tint)mt.color=new T.Color(tint);mats[mk]=mt}
+      const m=new T.Mesh(src.geometry,mats[mk]),g=new T.Group();m.scale.set(w/sx,h/sy,.08/sz);m.position.set(-(bb.min.x+bb.max.x)/2*w/sx,-(bb.min.y+bb.max.y)/2*h/sy,-bb.min.z*.08/sz);g.add(m);g.position.set(x,y,z);g.rotation.y=ry;world.add(g)};
+    const L=['w2','w0','w4','w5','w1','w3'],U=['w2','w1','w2','w5','w2','w0'];
+    for(const sd of [-1,1])for(let k=0;k<6;k++){const z=-7.1+k*2.4,x=sd*8.78,ry=-sd*Math.PI/2,t=sd>0?0xe6c2ff:0;
+      pan(sd<0?L[k]:L[(k+3)%6],x,1.95,z,ry,2.36,3.3,t);pan(sd<0?U[k]:U[(k+2)%6],x,5.4,z,ry,2.36,3.3,t);
+      box(x-sd*.02,3.66,z,.1,.12,2.4,Basic(sd<0?0x39a8ff:0xff3a6a),{nocol:true})}
+    // em cima da janela
+    for(let k=0;k<6;k++)pan(k%3===1?'w0':'w2',-6.25+k*2.5,7.6,-7.72,0,2.46,1.4,0)})}
   for(let k=0;k<5;k++){box(0,8.2,-7+k*3,18,.25,.35,navy,{nocol:true});box(0,8.05,-7+k*3,14,.05,.12,glow(0xbff3ff),{nocol:true})}
   // luzes coloridas de cada lado
   for(const [x,c] of [[-3.5,0x3a8cff],[3.5,0xff3a7a]]){const l=new T.PointLight(c,1.5,12);l.position.set(x,3.2,.5);world.add(l)}

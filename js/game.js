@@ -322,7 +322,10 @@ const DECALS=[];let decalI=0;const decalGeo=new T.PlaneGeometry(.26,.26),decalMa
 function bulletHole(p,n,exit){if(!p||!n)return;let m=DECALS[decalI];if(!m){m=new T.Mesh(decalGeo,decalMat);DECALS.push(m)}decalI=(decalI+1)%70;
   m.material=exit?decalMat2:decalMat;m.scale.setScalar(exit?1.45:1);m.position.copy(p).addScaledVector(n,.045);m.lookAt(_hv.copy(m.position).add(n));m.rotation.z=Math.random()*6;if(m.parent!==world)world.add(m)}
 const _hv=new T.Vector3();
-function rayWorld(o,d,max){let t=max;for(const b of boxes){const k=rayBox(o,d,b);if(k>0&&k<t)t=k}if(TERR)t=rayTerr(o,d,t);return t}
+function rayWorld(o,d,max){let t=max;for(const b of boxes){const k=rayBox(o,d,b);if(k>0&&k<t)t=k}if(TERR)t=rayTerr(o,d,t);if(CEIL&&d.y>.01)t=rayCeil(o,d,t);return t}
+const CEIL_PTS=[[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]];
+// o teto da estação é sólido: a bala para nele (procura em passos ao longo do raio)
+function rayCeil(o,d,t){const c0=CEIL(o.x,o.z);if(c0!=null&&o.y>c0)return t;for(let s=.25;s<t;s+=.25){const x=o.x+d.x*s,y=o.y+d.y*s,z=o.z+d.z*s,c=CEIL(x,z);if(c!=null&&y>=c)return Math.max(0,s-.05)}return t}
 const _lo=new T.Vector3(),_ld=new T.Vector3();
 function los(a,b){_ld.copy(b).sub(a);const L=_ld.length();if(L<.01)return true;_ld.divideScalar(L);return rayWorld(a,_ld,L)>=L-.05}
 function raySphere(o,d,c,r){const ox=o.x-c.x,oy=o.y-c.y,oz=o.z-c.z,b=ox*d.x+oy*d.y+oz*d.z,h=b*b-(ox*ox+oy*oy+oz*oz-r*r);return h<0?-1:-b-Math.sqrt(h)}
@@ -1991,7 +1994,7 @@ const aimRing=new T.Mesh(new T.RingGeometry(.9,1.15,32),Basic(0xff3030,{transpar
 let G={mode:'training',inf:false,gren:true,fly:true,limit:0,time:0};
 let TS=[0,0];
 const noNadeRegen=()=>G.mode==='bomba';
-const shopMode=()=>mode!=='training'&&(G.mode==='tdm'||G.mode==='dm'||G.mode==='bomba');
+const shopMode=()=>mode!=='training'&&G.mode==='bomba';
 function owns(f,k){return !shopMode()||!f.owned||f.owned.has(k)}
 const priceOf=k=>G.mode==='bomba'&&BPRICE[k]!=null?BPRICE[k]:isShield(k)?SHIELDS[k].price:WEAP[k]?WEAP[k].price:0;
 function botGun(f){if(!shopMode())return pick(BOT_GUNS);const c=BOT_GUNS.filter(k=>owns(f,k)||priceOf(k)<=f.money);const k=c.length?pick(c):'';if(k&&!owns(f,k)){f.money-=priceOf(k);f.owned.add(k)}return k}
@@ -2133,7 +2136,7 @@ function cast(o,d,minT,shooter,pen){
 }
 // a bala atravessa caixas, vidros e paredes finas conforme a força da arma; o dano cai do outro lado
 function castPen(o,d,minT,shooter,pen){
-  const stop=TERR?rayTerr(o,d,170):170,walls=[];
+  let stop=TERR?rayTerr(o,d,170):170;if(CEIL&&d.y>.01)stop=rayCeil(o,d,stop);const walls=[];
   for(const b of boxes){const r=rayBoxR(o,d,b);if(!r||r[1]<=minT||r[0]>=stop)continue;walls.push([Math.max(r[0],minT),Math.min(r[1],stop),MATRES[b.mt||'wall']||1,b])}
   walls.sort((a,b)=>a[0]-b[0]);
   const tg=[];for(const e of enemies){if(e.dead)continue;const k=raySphere(o,d,hitCenter(e,_c),e.D.hitR*1.12);if(k>minT&&k<stop)tg.push({t:k,e,f:null,head:false})}
@@ -2160,10 +2163,10 @@ function fighterAim(f,out){const sy=Math.sin(f.yaw),cy=Math.cos(f.yaw),cp=Math.c
 function spreadMul(f){let m=.45+1.75*Math.min(1,f.moveAmt||0);if(f.flying)m=2.6;else if(!f.ground)m=3;m*=STANCE_SPR[f.stance||0];if(f.zoom&&WEAP[f.prim].ads)m*=.5;return m*((f.fx&&f.fx.spr)||1)}
 // modo bomba (ranqueada): parado é certeiro, andando espalha muito, pulando mais ainda; rajada abre a cada tiro (recuo)
 function bombSpread(f,W_){const mv=Math.min(1,f.moveAmt||0),air=(!f.ground||f.flying),st=f.stance||0,still=mv<.15;
-  if(W_.scope){if(f.zoom){if(air)return .09;if(still)return 0;return .025+.07*mv}
-    let s_=.05*[1,.7,.5][st];if(air)return .26;if(!still)s_*=2.4+1.6*mv;return s_}
-  if(W_.pellets>1)return W_.spread*(air?1.7:1+.45*mv);
-  let m=air?8.5:still?(W_.stillM||.18):1.2+3.6*mv;if(!air)m*=[1,.75,.55][st];if(f.zoom&&W_.ads&&!air)m*=.7;
+  if(W_.scope){if(f.zoom){if(air)return .2;if(still)return 0;return .05+.15*mv}
+    let s_=.05*[1,.7,.5][st];if(air)return .4;if(!still)s_*=3.5+2.5*mv;return s_}
+  if(W_.pellets>1)return W_.spread*(air?2.2:1+.8*mv);
+  let m=air?18:still?(W_.stillM||.18):2.5+9*mv;if(!air)m*=[1,.75,.55][st];if(f.zoom&&W_.ads&&!air)m*=.7;
   let k=W_.sprayK||(W_.rate<.16?.42:.9);if(W_.x2&&f.zoom&&still)k*=.5;m+=Math.min(f.spray||0,9)*k*(still?.9:.5);
   return W_.spread*m*((f.fx&&f.fx.spr)||1)}
 const PT_RANK={leg:0,arm:1,body:2,head:3};
@@ -2750,10 +2753,10 @@ function moveFighter(f,vx,vz,jump,fly,dt){
   f.flying=fly&&G.fly&&!f.zombie&&f.fuel>0&&!f.ground;
   if(f.flying){f.vy=Math.min(f.vy+42*dt,6.5);f.fuel=Math.max(0,f.fuel-20*dt/((f.fx&&f.fx.fuel)||1))}else f.vy-=24*GRAV*dt;
   if(f.flying&&f===me&&Math.random()<dt*8)sfx.jet();
-  if(jump&&f.ground){f.vy=f.jumpV||9.5;f.ground=false}
+  if(jump&&f.ground){f.vy=(f.jumpV||9.5)*(bombMode()?.82:1);f.ground=false}
   const wasG=f.ground;
   f.pos.y+=f.vy*dt;
-  const c=ceilAt(f.pos.x,f.pos.z,py,.3);
+  let c=ceilAt(f.pos.x,f.pos.z,py,.3);if(CEIL){for(const [ox,oz] of CEIL_PTS){const cc=CEIL(f.pos.x+ox,f.pos.z+oz);if(cc!=null&&py+HEIGHT<=cc+.05)c=Math.min(c,cc-.03)}}
   if(f.pos.y+HEIGHT>c){f.pos.y=Math.max(py,c-HEIGHT);f.vy=Math.min(f.vy,0)}
   if(f.pos.y>16){f.pos.y=16;f.vy=Math.min(f.vy,0)}
   const g=groundAt(f.pos.x,f.pos.z,Math.max(py,f.pos.y),.28);
@@ -3201,7 +3204,7 @@ function fighterById(id){return fighters.find(f=>f.id===id)}
 function dropRemote(id){const f=remoteOf(id);if(f){feed(f.name,'saiu da sala',false,true);removeFighter(f)}}
 function cleanCfg(c){const o=copy(DEF_CFG);if(!c||typeof c!=='object')return o;o.mode=MODES.includes(c.mode)?c.mode:'tdm';o.side=c.side==1?1:0;o.map=MAPS.includes(c.map)?c.map:'praia';o.limit=num(c.limit,0,999)|0;o.time=num(c.time,0,3600)|0;o.size=num(c.size,1,6)|0||3;o.bots=num(c.bots,0,9)|0;o.fill=c.fill?1:0;o.inf=!!c.inf;o.gren=!!c.gren;o.fly=!!c.fly;o.diff=['facil','medio','dificil'].includes(c.diff)?c.diff:'medio';if(!mapsFor(o.mode).includes(o.map))o.map=mapsFor(o.mode)[0];if(o.map==='custom'){o.cm=cleanCustom(c.cm);if(!o.cm)o.map=mapsFor(o.mode)[0]==='custom'?'praia':mapsFor(o.mode)[0]}return o}
 function stateOf(f){return {t:'st',id:f.id,n:f.name,ch:f.char,tm:f.team,x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yw:+f.yaw.toFixed(3),pt:+f.pitch.toFixed(3),
-  w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,kt:f.kit?1:0,cw:f.wing||'',ch:f.hat||'',cs:f.swordC||'',tn:f.tint||'',gk:f.gskin||'',pg:f===me?Math.round(me.ping||0):0}}
+  w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,kt:f.kit?1:0,cw:f.wing||'',hh:f.hat||'',cs:f.swordC||'',tn:f.tint||'',gk:f.gskin||'',pg:f===me?Math.round(me.ping||0):0}}
 function onNet(d,from){
   if(!d||typeof d!=='object'||typeof d.t!=='string')return;
   try{
@@ -3230,7 +3233,7 @@ function onNet(d,from){
     const prim=WEAP[d.w]?d.w:'rifle',cur=d.cu==='sword'?'sword':'prim';const mel=MELEE[d.ml]?d.ml:'sword',sn=num(d.sn,0,2)|0;f.stance=sn;const sh=!!d.sh&&cur==='prim';if(prim!==f.prim||cur!==f.cur||mel!==f.mel||sh!==f.shield){f.prim=prim;f.cur=cur;f.mel=mel;f.shield=sh;setHeroWeapon(f.model,prim,cur,mel,sh)}
     if(d.rl&&f.reload<=0)f.reload=WEAP[prim].reload;else if(!d.rl)f.reload=0;
     {const tn=/^#[0-9a-f]{6}$/i.test(d.tn)?d.tn:'',gk=GSKINS[d.gk]!=null?d.gk:'';if(tn!==(f.tint||'')||gk!==(f.gskin||'')){f.tint=tn;f.gskin=gk;applySkin(f)}}
-    f.kit=!!d.kt;{const w=WINGS[d.cw]?d.cw:'',ht=HATS[d.ch]?d.ch:'',sw=SWORDS[d.cs]?d.cs:'ciano';if(w!==(f.wing||'')||ht!==(f.hat||'')||sw!==(f.swordC||'ciano')){f.wing=w;f.hat=ht;f.swordC=sw;applyCos(f)}}f.ping=num(d.pg,0,9999)|0;f.hp=num(d.hp,0,300);f.flying=!!d.fl;if(d.sw&&f.swing<=0)f.swing=swingDur(f);f.kills=num(d.k,0,9999)|0;f.deaths=num(d.dd,0,9999)|0;f.protect=d.pr?1:0;
+    f.kit=!!d.kt;{const w=WINGS[d.cw]?d.cw:'',ht=HATS[d.hh]?d.hh:'',sw=SWORDS[d.cs]?d.cs:'ciano';if(w!==(f.wing||'')||ht!==(f.hat||'')||sw!==(f.swordC||'ciano')){f.wing=w;f.hat=ht;f.swordC=sw;applyCos(f)}}f.ping=num(d.pg,0,9999)|0;f.hp=num(d.hp,0,300);f.flying=!!d.fl;if(d.sw&&f.swing<=0)f.swing=swingDur(f);f.kills=num(d.k,0,9999)|0;f.deaths=num(d.dd,0,9999)|0;f.protect=d.pr?1:0;
     const al=!!d.al;if(al&&!f.alive){f.pos.copy(f.net.t)}f.alive=al;f.model.g.visible=al;f.shadow.visible=al;
   }else if(d.t==='team'){
     if(str(d.id,64)===me.id){const t=num(d.tm,0,1)|0;if(t!==me.team){setTeam(me,t);if(LOBBY){renderLobby(true);return}if(G.mode==='infec'){if(me.alive)setZombie(me,t===1);if(t===1&&d.z)banner('Você é o zumbi!','Infecte todos os humanos',3);return}if(me.alive)spawnFighter(me,pickSpawn(me));if(!me.alive&&$('load').classList.contains('show'))openLoad('start')}}
@@ -4400,7 +4403,7 @@ function act(a,down){
   if(a==='action'&&bombMode()&&mode){const v=!!(down&&canPlay());if(v!==!!press.act){press.act=v;if(mode==='mp'&&!NET.host)netSend({t:'bh',on:v?1:0})}if(!down||bombAction(me))return}
   if(a==='shop'){if(down&&mode&&prepT>0&&shopMode()&&me.alive)openLoad('prep');return}
   if(a==='fire'){press.fire=down;if(down)me.protect=0;return}
-  if(a==='jump'){if(down){if(!canPlay())return;if(me.slide)return;if(!me.zombie&&tryMantle(me))return;if(me.stance){me.stance=0;return}if(me.ground){me.vy=me.jumpV||9.5;me.ground=false}else if(G.fly&&!me.zombie&&me.fuel>0)press.fly=true}else press.fly=false;return}
+  if(a==='jump'){if(down){if(!canPlay())return;if(me.slide)return;if(!me.zombie&&tryMantle(me))return;if(me.stance){me.stance=0;return}if(me.ground){me.vy=(me.jumpV||9.5)*(bombMode()?.82:1);me.ground=false}else if(G.fly&&!me.zombie&&me.fuel>0)press.fly=true}else press.fly=false;return}
   if(a==='crouch'&&down&&canPlay()&&me.ground&&me.stance===0&&!me.zombie&&!me.slide&&(me.moveAmt||0)>.72){const l=Math.hypot(me.lvx||0,me.lvz||0)||1;me.slide={t:.75,dx:(me.lvx||0)/l,dz:(me.lvz||0)/l};me.stance=1;noise(.35,.1,'lowpass',900);return}
   if(a==='crouch'||a==='prone'){if(down&&canPlay()){const t=a==='crouch'?1:2;me.stance=me.stance===t?0:t;if(me.stance)me.zoom=me.zoom&&true}return}
   if(a==='grenade'){if(down){if(canPlay()&&(me.zombie?me.rockCd<=0:(G.gren&&nadeN(me)>0&&me.stun<=0))){press.gren=true;sfx.pin()}}else if(press.gren){press.gren=false;if(canPlay())throwGrenade(me,camDir.clone())}return}

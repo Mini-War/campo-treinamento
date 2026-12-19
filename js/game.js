@@ -940,10 +940,38 @@ function kLoad(fi,cb){if(KPF.st[fi]===2){cb();return}(KPF.wait[fi]=KPF.wait[fi]|
   const done=()=>{KPF.st[fi]=2;for(const f of KPF.wait[fi])f();KPF.wait[fi]=[]};
   gltfLoader.load(KPF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.25);KPF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
 // coloca um modelo encaixado numa caixa (largura w, altura h, fundo d); fit:'box' estica nas 3 medidas, senão mantém a proporção pela maior medida
-function kProp(fi,n,x,y,z,o){o=o||{};const g=new T.Group();g.position.set(x,y,z);g.rotation.y=o.ry||0;world.add(g);const w0=world;if(o.col)o.onload=()=>{g.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(g),sh=o.col===true?.85:o.col,cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2,hx=(bb.max.x-bb.min.x)*sh/2,hz=(bb.max.z-bb.min.z)*sh/2;boxes.push({minX:cx-hx,maxX:cx+hx,minY:bb.min.y,maxY:bb.max.y,minZ:cz-hz,maxZ:cz+hz,mt:'metal'});bgDirty()};
-  kLoad(fi,()=>{if(world!==w0)return;const src=KPF.nodes[fi+':'+n];if(!src)return;const bb=src.geometry.boundingBox,sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
-    const m=new T.Mesh(src.geometry,src.material);let kx,ky,kz;if(o.fit==='box'){kx=o.w/sx;ky=o.h/sy;kz=o.d/sz}else if(o.fit==='fit'){kx=ky=kz=Math.min(o.w/sx,o.d/sz,(o.hmax||99)/sy)}else if(o.fit==='flat'){kx=kz=o.w/Math.max(sx,sz);ky=Math.min(kx,.12/sy)}else{const k=o.h?o.h/sy:o.w/Math.max(sx,sz);kx=ky=kz=k}
-    m.scale.set(kx,ky,kz);m.position.set(-(bb.min.x+bb.max.x)/2*kx,-bb.min.y*ky,-(bb.min.z+bb.max.z)/2*kz);g.add(m);if(o.onload)o.onload()});
+// endireita o modelo: acha o giro em que ele ocupa menos espaço no chão (os modelos da Tripo vêm tortos)
+const KALIGN={};
+function kAlign(key,geo){if(KALIGN[key])return KALIGN[key];const pa=geo.attributes.position,ix=geo.index,nt=ix?ix.count/3:pa.count/3,st=Math.max(1,Math.floor(nt/5000)),P0=[],vi=j=>ix?ix.getX(j):j;
+  for(let t=0;t<nt;t+=st){const a=vi(t*3),b=vi(t*3+1),c=vi(t*3+2),ax=pa.getX(a),ay=pa.getY(a),az=pa.getZ(a),bx=pa.getX(b),by=pa.getY(b),bz=pa.getZ(b),cx=pa.getX(c),cy=pa.getY(c),cz=pa.getZ(c);
+    P0.push(ax,ay,az,(ax+bx+cx)/3,(ay+by+cy)/3,(az+bz+cz)/3,(ax+bx)/2,(ay+by)/2,(az+bz)/2,(bx+cx)/2,(by+cy)/2,(bz+cz)/2)}
+  const ext=r=>{const c=Math.cos(r),s_=Math.sin(r);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<P0.length;i+=3){const x=P0[i]*c+P0[i+2]*s_,z=-P0[i]*s_+P0[i+2]*c;if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}return [x0,x1,z0,z1]};
+  let best=0,e0=ext(0),ba=(e0[1]-e0[0])*(e0[3]-e0[2]);for(let d=1.5;d<90;d+=1.5){const r=d*Math.PI/180,e=ext(r),ar=(e[1]-e[0])*(e[3]-e[2]);if(ar<ba*.96){ba=ar;best=r}}
+  const c=Math.cos(best),s_=Math.sin(best),pts=new Float32Array(P0.length);let y0=1e9,y1=-1e9;for(let i=0;i<P0.length;i+=3){pts[i]=P0[i]*c+P0[i+2]*s_;pts[i+1]=P0[i+1];pts[i+2]=-P0[i]*s_+P0[i+2]*c;if(P0[i+1]<y0)y0=P0[i+1];if(P0[i+1]>y1)y1=P0[i+1]}
+  const e=ext(best);return KALIGN[key]={rot:best,pts,min:[e[0],y0,e[2]],max:[e[1],y1,e[3]]}}
+// colisão em fatias de altura: segue o formato do modelo (poste fino com lâmpada larga, caixa com tampa...)
+function slabBoxes(A,k,ox,oy,oz,ry,px,py,pz,sh,mt){const H=(A.max[1]-A.min[1])*k,n=Math.max(1,Math.min(7,Math.round(H/.35))),c=Math.cos(ry),s_=Math.sin(ry),out=[];
+  for(let j=0;j<n;j++)out.push({minX:1e9,maxX:-1e9,minZ:1e9,maxZ:-1e9,minY:py+H*j/n,maxY:py+H*(j+1)/n,mt});
+  const P=A.pts;for(let i=0;i<P.length;i+=3){const lx=P[i]*k+ox,ly=P[i+1]*k+oy,lz=P[i+2]*k+oz,wx=px+lx*c+lz*s_,wz=pz-lx*s_+lz*c,j=Math.min(n-1,Math.max(0,Math.floor(ly/H*n))),b=out[j];
+    if(wx<b.minX)b.minX=wx;if(wx>b.maxX)b.maxX=wx;if(wz<b.minZ)b.minZ=wz;if(wz>b.maxZ)b.maxZ=wz}
+  const G=4,res=[];
+  for(let j=0;j<n;j++){const b=out[j];if(!(b.maxX>b.minX))continue;const cw=(b.maxX-b.minX)/G,cd=(b.maxZ-b.minZ)/G,cell=[];for(let q=0;q<G*G;q++)cell.push(null);
+    for(let i=0;i<P.length;i+=3){const lx=P[i]*k+ox,ly=P[i+1]*k+oy,lz=P[i+2]*k+oz;if(Math.min(n-1,Math.max(0,Math.floor(ly/H*n)))!==j)continue;const wx=px+lx*c+lz*s_,wz=pz-lx*s_+lz*c,gx=Math.min(G-1,Math.floor((wx-b.minX)/cw)),gz=Math.min(G-1,Math.floor((wz-b.minZ)/cd)),q=gz*G+gx;
+      const e=cell[q]||(cell[q]={minX:1e9,maxX:-1e9,minZ:1e9,maxZ:-1e9});if(wx<e.minX)e.minX=wx;if(wx>e.maxX)e.maxX=wx;if(wz<e.minZ)e.minZ=wz;if(wz>e.maxZ)e.maxZ=wz}
+    const occ=cell.filter(Boolean).length,shrink=q=>{const cx=(q.minX+q.maxX)/2,cz=(q.minZ+q.maxZ)/2,hx=Math.max(.05,(q.maxX-q.minX)*sh/2),hz=Math.max(.05,(q.maxZ-q.minZ)*sh/2);return {minX:cx-hx,maxX:cx+hx,minZ:cz-hz,maxZ:cz+hz,minY:b.minY,maxY:b.maxY,mt}};
+    if(occ>=12){res.push(shrink(b));continue}
+    // linhas: junta células vizinhas ocupadas numa caixa só
+    for(let gz=0;gz<G;gz++){let run=null;for(let gx=0;gx<=G;gx++){const e=gx<G?cell[gz*G+gx]:null;if(e){if(!run)run=Object.assign({},e);else{run.minX=Math.min(run.minX,e.minX);run.maxX=Math.max(run.maxX,e.maxX);run.minZ=Math.min(run.minZ,e.minZ);run.maxZ=Math.max(run.maxZ,e.maxZ)}}else if(run){res.push(shrink(run));run=null}}}}
+  return res}
+// coloca um modelo: fit 'fit' cabe no chão w×d mantendo a proporção; 'flat' achata; senão pela altura h (ou largura w)
+// col: cria colisão em fatias (colBox: reaproveita uma caixa que já existia para os bots)
+function kProp(fi,n,x,y,z,o){o=o||{};const g=new T.Group();g.position.set(x,y,z);let ry=o.ry||0;if(o.col||o.colBox)ry=Math.round(ry/(Math.PI/2))*(Math.PI/2);g.rotation.y=ry;world.add(g);const w0=world;
+  kLoad(fi,()=>{if(world!==w0)return;const src=KPF.nodes[fi+':'+n];if(!src)return;const A=kAlign(fi+':'+n,src.geometry),sx=A.max[0]-A.min[0],sy=A.max[1]-A.min[1],sz=A.max[2]-A.min[2];
+    const m=new T.Mesh(src.geometry,src.material);let k,ky;if(o.fit==='fit'){k=Math.min(o.w/sx,o.d/sz,(o.hmax||99)/sy)}else if(o.fit==='flat'){k=o.w/Math.max(sx,sz)}else k=o.h?o.h/sy:o.w/Math.max(sx,sz);ky=o.fit==='flat'?Math.min(k,.12/sy):k;
+    const piv=new T.Group();piv.rotation.y=A.rot;piv.scale.set(k,ky,k);m.position.set(0,0,0);piv.add(m);
+    const ox=-(A.min[0]+A.max[0])/2*k,oy=-A.min[1]*ky,oz=-(A.min[2]+A.max[2])/2*k,wrap=new T.Group();wrap.position.set(ox,oy,oz);wrap.add(piv);g.add(wrap);
+    if(o.col||o.colBox){g.updateMatrixWorld(true);const sb=slabBoxes(A,k,ox,oy,oz,ry,x,y,z,.88,o.mt||'metal');for(const q of sb)q.mesh=m;if(o.colBox&&sb.length){Object.assign(o.colBox,sb.shift())}for(const b of sb)boxes.push(b);bgDirty()}
+    if(o.onload)o.onload()});
   return g}
 function buildKepler(){
   clearWorld();mapName='kepler';const D=window.KEPLER_DATA;if(!D){buildMoon();return}
@@ -1037,8 +1065,7 @@ function buildKepler(){
   const HT={H:2.2,L:1.05,C:2.5,D:1.8},MODEL={H:['w2','w3'],L:['w3'],C:['w1'],D:['w12','w7']};
   for(const [x,z,w,d,t] of COV){const y=P(x,z);if(!WALK(y))continue;const h=HT[t];box(x,y,z,w,h,d,null,{nomesh:true,mt:t==='C'||t==='D'?'metal':'crate'});const cb=boxes[boxes.length-1];
     const mm=MODEL[t]&&MODEL[t][(Math.abs(x*7+z*3)|0)%MODEL[t].length];
-    if(mm){const rot=w<d,g_=kProp(3,mm,x,y,z,{w:(rot?d:w),h,d:(rot?w:d),hmax:h*1.5,fit:'fit',ry:rot?Math.PI/2:0,onload:()=>{g_.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(g_);
-      cb.minX=bb.min.x+.04;cb.maxX=bb.max.x-.04;cb.minZ=bb.min.z+.04;cb.maxZ=bb.max.z-.04;cb.minY=y;cb.maxY=bb.max.y;bgDirty()}})}
+    if(mm){const rot=w<d;kProp(3,mm,x,y,z,{w:(rot?d:w),h,d:(rot?w:d),hmax:h*1.5,fit:'fit',ry:rot?Math.PI/2:0,colBox:cb,mt:cb.mt})}
     else{box(x,y,z,w,h,d,t==='L'?hull:t==='C'?navy:dark,{nocol:true});box(x,y+h*.72,z,w+.04,h*.1,d+.04,t==='L'?yellow:cyan,{nocol:true})}}
   const decal=(draw,x,z,w,d,rot)=>{const y=P(x,z);if(!WALK(y))return;const c=document.createElement('canvas');c.width=Math.round(256*w/Math.max(w,d));c.height=Math.round(256*d/Math.max(w,d));draw(c.getContext('2d'),c.width,c.height);
     const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
@@ -1075,7 +1102,7 @@ function buildKepler(){
   site(8.5,31,y=>{for(const [dx,dz] of [[-2.4,0],[0,0],[2.4,0]])kProp(3,'w6',8.5+dx,y,31+dz,{h:3,ry:dx*.2});kProp(3,'w9',8.5,y,33.6,{h:1.2});kProp(3,'w9',10,y,33.3,{h:1.2})}); // 11 oxigênio
   site(49,45.8,y=>{kProp(6,'w5',50,y+.02,47,{w:18,fit:'flat'});kProp(2,'w1',50,y+.3,47,{h:13,ry:-.5})});        // 12 pouso
   // reator no meio do bomb B (cobertura de verdade)
-  {const x=36.7,z=-3.4,y=P(x,z);box(x,y,z,2.6,2.8,2.6,null,{nomesh:true,mt:'metal'});kProp(1,KEPLER_BIG.reator,x,y,z,{h:3.4})}
+  {const x=36.7,z=-3.4,y=P(x,z);box(x,y,z,2.6,2.8,2.6,null,{nomesh:true,mt:'metal'});kProp(1,KEPLER_BIG.reator,x,y,z,{h:3.4,colBox:boxes[boxes.length-1]})}
   // construções em cima dos blocos (aparecem por cima das paredes)
   for(const [fi,n,x,z,h,ry] of KEPLER_DECOR){const y=GND;if(WALK(P(x,z)))continue;kProp(fi,fi===1?KEPLER_BIG[n]:n,x,y,z,{h,ry})}
   // em cima dos blocos: painéis solares, antenas, parabólicas e pedras da lua (posições fixas, sem sorteio)
@@ -2149,8 +2176,8 @@ function castPen(o,d,minT,shooter,pen){
     // pula alvos escondidos atrás de paredes já atravessadas
     const a=Math.max(w[0],cur),b=w[1];if(b<=cur){wi++;continue}
     const cost=(b-a)*w[2];
-    if(power<cost){const p_=o.clone().addScaledVector(d,a);return {t:a,e:null,f:null,head:false,mul,holes,p:p_,n:boxNormal(w[3],p_)}}
-    power-=cost;mul*=Math.max(.15,1-cost/pen)*.8;{const pa=o.clone().addScaledVector(d,a),pb=o.clone().addScaledVector(d,b);holes.push({p:pa,n:boxNormal(w[3],pa)},{p:pb,n:boxNormal(w[3],pb),exit:true})}cur=b;wi++;
+    if(power<cost){const p_=o.clone().addScaledVector(d,a);return {t:a,e:null,f:null,head:false,mul,holes,p:p_,n:boxNormal(w[3],p_),b:w[3]}}
+    power-=cost;mul*=Math.max(.15,1-cost/pen)*.8;{const pa=o.clone().addScaledVector(d,a),pb=o.clone().addScaledVector(d,b);holes.push({p:pa,n:boxNormal(w[3],pa),b:w[3]},{p:pb,n:boxNormal(w[3],pb),exit:true,b:w[3]})}cur=b;wi++;
     while(tg[ti]&&tg[ti].t<cur)ti++}
 }
 function hitParts(f){
@@ -2171,6 +2198,11 @@ function bombSpread(f,W_){const mv=Math.min(1,f.moveAmt||0),air=(!f.ground||f.fl
   let k=W_.sprayK||(W_.rate<.16?.42:.9);if(W_.x2&&f.zoom&&still)k*=.5;m+=Math.min(f.spray||0,9)*k*(still?.9:.5);
   return W_.spread*m*((f.fx&&f.fx.spr)||1)}
 const PT_RANK={leg:0,arm:1,body:2,head:3};
+// marca de bala nos modelos da Tripo: procura a superfície de verdade do desenho perto de onde a bala bateu
+const _rcH=new T.Raycaster(),_dn=new T.Vector3();
+function surfHole(p,n,b,d,exit){if(b&&b.mesh){_dn.copy(d);if(exit)_dn.negate();_rcH.set(p.clone().addScaledVector(_dn,-.9),_dn);_rcH.far=1.8;const h=_rcH.intersectObject(b.mesh,false)[0];
+  if(!h)return;const nn=h.face.normal.clone().transformDirection(b.mesh.matrixWorld);if(nn.dot(_dn)>0)nn.negate();bulletHole(h.point,nn,exit);return}
+  bulletHole(p,n,exit)}
 // qual parte do corpo a bala pegou: cabeça, peito, braço ou perna
 function partOf(v,h){if(h.head)return 'head';if(h.pi===2)return 'leg';if(v.stance!==2&&h.p){const lat=Math.abs((h.p.x-v.pos.x)*Math.cos(v.yaw)-(h.p.z-v.pos.z)*Math.sin(v.yaw));if(lat>.3)return 'arm'}return 'body'}
 function shoot(f,origin,dir,minT){
@@ -2193,8 +2225,8 @@ function shoot(f,origin,dir,minT){
   for(let i=0;i<W_.pellets;i++){
     const d=dir.clone().add(new T.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(spread));d.y+=climb;d.normalize();
     const h=cast(origin,d,minT,f,W_.flame?0:penOf(f.prim));
-    if(h.holes)for(const q of h.holes){burst(q.p,0xd8d2c0,1,1.6);bulletHole(q.p,q.n,q.exit)}
-    if(!h.f&&!h.e&&h.n)bulletHole(h.p,h.n,false);
+    if(h.holes)for(const q of h.holes){burst(q.p,0xd8d2c0,1,1.6);surfHole(q.p,q.n,q.b,d,q.exit)}
+    if(!h.f&&!h.e&&h.n)surfHole(h.p,h.n,h.b,d,false);
     if(W_.flame&&h.t>W_.range){ends.push(origin.clone().addScaledVector(d,W_.range));continue}
     ends.push(h.p);
     let dmg=W_.dmg*((f.fx&&f.fx.dmg)||1)*(h.mul||1);if(W_.fall){const dist=h.p.distanceTo(origin);dmg*=clamp(1-(dist-W_.fall[0])/(W_.fall[1]-W_.fall[0]),.15,1)}
@@ -4479,5 +4511,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
 }

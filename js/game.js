@@ -18,9 +18,9 @@ const BASE={streak:58,gswap:44,stick:150,fire:96,scope:62,jump:70,skill:64,grena
 const MODEN={bomba:'Plante a bomba',tdm:'Mata-mata em equipe',dm:'Todos contra todos',zombi:'Zumbis 3×3',ctf:'Capturar a bandeira',dom:'Domínio',rei:'Caça ao rei',infec:'Infecção',coop:'Sobrevivência'};
 const MODED={bomba:'Ataque leva a bomba até o local A ou B. Defesa impede ou desarma. Sem renascer na rodada. Compra de armas a cada rodada. 5 rodadas vencem.',tdm:'Dois times. Cada abate vale um ponto. Tem loja de armas.',dm:'Cada um por si. Tem loja de armas.',zombi:'Humanos contra zumbis em rodadas. Vence quem ganhar 3.',ctf:'Roube a bandeira do outro time e leve para a sua base. 3 capturas vencem.',dom:'Domine os pontos A, B e C. Cada ponto dá 1 ponto por segundo. 150 vencem.',rei:'Cada time tem um rei com mais vida. Derrube o rei inimigo para vencer a rodada.',infec:'Todos começam humanos. Um vira zumbi e quem ele pegar também vira.',coop:'Você e seus amigos contra ondas de zumbis e feras.'};
 const MODES=['tdm','dm','bomba','zombi','ctf','dom','rei','infec','coop'];
-const MAPS=['praia','predio','navio','neve','shopping','lua','represa','fazenda','metro','castelo','kepler','custom'],BIGMAP={kepler:1,navio:1,neve:1,shopping:1,lua:1,represa:1,fazenda:1,metro:1,castelo:1};
-const MODEMAPS={bomba:['kepler','lua','represa','metro','castelo','custom'],ctf:['praia','neve','fazenda','navio','custom'],dom:['shopping','predio','fazenda','navio','custom'],coop:['praia']};
-const FREEMAPS=['praia','predio','navio','neve','shopping','fazenda','custom'];
+const MAPS=['praia','predio','navio','neve','shopping','lua','represa','fazenda','metro','castelo','kepler','vespera','custom'],BIGMAP={kepler:1,vespera:1,navio:1,neve:1,shopping:1,lua:1,represa:1,fazenda:1,metro:1,castelo:1};
+const MODEMAPS={bomba:['kepler','vespera','lua','represa','metro','castelo','custom'],ctf:['praia','neve','fazenda','navio','custom'],dom:['shopping','predio','fazenda','navio','custom'],coop:['praia']};
+const FREEMAPS=['praia','predio','navio','neve','shopping','fazenda','kepler','vespera','custom'];
 const mapsFor=m=>MODEMAPS[m]||FREEMAPS;
 const DEF_CFG={diff:'medio',side:0,mode:'tdm',map:'praia',limit:30,time:600,size:3,bots:5,fill:1,inf:true,gren:true,fly:true};
 const copy=o=>JSON.parse(JSON.stringify(o));
@@ -322,7 +322,14 @@ const DECALS=[];let decalI=0;const decalGeo=new T.PlaneGeometry(.26,.26),decalMa
 function bulletHole(p,n,exit){if(!p||!n)return;let m=DECALS[decalI];if(!m){m=new T.Mesh(decalGeo,decalMat);DECALS.push(m)}decalI=(decalI+1)%70;
   m.material=exit?decalMat2:decalMat;m.scale.setScalar(exit?1.45:1);m.position.copy(p).addScaledVector(n,.045);m.lookAt(_hv.copy(m.position).add(n));m.rotation.z=Math.random()*6;if(m.parent!==world)world.add(m)}
 const _hv=new T.Vector3();
-function rayWorld(o,d,max){let t=max;for(const b of boxes){const k=rayBox(o,d,b);if(k>0&&k<t)t=k}if(TERR)t=rayTerr(o,d,t);if(CEIL&&d.y>.01)t=rayCeil(o,d,t);return t}
+// caixas que o raio atravessa, andando pela grade de regiões (bem mais rápido em mapa grande)
+const RAYOUT=[];
+function boxesOnRay(o,d,max){bgSync();const cs=BG.cs,out=RAYOUT;out.length=0;const q=++BG.q;let i=Math.floor(o.x/cs),j=Math.floor(o.z/cs);
+  const si=d.x>0?1:-1,sj=d.z>0?1:-1,ax=Math.abs(d.x),az=Math.abs(d.z);let tx=ax>1e-9?((si>0?(i+1)*cs-o.x:o.x-i*cs)/ax):Infinity,tz=az>1e-9?((sj>0?(j+1)*cs-o.z:o.z-j*cs)/az):Infinity;const dx=ax>1e-9?cs/ax:Infinity,dz=az>1e-9?cs/az:Infinity;
+  for(let n=0;n<400;n++){const l=BG.map.get(i*100003+j);if(l)for(const b of l){if(b._q!==q){b._q=q;out.push(b)}}
+    if(tx<tz){if(tx>max)break;i+=si;tx+=dx}else{if(tz>max)break;j+=sj;tz+=dz}}
+  return out}
+function rayWorld(o,d,max){let t=max;for(const b of (boxes.length>500?boxesOnRay(o,d,max):boxes)){const k=rayBox(o,d,b);if(k>0&&k<t)t=k}if(TERR)t=rayTerr(o,d,t);if(CEIL&&d.y>.01)t=rayCeil(o,d,t);return t}
 const CEIL_PTS=[[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]];
 // o teto da estação é sólido: a bala para nele (procura em passos ao longo do raio)
 function rayCeil(o,d,t){const c0=CEIL(o.x,o.z);if(c0!=null&&o.y>c0)return t;for(let s=.25;s<t;s+=.25){const x=o.x+d.x*s,y=o.y+d.y*s,z=o.z+d.z*s,c=CEIL(x,z);if(c!=null&&y>=c)return Math.max(0,s-.05)}return t}
@@ -965,6 +972,49 @@ function buildMall(){
 function rock(x,z,s,mat,y){
   const m=new T.Mesh(new T.DodecahedronGeometry(s,0),mat);m.position.set(x,(y||0)+s*.55,z);m.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));m.scale.y=.75;world.add(m);
   boxes.push({minX:x-s*.75,maxX:x+s*.75,minY:y||0,maxY:(y||0)+s*1.05,minZ:z-s*.75,maxZ:z+s*.75});
+}
+/* ----- Véspera: nave-mãe de 3 andares, feita a partir da planta do jogador (o visual vem do Blender: models/mapas/vespera.glb) ----- */
+const vFloor=y=>y<4?0:y<9?1:2;
+function buildVespera(){
+  clearWorld();mapName='vespera';const D=window.VESPERA_DATA;if(!D){buildMoon();return}
+  const F=D.F;BOUNDS={x:42,z:52};scene.background=new T.Color(0x05080f);scene.fog=new T.Fog(0x05080f,30,90);amb.intensity=.75;hemi.intensity=.9;
+  const w0=world;gltfLoader.load('models/mapas/vespera.glb',g=>{if(world!==w0)return;g.scene.traverse(o=>{if(o.isMesh){const m=o.material;if(m.map)m.map.encoding=T.sRGBEncoding;if(m.emissiveMap){m.emissiveMap.encoding=T.sRGBEncoding;m.emissive=new T.Color(1,1,1);m.emissiveIntensity=1.3}m.metalness=Math.min(m.metalness||0,.35)}});world.add(g.scene)});
+  // colisão (as mesmas medidas que o Blender usou)
+  const B=(x0,y0,z0,x1,y1,z1,mt)=>boxes.push({minX:Math.min(x0,x1),maxX:Math.max(x0,x1),minY:y0,maxY:y1,minZ:Math.min(z0,z1),maxZ:Math.max(z0,z1),mt});
+  for(const [x0,y0,z0,x1,y1,z1] of D.slabs)B(x0,y0,z0,x1,y1,z1,'wall');
+  for(const [f,sd,x0,z0,x1,z1] of D.walls)B(x0,F[f],z0,x1,F[f]+4.75,z1,'wall');
+  for(const [f,x0,z0,x1,z1] of D.rails)B(x0,F[f],z0,x1,F[f]+1.08,z1,'metal');
+  for(const [k,x0,y0,z0,x1,y1,z1] of D.steps)B(x0,y0,z0,x1,y1,z1,k==='cr'?'crate':'metal');
+  for(const [f,x0,y0,z0,x1,y1,z1] of D.ductCeil)B(x0,y0,z0,x1,y1,z1,'wall');
+  for(const [f,x,z,w,h] of D.doors){const y=F[f],L=Math.max(w,h);if(w>=h){for(const sx of [-1,1])B(x+sx*L/2-.2,y,z-.35,x+sx*L/2+.2,y+3.4,z+.35,'metal')}else{for(const sz of [-1,1])B(x-.35,y,z+sz*L/2-.2,x+.35,y+3.4,z+sz*L/2+.2,'metal')}}
+  // caixas de cobertura (modelos da Tripo, endireitados, com colisão em fatias)
+  D.crates.forEach(([f,x,z,w,d],i)=>{const h=i%3===0?2.2:1.15,y=F[f];box(x,y,z,w,h,d,null,{nomesh:true,mt:'crate'});const cb=boxes[boxes.length-1];
+    kProp(3,h>2?['w2','w3'][i%2]:'w3',x,y,z,{w:w,h,d,hmax:h*1.4,fit:'fit',ry:w<d?Math.PI/2:0,colBox:cb,mt:'crate'})});
+  // luzes por andar (poucas: o brilho vem das faixas e luminárias)
+  for(const [f,n,x,z] of D.labels)if(['TRIAGEM','MOTOR','ESCUDO','BRECHA','TORRE','POÇO','ELEVADOR'].includes(n)){const l=new T.PointLight(n==='BRECHA'?0xff7a5a:n==='TORRE'?0x6affd0:0xbfe8ff,.9,22);l.position.set(x,F[f]+3.6,z);world.add(l)}
+  // alvos A e B (no chão)
+  for(const [n,f,x,z] of D.sites){const r=new T.Mesh(new T.RingGeometry(3.4,4.1,40),Basic(n==='A'?0xff8a3a:0x4aa8ff,{transparent:true,opacity:.75,side:T.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.set(x,F[f]+.04,z);world.add(r);
+    const c=document.createElement('canvas');c.width=c.height=128;const g2=c.getContext('2d');g2.font='bold 96px sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle=n==='A'?'#ff9a4a':'#6ab8ff';g2.fillText(n,64,70);
+    const t=new T.Mesh(new T.PlaneGeometry(2.4,2.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));t.rotation.x=-Math.PI/2;t.position.set(x,F[f]+.05,z);world.add(t)}
+  // nomes das salas (mapa) e pintados no chão
+  for(const [f,n,x,z] of D.labels){MAPLABELS.push({t:n,x,z,f});const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');g2.font='bold 80px "Chakra Petch",sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle='rgba(235,242,250,.7)';g2.fillText(n,256,66);
+    const m=new T.Mesh(new T.PlaneGeometry(5,1.25),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,F[f]+.03,z+1.6);world.add(m)}
+  // selo opaco da Brecha (parede de emergência alaranjada)
+  {const [bx,bz]=[D.spawnA[2][0],D.spawnA[2][1]];const s_=new T.Mesh(new T.PlaneGeometry(12,4.2),new T.MeshStandardMaterial({color:0xffa040,emissive:0x8a3a10,roughness:.6,metalness:.3}));s_.position.set(bx,2.2,bz+4.4);s_.rotation.y=Math.PI;world.add(s_)}
+  // paredes de preparação (vermelha = aliens, verde = soldados), como na planta
+  for(const [f,k,x,z,w,h] of D.bars){const along=w>=h,L=Math.max(w,h)-.4,y=F[f],col=k==='a'?0xff4a3a:0x3affb0;
+    const c=document.createElement('canvas');c.width=c.height=128;const g2=c.getContext('2d');g2.fillStyle='rgba(255,255,255,.35)';g2.fillRect(0,0,128,128);g2.strokeStyle='#fff';g2.lineWidth=3;
+    for(let yy=0;yy<160;yy+=22)for(let xx=0;xx<160;xx+=26){const ox=xx+((yy/22)%2)*13;g2.beginPath();for(let q=0;q<6;q++){const a=q/6*Math.PI*2;g2.lineTo(ox+Math.cos(a)*11,yy+Math.sin(a)*11)}g2.closePath();g2.stroke()}
+    const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(L/1.5,3);
+    const m=new T.Mesh(new T.PlaneGeometry(L,4.6),new T.MeshBasicMaterial({color:col,map:tx,transparent:true,opacity:.7,side:T.DoubleSide,depthWrite:false}));m.position.set(x,y+2.3,z);if(!along)m.rotation.y=Math.PI/2;world.add(m);
+    const b={minX:along?x-L/2:x-.15,maxX:along?x+L/2:x+.15,minY:y-1,maxY:y+4.7,minZ:along?z-.15:z-L/2,maxZ:along?z+.15:z+L/2,mt:'glass'};BARS.push({b,m,col})}
+  // nascimentos: aliens na Brecha (1º andar), soldados na Torre (3º andar)
+  TSPAWNS=[D.spawnA.map(([x,z])=>({x,y:F[0],z})),D.spawnS.map(([x,z])=>({x,y:F[2],z}))];
+  SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],D.labels.filter(q=>!['BRECHA','TORRE'].includes(q[1])).map(([f,n,x,z])=>({x,y:F[f],z})));
+  const site=n=>{const q=D.sites.find(s_=>s_[0]===n);return {n,x:q[2],y:F[q[1]],z:q[3],r:4.2}};
+  MAPOBJ.vespera={sites:[site('A'),site('B')],flags:[{x:D.spawnA[2][0],y:F[0],z:D.spawnA[2][1]-3},{x:D.spawnS[2][0],y:F[2],z:D.spawnS[2][1]+3}],
+    dom:[Object.assign(site('A'),{n:'A'}),{n:'B',x:D.labels.find(q=>q[1]==='POÇO')[2],y:F[0],z:D.labels.find(q=>q[1]==='POÇO')[3]},Object.assign(site('B'),{n:'C'})]};
+  bgDirty();buildNav();
 }
 /* ----- relevo: mapa de alturas (usado pela Estação Kepler) ----- */
 let TERR=null,MAPLABELS=[],CEIL=null,BARS=[],DROPS=[]; // {n: pontos por lado, half: metade do tamanho, cell: metros entre pontos, h: alturas}
@@ -1730,8 +1780,8 @@ function buildNavInter(){
 }
 function canWalk(a,b){
   const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(Math.hypot(dx,dz)/.3);let h=a.y;
-  for(let i=1;i<=n;i++){const x=a.x+dx*i/n,z=a.z+dz*i/n,g=groundAt(x,z,h,.12);if(g<h-.35||blockedAt(x,z,g,.3))return false;h=g}
-  return Math.abs(h-b.y)<.35;
+  for(let i=1;i<=n;i++){const x=a.x+dx*i/n,z=a.z+dz*i/n,g=groundAt(x,z,h,.12);if(g<h-.4||blockedAt(x,z,g,.3))return false;h=g}
+  return Math.abs(h-b.y)<.4;
 }
 function autoHealth(n){
   // caixas de vida em pontos fixos do mapa (iguais em todos os aparelhos)
@@ -1744,7 +1794,7 @@ function buildNav(){
   const nx=Math.floor(2*BOUNDS.x/st),nz=Math.floor(2*BOUNDS.z/st);
   for(let ix=0;ix<=nx;ix++)for(let iz=0;iz<=nz;iz++){
     const x=-BOUNDS.x+OFF+ix*st,z=-BOUNDS.z+OFF+iz*st,tops=new Set();
-    for(const b of (TERR?nearBoxes(x,z,0):boxes))if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>-.5&&b.maxY<(TERR?40:11))tops.add(Math.round(b.maxY*1000)/1000);
+    for(const b of nearBoxes(x,z,0))if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>-.5&&b.maxY<(TERR?40:mapName==='vespera'?14:11))tops.add(Math.round(b.maxY*1000)/1000);
     if(TERR)tops.add(Math.round(terrH(x,z)*1000)/1000);
     for(const y of tops){if(blockedAt(x,z,y,.3))continue;const n={x,y,z,ix,iz,nb:[],i:nodes.length,c:-1};nodes.push(n);const k=ix+','+iz;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n)}
   }
@@ -2211,7 +2261,7 @@ function cast(o,d,minT,shooter,pen){
 // a bala atravessa caixas, vidros e paredes finas conforme a força da arma; o dano cai do outro lado
 function castPen(o,d,minT,shooter,pen){
   let stop=TERR?rayTerr(o,d,170):170;if(CEIL&&d.y>.01)stop=rayCeil(o,d,stop);const walls=[];
-  for(const b of boxes){const r=rayBoxR(o,d,b);if(!r||r[1]<=minT||r[0]>=stop)continue;walls.push([Math.max(r[0],minT),Math.min(r[1],stop),MATRES[b.mt||'wall']||1,b])}
+  for(const b of (boxes.length>500?boxesOnRay(o,d,stop).slice():boxes)){const r=rayBoxR(o,d,b);if(!r||r[1]<=minT||r[0]>=stop)continue;walls.push([Math.max(r[0],minT),Math.min(r[1],stop),MATRES[b.mt||'wall']||1,b])}
   walls.sort((a,b)=>a[0]-b[0]);
   const tg=[];for(const e of enemies){if(e.dead)continue;const k=raySphere(o,d,hitCenter(e,_c),e.D.hitR*1.12);if(k>minT&&k<stop)tg.push({t:k,e,f:null,head:false})}
   for(const f of fighters){if(f===shooter||!f.alive)continue;let best=null,pi=0;for(const [hx,hy,hz,r,hd] of hitParts(f)){const k=raySphere(o,d,_c.set(hx,hy,hz),r);if(k>minT&&k<stop&&(!best||k<best.t))best={t:k,e:null,f,head:hd,pi};pi++}if(best)tg.push(best)}
@@ -2549,7 +2599,7 @@ const MAPOBJ={
   represa:{flags:[{x:-40,y:2,z:0},{x:40,y:2,z:0}],dom:[{x:22,y:2,z:-19,n:'A'},{x:0,y:0,z:-6,n:'B'},{x:23,y:2,z:19,n:'C'}],sites:[{n:'A',x:22,y:2,z:-19,r:4.5},{n:'B',x:23,y:2,z:19,r:4.5}]}
 };
 let CF=[],DP=[],objNetT=0,domT=0;
-function snapPt(p){const n=nearestNode(p);return n?{x:n.x,y:n.y,z:n.z}:{x:p.x,y:p.y,z:p.z}}
+function snapPt(p){if(mapName==='vespera'&&NAV){let b=null,bd=1e9;for(const q of NAV.mainNodes){if(Math.abs(q.y-p.y)>1.2)continue;const d=(q.x-p.x)**2+(q.z-p.z)**2;if(d<bd){bd=d;b=q}}if(b)return {x:b.x,y:b.y,z:b.z}}const n=nearestNode(p);return n?{x:n.x,y:n.y,z:n.z}:{x:p.x,y:p.y,z:p.z}}
 function objSetup(){
   CF=[];DP=[];const O=MAPOBJ[mapName];$('objHud').textContent='';cache.objHud='';document.body.classList.toggle('objmode',G.mode==='ctf'||G.mode==='dom'||G.mode==='bomba');bombSetup();
   if(!O)return;
@@ -3943,6 +3993,7 @@ function renderLooks(){
 /* ---------- minimapa ---------- */
 const MM={c:null,key:'',cv:null,sc:8,big:false,vis:new Map(),visT:0,bt:0};
 function mmStatic(){
+  if(mapName==='vespera'&&window.VESPERA_DATA){const fl=vFloor(me.pos.y),k='vespera|'+fl;if(MM.key===k&&MM.cv)return;MM.key=k;const D=window.VESPERA_DATA,[C,X0,Z0,NX,NZ]=D.grid,sc=MM.sc,cv=MM.cv||document.createElement('canvas');cv.width=Math.ceil(BOUNDS.x*2*sc);cv.height=Math.ceil(BOUNDS.z*2*sc);MM.cv=cv;const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.fillStyle='rgba(8,14,24,.85)';c.fillRect(0,0,cv.width,cv.height);const w=D.walk[fl];c.fillStyle='rgba(205,215,228,.6)';for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++)if(w.charCodeAt(j*NX+i)===49)c.fillRect((X0+i*C+BOUNDS.x)*sc,(Z0+j*C+BOUNDS.z)*sc,C*sc+.5,C*sc+.5);c.fillStyle='rgba(140,160,168,.9)';for(const [f,x,z,w_,d] of D.crates)if(f===fl)c.fillRect((x-w_/2+BOUNDS.x)*sc,(z-d/2+BOUNDS.z)*sc,w_*sc,d*sc);c.fillStyle='rgba(255,210,90,.9)';c.font='bold '+(4*sc)+'px sans-serif';c.fillText((fl+1)+'º andar',sc*2,sc*5);return}
   const k=mapName+'|'+boxes.length;if(MM.key===k&&MM.cv)return;if(MM.key.split('|')[0]===mapName&&MM.cv&&time-MM.bt<3)return;
   MM.key=k;MM.bt=time;const sc=MM.sc,Wd=Math.ceil(BOUNDS.x*2*sc),Hd=Math.ceil(BOUNDS.z*2*sc);
   const cv=MM.cv||document.createElement('canvas');cv.width=Wd;cv.height=Hd;MM.cv=cv;const c=cv.getContext('2d');
@@ -3978,8 +4029,8 @@ function drawMini(){
   const rd=MM.big?.9:.75;
   for(const P of DP){c.beginPath();c.arc(P.x,P.z,MM.big?2.2:1.8,0,Math.PI*2);c.fillStyle=P.own<0?'rgba(255,255,255,.55)':P.own?'rgba(91,184,255,.8)':'rgba(255,107,91,.8)';c.fill();c.save();c.translate(P.x,P.z);c.rotate(-rot);c.fillStyle='#000';c.font='bold 2.2px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(P.n,0,.1);c.restore()}
   for(const F of CF){let x=F.x,z=F.z;if(F.st==='carry'){const cf=fighterById(F.by);if(cf){x=cf.pos.x;z=cf.pos.z}}c.fillStyle=F.t?'#5bb8ff':'#ff6b5b';c.fillRect(x-.9,z-1.6,1.8,1.2);c.fillStyle='#fff';c.fillRect(x-.9,z-1.6,.25,2.6)}
-  for(const q of SITES){c.beginPath();c.arc(q.x,q.z,q.r,0,Math.PI*2);c.fillStyle='rgba(255,90,58,.25)';c.fill();c.save();c.translate(q.x,q.z);c.rotate(-rot);c.fillStyle='#ffb0a0';c.font='bold 3.4px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(q.n,0,.1);c.restore()}
-  for(const L of MAPLABELS){c.save();c.translate(L.x,L.z);c.rotate(-rot);c.font='bold '+(MM.big?2.4:3)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=.5;c.strokeStyle='rgba(8,14,24,.9)';c.strokeText(L.t,0,0);c.fillStyle='rgba(235,242,250,.92)';c.fillText(L.t,0,0);c.restore()}
+  for(const q of SITES){if(mapName==='vespera'&&vFloor(q.y)!==vFloor(me.pos.y))continue;c.beginPath();c.arc(q.x,q.z,q.r,0,Math.PI*2);c.fillStyle='rgba(255,90,58,.25)';c.fill();c.save();c.translate(q.x,q.z);c.rotate(-rot);c.fillStyle='#ffb0a0';c.font='bold 3.4px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(q.n,0,.1);c.restore()}
+  for(const L of MAPLABELS){if(L.f!=null&&L.f!==vFloor(me.pos.y))continue;c.save();c.translate(L.x,L.z);c.rotate(-rot);c.font='bold '+(MM.big?2.4:3)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=.5;c.strokeStyle='rgba(8,14,24,.9)';c.strokeText(L.t,0,0);c.fillStyle='rgba(235,242,250,.92)';c.fillText(L.t,0,0);c.restore()}
   if(bombMode()&&BOMB.st!=='none'&&(me.team===atkTeam()||BOMB.st==='plant'||BOMB.st==='def')){let x=BOMB.x,z=BOMB.z;if(BOMB.st==='carry'){const cf=fighterById(BOMB.by);if(cf){x=cf.pos.x;z=cf.pos.z}}c.fillStyle=BOMB.st==='plant'&&Math.sin(time*10)>0?'#fff':'#ff3a2a';c.fillRect(x-.9,z-.6,1.8,1.2)}
   for(const [f,t] of MM.vis){const col=t===1?'#4fe3ff':'#ff4a3a';dot(f.pos,f.zombie&&t===2?'#7dff6a':col,rd)}
   // eu: seta
@@ -4022,9 +4073,9 @@ function startMatch(m,cfg){
   if(roundMode()){G.time=0;G.limit=0}ZR.n=1;ZR.phase='play';ZR.t=0;ZR.kd=null;ZR.zero=false;ZR.kings=null;
   if(G.mode==='ctf')G.limit=3;if(G.mode==='dom')G.limit=150;
   me.name=S.name;if(m==='local')me.id='me';
-  SKIPNAV=G.mode!=='coop';if(G.mode==='coop')buildArena();else if(G.map==='custom')buildCustom(G.cm||S.custom);else ({predio:buildTower,navio:buildShip,neve:buildSnow,shopping:buildMall,lua:buildMoon,kepler:buildKepler,represa:buildDam,fazenda:buildFarm,metro:buildMetro,castelo:buildCastle}[G.map]||buildBeach)();
+  SKIPNAV=G.mode!=='coop';if(G.mode==='coop')buildArena();else if(G.map==='custom')buildCustom(G.cm||S.custom);else ({predio:buildTower,navio:buildShip,neve:buildSnow,shopping:buildMall,lua:buildMoon,kepler:buildKepler,vespera:buildVespera,represa:buildDam,fazenda:buildFarm,metro:buildMetro,castelo:buildCastle}[G.map]||buildBeach)();
   if(G.mode==='bomba')GRAV=1;
-  if(SKIPNAV){SKIPNAV=false;const sh=G.map==='kepler'?[]:addSpawnShields(),nv=()=>mapName==='predio'?buildNavInter():buildNav();nv();if(checkShields(sh))nv()}
+  if(SKIPNAV){SKIPNAV=false;const sh=G.map==='kepler'||G.map==='vespera'?[]:addSpawnShields(),nv=()=>mapName==='predio'?buildNavInter():buildNav();nv();if(checkShields(sh))nv()}
   if(G.mode==='bomba'){for(const p_ of PICKS)world.remove(p_.crate.parent);PICKS.length=0}else autoHealth(BIGMAP[G.map]?9:G.map==='praia'?4:5);
   ZR.atk=0;ZR.bsite='A';ZR.ls=[0,0];DECALS.length=0;decalI=0;
   objSetup();
@@ -4557,5 +4608,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
 }

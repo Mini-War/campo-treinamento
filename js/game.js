@@ -1017,9 +1017,9 @@ function buildVespera(){
   // nomes das salas (mapa) e pintados no chão
   for(const [f,n,x,z] of D.labels){MAPLABELS.push({t:n,x,z,f});const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');g2.font='bold 80px "Chakra Petch",sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle='rgba(235,242,250,.7)';g2.fillText(n,256,66);
     const m=new T.Mesh(new T.PlaneGeometry(5,1.25),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,F[f]+.03,z+1.6);world.add(m)}
-  // selo da Brecha: vem do modelo C01 (montagem 1.1)
+  vBreach(D);
   // paredes de preparação (vermelha = aliens, verde = soldados), como na planta
-  for(const [f,k,x1,z1,x2,z2,yd] of D.bars){const L=Math.hypot(x2-x1,z2-z1),y=yd!=null?yd:F[f],BH_=yd!=null?2.4:4.7,col=k==='a'?0xff4a3a:0x3affb0,ang=Math.atan2(z2-z1,x2-x1);
+  for(const [f,k,x1,z1,x2,z2,yd] of D.bars){const L=Math.hypot(x2-x1,z2-z1),y=yd!=null?yd:F[f],BH_=yd!=null?2.95:4.7,col=k==='a'?0xff4a3a:0x3affb0,ang=Math.atan2(z2-z1,x2-x1);
     const c=document.createElement('canvas');c.width=c.height=128;const g2=c.getContext('2d');g2.fillStyle='rgba(255,255,255,.35)';g2.fillRect(0,0,128,128);g2.strokeStyle='#fff';g2.lineWidth=3;
     for(let yy=0;yy<160;yy+=22)for(let xx=0;xx<160;xx+=26){const ox=xx+((yy/22)%2)*13;g2.beginPath();for(let q=0;q<6;q++){const a=q/6*Math.PI*2;g2.lineTo(ox+Math.cos(a)*11,yy+Math.sin(a)*11)}g2.closePath();g2.stroke()}
     const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(Math.max(1,L/1.5),3);
@@ -1049,7 +1049,7 @@ function vPieces(D,F,B){
     else if(col==='guarda')rect(-L/2,L/2,-Math.max(.06,P_/2),Math.max(.06,P_/2),y,y+A_,1)}
   // desenho: uma InstancedMesh por peça
   const _m=new T.Matrix4(),_r=new T.Matrix4(),_s=new T.Matrix4(),_o=new T.Matrix4();
-  for(const pc in byP){const fi=FI[pc[0]],L_=byP[pc];kLoad(fi,()=>{if(world!==w0)return;const src=KPF.nodes[fi+':'+pc];if(!src)return;const bb=src.geometry.boundingBox,sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
+  for(const pc in byP){if(pc==='C01')continue;const fi=FI[pc[0]],L_=byP[pc];kLoad(fi,()=>{if(world!==w0)return;const src=KPF.nodes[fi+':'+pc];if(!src)return;const bb=src.geometry.boundingBox,sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
     const im=new T.InstancedMesh(src.geometry,src.material,L_.length);im.frustumCulled=false;_o.makeTranslation(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
     L_.forEach((q,n)=>{const [id,p_,f,x,y,z,giro,L,P_,A_,ob,col,ap]=q;
       if(ap&&ap.length===2){const a=new T.Vector3(...ap[0]),b=new T.Vector3(...ap[1]),dx=b.clone().sub(a),hz=new T.Vector3(-dx.z,0,dx.x).normalize();
@@ -1060,6 +1060,35 @@ function vPieces(D,F,B){
     im.instanceMatrix.needsUpdate=true;world.add(im)})}
   bgDirty();
   return (f,i,x,z)=>obs.has(f+':'+i)||foot.some(q=>q[0]===f&&x>q[1]-.3&&x<q[2]+.3&&z>q[3]-.3&&z<q[4]+.3);
+}
+// rombo da Brecha: casco rasgado (espaço lá fora), lascas dobradas para dentro e escudo vermelho transparente na frente
+function vBreach(D){const q=(window.VESPERA_PIECES||[]).find(p=>p[1]==='C01');if(!q)return;const [id,pc,f,cx,cy,cz0,giro,L,P_,A_]=q;
+  const k=rayWorld(new T.Vector3(cx,2.2,cz0-4),new T.Vector3(0,0,1),20),wz=cz0-4+Math.min(k,12)-.03,hw=L/2,H=Math.min(4.3,A_-.2),sz=Math.min(cz0-P_/2-.08,wz-.4);
+  const rnd=(i)=>{const x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x)};
+  const pts=[],N=34;for(let i=0;i<N;i++){const a=i/N*Math.PI*2,r=.78+rnd(i)*.24-(i%3===0?.16:0);pts.push(new T.Vector2(Math.cos(a)*hw*.86*r,H/2+.1+Math.sin(a)*(H/2)*r))}
+  // espaço lá fora
+  const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');const gr=g.createRadialGradient(330,150,10,330,150,320);gr.addColorStop(0,'#5a1630');gr.addColorStop(.4,'#1b0d2e');gr.addColorStop(1,'#03030a');g.fillStyle=gr;g.fillRect(0,0,512,256);
+  for(let i=0;i<260;i++){const b=rnd(i+7);g.fillStyle='rgba(255,255,255,'+(.3+b*.7)+')';g.fillRect(rnd(i+3)*512,rnd(i+5)*256,b>.92?2:1,b>.92?2:1)}
+  g.fillStyle='rgba(255,120,80,.9)';g.beginPath();g.arc(120,70,26,0,Math.PI*2);g.fill();g.fillStyle='rgba(30,10,30,.6)';g.beginPath();g.arc(130,64,24,0,Math.PI*2);g.fill();
+  const tx=new T.CanvasTexture(c);const sg=new T.ShapeGeometry(new T.Shape(pts));sg.computeBoundingBox();const bb=sg.boundingBox,uv=sg.attributes.uv,ps=sg.attributes.position;
+  for(let i=0;i<ps.count;i++)uv.setXY(i,(ps.getX(i)-bb.min.x)/(bb.max.x-bb.min.x),(ps.getY(i)-bb.min.y)/(bb.max.y-bb.min.y));
+  const hole=new T.Mesh(sg,new T.MeshBasicMaterial({map:tx,side:T.DoubleSide,fog:false}));hole.position.set(cx,cy,wz+.02);world.add(hole);
+  // borda rasgada do casco (anel serrilhado em volta do buraco)
+  const outer=new T.Shape(pts.map((p_,i)=>new T.Vector2(p_.x*(1.12+rnd(i+40)*.1),H/2+.1+(p_.y-H/2-.1)*(1.12+rnd(i+41)*.1))));outer.holes.push(new T.Path(pts));
+  const rim=new T.Mesh(new T.ExtrudeGeometry(outer,{depth:.35,bevelEnabled:false}),M(0x2c3040,{metalness:.6,roughness:.45}));rim.position.set(cx,cy,wz-.33);world.add(rim);
+  const glow=new T.Mesh(new T.ShapeGeometry(outer),new T.MeshBasicMaterial({color:0xff5a2a,transparent:true,opacity:.35,depthWrite:false,side:T.DoubleSide}));glow.position.set(cx,cy,wz-.36);world.add(glow);
+  // lascas de metal dobradas para dentro da nave
+  const shM=M(0x4a4f62,{metalness:.7,roughness:.4});for(let i=0;i<N;i+=2){const p_=pts[i],len=.35+rnd(i+90)*.6,sh=new T.Mesh(new T.ConeGeometry(.1+rnd(i+70)*.14,len,3),shM);
+    const cxs=p_.x*.98,cys=p_.y;sh.position.set(cx+cxs,cy+cys,wz-.3-len*.2);const to=new T.Vector3(-cxs,H/2-cys,-len*2.5).normalize();sh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),to);world.add(sh)}
+  // escudo de contenção vermelho (sólido, mas dá para ver o espaço através)
+  const hc=document.createElement('canvas');hc.width=hc.height=128;const h2=hc.getContext('2d');h2.strokeStyle='#ffffff';h2.lineWidth=3;
+  for(let yy=0;yy<160;yy+=22)for(let xx=0;xx<160;xx+=26){const ox=xx+((yy/22)%2)*13;h2.beginPath();for(let s_=0;s_<6;s_++){const a=s_/6*Math.PI*2;h2.lineTo(ox+Math.cos(a)*11,yy+Math.sin(a)*11)}h2.closePath();h2.stroke()}
+  const ht=new T.CanvasTexture(hc);ht.wrapS=ht.wrapT=T.RepeatWrapping;ht.repeat.set(L/1.4,H/1.4);
+  const shield=new T.Mesh(new T.PlaneGeometry(L*.98,H+.2),new T.MeshBasicMaterial({color:0xff3030,map:ht,transparent:true,opacity:.45,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
+  shield.position.set(cx,cy+H/2+.1,sz);world.add(shield);
+  const fill=new T.Mesh(new T.PlaneGeometry(L*.98,H+.2),new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}));fill.position.copy(shield.position);fill.position.z+=.01;world.add(fill);
+  shield.onBeforeRender=()=>{const t=performance.now()/1000;shield.material.opacity=.35+.15*Math.sin(t*3);ht.offset.y=(t*.05)%1};
+  const l=new T.PointLight(0xff3a2a,1.4,16);l.position.set(cx,cy+2.2,sz-1.5);world.add(l);
 }
 // nascimentos sempre num ponto livre do mesmo andar (não em cima de escada ou caixa)
 function vespSnap(){if(!NAV)return;
@@ -1844,7 +1873,7 @@ function buildNav(){
   const nx=Math.floor(2*BOUNDS.x/st),nz=Math.floor(2*BOUNDS.z/st);
   for(let ix=0;ix<=nx;ix++)for(let iz=0;iz<=nz;iz++){
     const x=-BOUNDS.x+OFF+ix*st,z=-BOUNDS.z+OFF+iz*st,tops=new Set();
-    for(const b of nearBoxes(x,z,0))if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>(mapName==='vespera'?-3.5:-.5)&&b.maxY<(TERR?40:mapName==='vespera'?22:11))tops.add(Math.round(b.maxY*1000)/1000);
+    for(const b of nearBoxes(x,z,0))if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>(mapName==='vespera'?-4:-.5)&&b.maxY<(TERR?40:mapName==='vespera'?22:11))tops.add(Math.round(b.maxY*1000)/1000);
     if(TERR)tops.add(Math.round(terrH(x,z)*1000)/1000);
     for(const y of tops){if(blockedAt(x,z,y,.3))continue;const n={x,y,z,ix,iz,nb:[],i:nodes.length,c:-1};nodes.push(n);const k=ix+','+iz;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n)}
   }
@@ -1859,9 +1888,9 @@ function buildNav(){
       for(let s_=0;s_<n;s_++){const a=((s_%per)+.5)/per*Math.PI*2,q=add(sp.x+1.1*Math.sin(a),y0+(s_+1)*rise,sp.z+1.1*Math.cos(a));link(prev,q);prev=q}
       const ex=add(sp.x-.4,y0+8,sp.z+sp.r+.6);link(prev,ex);for(const m of near(ex.x,ex.z,y0+8,1.6))if(m!==ex)link(ex,m)}
     // grelhas dos dutos: em cima (no buraco) e embaixo (no túnel)
-    for(const [g,gx,gz] of D.grates||[]){const Fy=D.F[g],top=add(gx,Fy,gz),bot=add(gx,Fy-2.65,gz);top.gr=bot.gr=1;link(top,bot);
+    for(const [g,gx,gz] of D.grates||[]){const Fy=D.F[g],TD_=D.td||2.65,top=add(gx,Fy,gz),bot=add(gx,Fy-TD_,gz);top.gr=bot.gr=1;link(top,bot);
       for(const m of nodes)if(m!==top&&m!==bot&&Math.abs(m.y-Fy)<.1&&(m.x-gx)**2+(m.z-gz)**2<1.8**2)link(top,m);
-      for(const m of near(gx,gz,Fy-2.65,1.6))if(m!==bot&&m!==top)link(bot,m)}}
+      for(const m of near(gx,gz,Fy-TD_,1.6))if(m!==bot&&m!==top)link(bot,m)}}
   let best=-1,bestN=0,c=0;
   for(const n of nodes){if(n.c>=0)continue;const q=[n];n.c=c;let k=0;while(q.length){const a=q.pop();k++;for(const j of a.nb){const m=nodes[j];if(m.c<0){m.c=c;q.push(m)}}}if(k>bestN){bestN=k;best=c}c++}
   NAV={nodes,grid,st,main:best,mainNodes:nodes.filter(n=>n.c===best)};
@@ -2931,7 +2960,7 @@ function tryMantle(f){
   if(f.mantle||f.stance===2)return false;
   // Véspera: embaixo de uma grelha do duto, pular sobe pela abertura até o piso de cima
   if(mapName==='vespera'&&window.VESPERA_DATA&&VESPERA_DATA.grates)for(const [g,gx,gz] of VESPERA_DATA.grates){const Fy=VESPERA_DATA.F[g];
-    if(Math.abs(f.pos.y-(Fy-2.65))>.6||Math.hypot(f.pos.x-gx,f.pos.z-gz)>1.3)continue;
+    if(Math.abs(f.pos.y-(Fy-(VESPERA_DATA.td||2.65)))>.6||Math.hypot(f.pos.x-gx,f.pos.z-gz)>1.3)continue;
     const fx=-Math.sin(f.yaw),fz=-Math.cos(f.yaw),dirs=[[fx,fz],[0,1],[0,-1],[1,0],[-1,0]];
     for(const [dx,dz] of dirs){const px=gx+dx*1.1,pz=gz+dz*1.1;if(Math.abs(groundAt(px,pz,Fy+.5,.2)-Fy)<.06&&!blockedAt(px,pz,Fy,.32)){f.mantle={t:0,dur:.7,x0:f.pos.x,y0:f.pos.y,z0:f.pos.z,x1:px,y1:Fy+.02,z1:pz};f.vy=0;f.stance=0;if(f===me)noise(.15,.1,'lowpass',500);return true}}}const fx=-Math.sin(f.yaw),fz=-Math.cos(f.yaw);
   for(const d of [.55,.85]){const px=f.pos.x+fx*d,pz=f.pos.z+fz*d,top=groundAt(px,pz,f.pos.y+2.35,.15),h=top-f.pos.y;

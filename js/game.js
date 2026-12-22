@@ -974,7 +974,7 @@ function rock(x,z,s,mat,y){
   boxes.push({minX:x-s*.75,maxX:x+s*.75,minY:y||0,maxY:(y||0)+s*1.05,minZ:z-s*.75,maxZ:z+s*.75});
 }
 /* ----- Véspera: nave-mãe de 3 andares, feita a partir da planta do jogador (o visual vem do Blender: models/mapas/vespera.glb) ----- */
-const vFloor=y=>y<4?0:y<9?1:2;
+const vFloor=y=>y<6?0:y<14?1:2;
 function buildVespera(){
   clearWorld();mapName='vespera';const D=window.VESPERA_DATA;if(!D){buildMoon();return}
   const F=D.F;BOUNDS=D.bounds?{x:D.bounds[0],z:D.bounds[1]}:{x:42,z:52};scene.background=new T.Color(0x05080f);scene.fog=new T.Fog(0x05080f,30,90);amb.intensity=.75;hemi.intensity=.9;
@@ -990,6 +990,9 @@ function buildVespera(){
       if(fl.dx){const z=fl.z+sg*(hw-.05);B(fl.x+fl.dx*t0,F[fl.f],z-.05,fl.x+fl.dx*t1,y+1.0,z+.05,'metal')}else{const x=fl.x+sg*(hw-.05);B(x-.05,F[fl.f],fl.z+fl.dz*t0,x+.05,y+1.0,fl.z+fl.dz*t1,'metal')}
       boxes[boxes.length-1].nb=1}}
   for(const [k,x0,y0,z0,x1,y1,z1] of D.steps)B(x0,y0,z0,x1,y1,z1,k==='cr'?'crate':'metal');
+  // escadas em caracol: mastro no meio e corrimão por fora (segura o boneco; bala passa)
+  for(const sp of D.spirals||[]){const n=sp.n_,per=n/sp.turns,rise=8/n,y0=F[sp.f];B(sp.x-sp.rm,y0,sp.z-sp.rm,sp.x+sp.rm,y0+9,sp.z+sp.rm,'metal');
+    for(let st=2;st<n-2;st++){const a=((st%per)+.5)/per*Math.PI*2,r=sp.r-.08,x=sp.x+r*Math.sin(a),z=sp.z+r*Math.cos(a),y=y0+(st+1)*rise;B(x-.1,y-.3,z-.1,x+.1,y+1.0,z+.1,'metal');boxes[boxes.length-1].nb=1}}
   for(const [f,x0,y0,z0,x1,y1,z1] of D.ductCeil)B(x0,y0,z0,x1,y1,z1,'wall');
   for(const [f,x,z,w,h] of D.doors){const y=F[f],L=Math.max(w,h);if(w>=h){for(const sx of [-1,1])B(x+sx*L/2-.2,y,z-.35,x+sx*L/2+.2,y+3.4,z+.35,'metal')}else{for(const sz of [-1,1])B(x-.35,y,z+sz*L/2-.2,x+.35,y+3.4,z+sz*L/2+.2,'metal')}}
   // caixas de cobertura (modelos da Tripo, endireitados, com colisão em fatias)
@@ -1817,11 +1820,20 @@ function buildNav(){
   const nx=Math.floor(2*BOUNDS.x/st),nz=Math.floor(2*BOUNDS.z/st);
   for(let ix=0;ix<=nx;ix++)for(let iz=0;iz<=nz;iz++){
     const x=-BOUNDS.x+OFF+ix*st,z=-BOUNDS.z+OFF+iz*st,tops=new Set();
-    for(const b of nearBoxes(x,z,0))if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>-.5&&b.maxY<(TERR?40:mapName==='vespera'?14:11))tops.add(Math.round(b.maxY*1000)/1000);
+    for(const b of nearBoxes(x,z,0))if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>-.5&&b.maxY<(TERR?40:mapName==='vespera'?22:11))tops.add(Math.round(b.maxY*1000)/1000);
     if(TERR)tops.add(Math.round(terrH(x,z)*1000)/1000);
     for(const y of tops){if(blockedAt(x,z,y,.3))continue;const n={x,y,z,ix,iz,nb:[],i:nodes.length,c:-1};nodes.push(n);const k=ix+','+iz;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n)}
   }
   for(const n of nodes)for(const [dx,dz] of [[1,0],[0,1],[1,1],[1,-1]]){const l=grid.get((n.ix+dx)+','+(n.iz+dz));if(!l)continue;for(const m of l){if(Math.abs(m.y-n.y)>1.1)continue;if(canWalk(n,m)&&canWalk(m,n)){n.nb.push(m.i);m.nb.push(n.i)}}}
+  // caracol da Véspera: uma corrente de pontos seguindo os degraus, ligada ao chão na entrada e na saída
+  if(mapName==='vespera'&&window.VESPERA_DATA&&VESPERA_DATA.spirals){const D=VESPERA_DATA;
+    const add=(x,y,z)=>{const ix=Math.round((x+BOUNDS.x-OFF)/st),iz=Math.round((z+BOUNDS.z-OFF)/st),n={x,y,z,ix,iz,nb:[],i:nodes.length,c:-1};nodes.push(n);const k=ix+','+iz;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n);return n};
+    const link=(a,b)=>{a.nb.push(b.i);b.nb.push(a.i)};
+    const near=(x,z,y,r)=>nodes.filter(m=>Math.abs(m.y-y)<.3&&(m.x-x)**2+(m.z-z)**2<r*r&&canWalk(m,{x,y,z}));
+    for(const sp of D.spirals){const n=sp.n_,per=n/sp.turns,rise=8/n,y0=D.F[sp.f];let prev=add(sp.x+.5,y0,sp.z+sp.r+.6);
+      for(const m of near(prev.x,prev.z,y0,1.6))if(m!==prev)link(prev,m);
+      for(let s_=0;s_<n;s_++){const a=((s_%per)+.5)/per*Math.PI*2,q=add(sp.x+1.1*Math.sin(a),y0+(s_+1)*rise,sp.z+1.1*Math.cos(a));link(prev,q);prev=q}
+      const ex=add(sp.x-.4,y0+8,sp.z+sp.r+.6);link(prev,ex);for(const m of near(ex.x,ex.z,y0+8,1.6))if(m!==ex)link(ex,m)}}
   let best=-1,bestN=0,c=0;
   for(const n of nodes){if(n.c>=0)continue;const q=[n];n.c=c;let k=0;while(q.length){const a=q.pop();k++;for(const j of a.nb){const m=nodes[j];if(m.c<0){m.c=c;q.push(m)}}}if(k>bestN){bestN=k;best=c}c++}
   NAV={nodes,grid,st,main:best,mainNodes:nodes.filter(n=>n.c===best)};
@@ -2919,7 +2931,7 @@ function moveFighter(f,vx,vz,jump,fly,dt){
   f.pos.y+=f.vy*dt;
   let c=ceilAt(f.pos.x,f.pos.z,py,.3);if(CEIL){for(const [ox,oz] of CEIL_PTS){const cc=CEIL(f.pos.x+ox,f.pos.z+oz);if(cc!=null&&py+HEIGHT<=cc+.05)c=Math.min(c,cc-.03)}}
   if(f.pos.y+HEIGHT>c){f.pos.y=Math.max(py,c-HEIGHT);f.vy=Math.min(f.vy,0)}
-  if(f.pos.y>16){f.pos.y=16;f.vy=Math.min(f.vy,0)}
+  {const cap=mapName==='vespera'?26:16;if(f.pos.y>cap){f.pos.y=cap;f.vy=Math.min(f.vy,0)}}
   const g=groundAt(f.pos.x,f.pos.z,Math.max(py,f.pos.y),.28);
   if(f.pos.y<=g){f.pos.y=g;f.vy=0;f.ground=true}
   else if(wasG&&f.vy<=0&&f.pos.y-g<.55){f.pos.y=g;f.vy=0;f.ground=true}

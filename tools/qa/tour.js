@@ -17,6 +17,8 @@ srv.listen(0,async()=>{const port=srv.address().port;const b=await chromium.laun
   await p.click('#setupGo');await p.waitForTimeout(12000);await p.click('#loadGo').catch(()=>{});await p.waitForTimeout(800);
   // esconde o HUD para as fotos ficarem limpas
   await p.addStyleTag({content:'#hud,.ctl,#mm,#feed,#cross,.ov{display:none!important}'});
+  // bots desligados o tempo todo (não renascem) e o boneco protegido, para as fotos não virarem câmera de morte
+  await p.evaluate(()=>{const g=window.__game;setInterval(()=>{for(const o of g.fighters)if(o!==g.me){o.alive=false;o.deadT=0;o.respT=999;if(o.model)o.model.g.visible=false;o.pos.set(0,-500,0)}g.me.alive=true;g.me.hp=g.me.maxHp||100;g.me.protect=99},50)});
   const rooms=await p.evaluate(()=>{const g=window.__game,D=window.VESPERA_DATA;for(const o of g.fighters)if(o!==g.me){o.alive=false;if(o.model)o.model.g.visible=false}
     let L;if(g.G.map==='vespera'&&D)L=D.labels.map(([f,n,x,z])=>({n,f:f+1,x,z,y:D.F[f]}));
     else L=(g.MAPLABELS||[]).map(q=>({n:q.t,f:1,x:q.x,z:q.z,y:g.groundAt(q.x,q.z,30,.2)}));

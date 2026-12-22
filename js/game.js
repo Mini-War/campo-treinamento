@@ -329,7 +329,7 @@ function boxesOnRay(o,d,max){bgSync();const cs=BG.cs,out=RAYOUT;out.length=0;con
   for(let n=0;n<400;n++){const l=BG.map.get(i*100003+j);if(l)for(const b of l){if(b._q!==q){b._q=q;out.push(b)}}
     if(tx<tz){if(tx>max)break;i+=si;tx+=dx}else{if(tz>max)break;j+=sj;tz+=dz}}
   return out}
-function rayWorld(o,d,max){let t=max;for(const b of (boxes.length>500?boxesOnRay(o,d,max):boxes)){const k=rayBox(o,d,b);if(k>0&&k<t)t=k}if(TERR)t=rayTerr(o,d,t);if(CEIL&&d.y>.01)t=rayCeil(o,d,t);return t}
+function rayWorld(o,d,max){let t=max;for(const b of (boxes.length>500?boxesOnRay(o,d,max):boxes)){if(b.nb)continue;const k=rayBox(o,d,b);if(k>0&&k<t)t=k}if(TERR)t=rayTerr(o,d,t);if(CEIL&&d.y>.01)t=rayCeil(o,d,t);return t}
 const CEIL_PTS=[[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]];
 // o teto da estação é sólido: a bala para nele (procura em passos ao longo do raio)
 function rayCeil(o,d,t){const c0=CEIL(o.x,o.z);if(c0!=null&&o.y>c0)return t;for(let s=.25;s<t;s+=.25){const x=o.x+d.x*s,y=o.y+d.y*s,z=o.z+d.z*s,c=CEIL(x,z);if(c!=null&&y>=c)return Math.max(0,s-.05)}return t}
@@ -983,7 +983,12 @@ function buildVespera(){
   const B=(x0,y0,z0,x1,y1,z1,mt)=>boxes.push({minX:Math.min(x0,x1),maxX:Math.max(x0,x1),minY:y0,maxY:y1,minZ:Math.min(z0,z1),maxZ:Math.max(z0,z1),mt});
   for(const [x0,y0,z0,x1,y1,z1] of D.slabs)B(x0,y0,z0,x1,y1,z1,'wall');
   for(const [f,sd,x0,z0,x1,z1] of D.walls)B(x0,F[f],z0,x1,F[f]+4.75,z1,'wall');
-  for(const [f,x0,z0,x1,z1] of D.rails)B(x0,F[f],z0,x1,F[f]+1.08,z1,'metal');
+  // grades e corrimãos: seguram o boneco, mas bala e granada passam pelos vãos (nb)
+  for(const [f,x0,z0,x1,z1] of D.rails){B(x0,F[f],z0,x1,F[f]+1.08,z1,'metal');boxes[boxes.length-1].nb=1}
+  for(const fl of D.flights){if(fl.k!=='st')continue;const n=14,tr=fl.L/n,rise=5/n,hw=fl.w/2;
+    for(const sg of [-1,1])for(let s_=0;s_<n;s_++){const t0=s_*tr,t1=t0+tr,y=F[fl.f]+(s_+1)*rise;
+      if(fl.dx){const z=fl.z+sg*(hw-.05);B(fl.x+fl.dx*t0,F[fl.f],z-.05,fl.x+fl.dx*t1,y+1.0,z+.05,'metal')}else{const x=fl.x+sg*(hw-.05);B(x-.05,F[fl.f],fl.z+fl.dz*t0,x+.05,y+1.0,fl.z+fl.dz*t1,'metal')}
+      boxes[boxes.length-1].nb=1}}
   for(const [k,x0,y0,z0,x1,y1,z1] of D.steps)B(x0,y0,z0,x1,y1,z1,k==='cr'?'crate':'metal');
   for(const [f,x0,y0,z0,x1,y1,z1] of D.ductCeil)B(x0,y0,z0,x1,y1,z1,'wall');
   for(const [f,x,z,w,h] of D.doors){const y=F[f],L=Math.max(w,h);if(w>=h){for(const sx of [-1,1])B(x+sx*L/2-.2,y,z-.35,x+sx*L/2+.2,y+3.4,z+.35,'metal')}else{for(const sz of [-1,1])B(x-.35,y,z+sz*L/2-.2,x+.35,y+3.4,z+sz*L/2+.2,'metal')}}
@@ -2266,7 +2271,7 @@ function cast(o,d,minT,shooter,pen){
 // a bala atravessa caixas, vidros e paredes finas conforme a força da arma; o dano cai do outro lado
 function castPen(o,d,minT,shooter,pen){
   let stop=TERR?rayTerr(o,d,170):170;if(CEIL&&d.y>.01)stop=rayCeil(o,d,stop);const walls=[];
-  for(const b of (boxes.length>500?boxesOnRay(o,d,stop).slice():boxes)){const r=rayBoxR(o,d,b);if(!r||r[1]<=minT||r[0]>=stop)continue;walls.push([Math.max(r[0],minT),Math.min(r[1],stop),MATRES[b.mt||'wall']||1,b])}
+  for(const b of (boxes.length>500?boxesOnRay(o,d,stop).slice():boxes)){if(b.nb)continue;const r=rayBoxR(o,d,b);if(!r||r[1]<=minT||r[0]>=stop)continue;walls.push([Math.max(r[0],minT),Math.min(r[1],stop),MATRES[b.mt||'wall']||1,b])}
   walls.sort((a,b)=>a[0]-b[0]);
   const tg=[];for(const e of enemies){if(e.dead)continue;const k=raySphere(o,d,hitCenter(e,_c),e.D.hitR*1.12);if(k>minT&&k<stop)tg.push({t:k,e,f:null,head:false})}
   for(const f of fighters){if(f===shooter||!f.alive)continue;let best=null,pi=0;for(const [hx,hy,hz,r,hd] of hitParts(f)){const k=raySphere(o,d,_c.set(hx,hy,hz),r);if(k>minT&&k<stop&&(!best||k<best.t))best={t:k,e:null,f,head:hd,pi};pi++}if(best)tg.push(best)}
@@ -2826,7 +2831,7 @@ const inFire=(F,x,y,z)=>F.pts.some(a=>Math.hypot(a[0]-x,a[2]-z)<.75&&Math.abs(a[
 function stepGrenade(p,v,dt){
   v.y-=20*GRAV*dt;const prev=p.clone();p.addScaledVector(v,dt);let hit=false;
   if(CEIL){const c=CEIL(p.x,p.z);if(c!=null&&p.y>c-.15){p.y=c-.15;if(v.y>0)v.y=-v.y*.35;hit=true}}
-  for(const b of boxes){if(p.x>b.minX&&p.x<b.maxX&&p.z>b.minZ&&p.z<b.maxZ&&p.y>b.minY&&p.y<b.maxY){hit=true;
+  for(const b of boxes){if(b.nb)continue;if(p.x>b.minX&&p.x<b.maxX&&p.z>b.minZ&&p.z<b.maxZ&&p.y>b.minY&&p.y<b.maxY){hit=true;
     if(prev.y>=b.maxY){p.y=b.maxY+.01;v.y*=-.4;v.x*=.7;v.z*=.7}
     else if(prev.y<=b.minY){p.y=b.minY-.01;v.y=-Math.abs(v.y)*.3}
     else{p.x=prev.x;p.z=prev.z;v.x*=-.5;v.z*=-.5}}}

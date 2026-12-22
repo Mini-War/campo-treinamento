@@ -1000,7 +1000,7 @@ function buildVespera(){
   for(const [f,n,x,z] of D.labels){MAPLABELS.push({t:n,x,z,f});const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');g2.font='bold 80px "Chakra Petch",sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle='rgba(235,242,250,.7)';g2.fillText(n,256,66);
     const m=new T.Mesh(new T.PlaneGeometry(5,1.25),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,F[f]+.03,z+1.6);world.add(m)}
   // selo opaco da Brecha (parede de emergência alaranjada)
-  {const [bx,bz]=[D.spawnA[2][0],D.spawnA[2][1]];const s_=new T.Mesh(new T.PlaneGeometry(12,4.2),new T.MeshStandardMaterial({color:0xffa040,emissive:0x8a3a10,roughness:.6,metalness:.3}));s_.position.set(bx,2.2,bz+4.4);s_.rotation.y=Math.PI;world.add(s_)}
+  {const [bx,bz0]=[D.spawnA[2][0],D.spawnA[2][1]];const bz=bz0+rayWorld(new T.Vector3(bx,1.5,bz0),new T.Vector3(0,0,1),20)-4.42;const s_=new T.Mesh(new T.PlaneGeometry(12,4.2),new T.MeshStandardMaterial({color:0xffa040,emissive:0x8a3a10,roughness:.6,metalness:.3}));s_.position.set(bx,2.2,bz+4.4);s_.rotation.y=Math.PI;world.add(s_)}
   // paredes de preparação (vermelha = aliens, verde = soldados), como na planta
   for(const [f,k,x,z,w,h] of D.bars){const along=w>=h,L=Math.max(w,h)-.4,y=F[f],col=k==='a'?0xff4a3a:0x3affb0;
     const c=document.createElement('canvas');c.width=c.height=128;const g2=c.getContext('2d');g2.fillStyle='rgba(255,255,255,.35)';g2.fillRect(0,0,128,128);g2.strokeStyle='#fff';g2.lineWidth=3;
@@ -1014,7 +1014,12 @@ function buildVespera(){
   const site=n=>{const q=D.sites.find(s_=>s_[0]===n);return {n,x:q[2],y:F[q[1]],z:q[3],r:4.2}};
   MAPOBJ.vespera={sites:[site('A'),site('B')],flags:[{x:D.spawnA[2][0],y:F[0],z:D.spawnA[2][1]-3},{x:D.spawnS[2][0],y:F[2],z:D.spawnS[2][1]+3}],
     dom:[Object.assign(site('A'),{n:'A'}),{n:'B',x:D.labels.find(q=>q[1]==='POÇO')[2],y:F[0],z:D.labels.find(q=>q[1]==='POÇO')[3]},Object.assign(site('B'),{n:'C'})]};
-  bgDirty();buildNav();
+  bgDirty();buildNav();vespSnap();
+}
+// nascimentos sempre num ponto livre do mesmo andar (não em cima de escada ou caixa)
+function vespSnap(){if(!NAV)return;
+  const free=q=>{let b=null,bd=1e9;for(const n of NAV.mainNodes){if(Math.abs(n.y-q.y)>.3)continue;const d=(n.x-q.x)**2+(n.z-q.z)**2;if(d<bd&&!blockedAt(n.x,n.z,n.y,.45)){bd=d;b=n}}return b?{x:b.x,y:b.y,z:b.z}:q};
+  TSPAWNS=TSPAWNS.map(L=>L.map(free));SPAWNS=SPAWNS.map(free);
 }
 /* ----- relevo: mapa de alturas (usado pela Estação Kepler) ----- */
 let TERR=null,MAPLABELS=[],CEIL=null,BARS=[],DROPS=[]; // {n: pontos por lado, half: metade do tamanho, cell: metros entre pontos, h: alturas}
@@ -1805,7 +1810,7 @@ function buildNav(){
 }
 function nearestNode(p){
   if(!NAV)return null;const ix=Math.round((p.x+BOUNDS.x-.17)/NAV.st),iz=Math.round((p.z+BOUNDS.z-.17)/NAV.st);let best=null,bd=1e9;
-  for(let r=0;r<=3&&!best;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const l=NAV.grid.get((ix+a)+','+(iz+b));if(!l)continue;for(const n of l){if(n.c!==NAV.main)continue;const d=(n.x-p.x)**2+(n.z-p.z)**2+((n.y-p.y)*3)**2;if(d<bd){bd=d;best=n}}}
+  for(let r=0;r<=4&&!(best&&Math.abs(best.y-p.y)<1.5);r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const l=NAV.grid.get((ix+a)+','+(iz+b));if(!l)continue;for(const n of l){if(n.c!==NAV.main)continue;const d=(n.x-p.x)**2+(n.z-p.z)**2+((n.y-p.y)*3)**2;if(d<bd){bd=d;best=n}}}
   return best;
 }
 function astar(s,g){
@@ -2861,7 +2866,9 @@ function ensureClones(f){if(!f.clones)f.clones=[0,1,2].map(()=>{const h=makeProc
 function tryMantle(f){
   if(f.mantle||f.stance===2)return false;const fx=-Math.sin(f.yaw),fz=-Math.cos(f.yaw);
   for(const d of [.55,.85]){const px=f.pos.x+fx*d,pz=f.pos.z+fz*d,top=groundAt(px,pz,f.pos.y+2.35,.15),h=top-f.pos.y;
-    if(h>.55&&h<=2.8&&!blockedAt(px,pz,top,.32)&&ceilAt(px,pz,top,.3)-top>1.75){f.mantle={t:0,dur:.32+h*.07,x0:f.pos.x,y0:f.pos.y,z0:f.pos.z,x1:px+fx*.2,y1:top+.02,z1:pz+fz*.2};f.vy=0;f.stance=0;if(f===me)noise(.12,.08,'lowpass',500);return true}}
+    // não escala através de laje/teto: não pode ter nada entre a cabeça e a borda
+    const roof=Math.min(ceilAt(f.pos.x,f.pos.z,f.pos.y,.3),ceilAt(px,pz,f.pos.y,.15)),cl=CEIL?CEIL(px,pz):null;
+    if(h>.55&&h<=2.8&&roof>top+.1&&!(cl!=null&&cl<top+1.75)&&!blockedAt(px,pz,top,.32)&&ceilAt(px,pz,top,.3)-top>1.75){f.mantle={t:0,dur:.32+h*.07,x0:f.pos.x,y0:f.pos.y,z0:f.pos.z,x1:px+fx*.2,y1:top+.02,z1:pz+fz*.2};f.vy=0;f.stance=0;if(f===me)noise(.12,.08,'lowpass',500);return true}}
   return false;
 }
 function moveFighter(f,vx,vz,jump,fly,dt){
@@ -4075,7 +4082,7 @@ function startMatch(m,cfg){
   me.name=S.name;if(m==='local')me.id='me';
   SKIPNAV=G.mode!=='coop';if(G.mode==='coop')buildArena();else if(G.map==='custom')buildCustom(G.cm||S.custom);else ({predio:buildTower,navio:buildShip,neve:buildSnow,shopping:buildMall,lua:buildMoon,kepler:buildKepler,vespera:buildVespera,represa:buildDam,fazenda:buildFarm,metro:buildMetro,castelo:buildCastle}[G.map]||buildBeach)();
   if(G.mode==='bomba')GRAV=1;
-  if(SKIPNAV){SKIPNAV=false;const sh=G.map==='kepler'||G.map==='vespera'?[]:addSpawnShields(),nv=()=>mapName==='predio'?buildNavInter():buildNav();nv();if(checkShields(sh))nv()}
+  if(SKIPNAV){SKIPNAV=false;const sh=G.map==='kepler'||G.map==='vespera'?[]:addSpawnShields(),nv=()=>mapName==='predio'?buildNavInter():buildNav();nv();if(checkShields(sh))nv();if(mapName==='vespera')vespSnap()}
   if(G.mode==='bomba'){for(const p_ of PICKS)world.remove(p_.crate.parent);PICKS.length=0}else autoHealth(BIGMAP[G.map]?9:G.map==='praia'?4:5);
   ZR.atk=0;ZR.bsite='A';ZR.ls=[0,0];DECALS.length=0;decalI=0;
   objSetup();
@@ -4608,5 +4615,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
 }

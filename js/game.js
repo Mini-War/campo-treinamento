@@ -2058,12 +2058,18 @@ function makeParts(C){
   const P=C.parts,g=new T.Group(),body=new T.Group(),vis=new T.Group();g.add(body);body.add(vis);g.rotation.order='YXZ';
   const m_=P.mat.clone(),mk=geo=>{const m=new T.Mesh(geo,m_);m.frustumCulled=false;return m};
   const torso=new T.Group();vis.add(torso);torso.add(mk(P.body));const head=mk(P.head);torso.add(head);
-  const legs=[P.legL,P.legR].map(geo=>{const q=new T.Group();q.position.y=P.hip;vis.add(q);q.add(mk(geo));return q});
+  const kneeY=-P.hip*.5,shins=[];
+  const cut=(geo,up)=>{const idx=geo.index?geo.index.array:[...Array(geo.attributes.position.count).keys()],pos=geo.attributes.position.array,L=[];
+    for(let i=0;i<idx.length;i+=3){const cy=(pos[idx[i]*3+1]+pos[idx[i+1]*3+1]+pos[idx[i+2]*3+1])/3;if((cy>=kneeY)===up)L.push(idx[i],idx[i+1],idx[i+2])}
+    const g2=new T.BufferGeometry();for(const k in geo.attributes)g2.setAttribute(k,up?geo.attributes[k]:geo.attributes[k].clone());g2.setIndex(L);if(!up)g2.translate(0,-kneeY,0);g2.computeBoundingSphere();return g2};
+  const legs=[P.legL,P.legR].map(geo=>{const q=new T.Group();q.position.y=P.hip;vis.add(q);
+    if(!P._legCut)P._legCut=new Map();let c=P._legCut.get(geo);if(!c){c=[cut(geo,true),cut(geo,false)];P._legCut.set(geo,c)}
+    q.add(mk(c[0]));const sh=new T.Group();sh.position.y=kneeY;sh.add(mk(c[1]));q.add(sh);shins.push(sh);return q});
   const arms=[0,1].map(i=>{const q=new T.Group();q.position.set(i?P.half:-P.half,P.shoulder,P.armL?0:-.12);body.add(q);if(P.armL)q.add(mk(i?P.armR:P.armL));return q});
   const dark=M(0x22262d),trim=M(0x707b8c,{metalness:.55,roughness:.4}),visor=Basic(0x39e6ff),wood=M(0x6b4a2a);
   const W_=weaponParts(arms[1],{trim,dark,visor,wood});
   const jet=new T.Mesh(new T.ConeGeometry(.13,.6,8),Basic(0x6fe6ff,Object.assign({opacity:.85},ADD)));jet.position.set(0,.6,.32);jet.rotation.x=Math.PI;jet.visible=false;body.add(jet);
-  return Object.assign({type:'parts',g,body,legs,arms,jet,armor:null,inner:vis,head,torso},W_);
+  return Object.assign({type:'parts',g,body,legs,shins,arms,jet,armor:null,inner:vis,head,torso},W_);
 }
 function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;ensureChar(charId);const h=C.kind==='parts'&&C.parts?makeParts(C):C.kind==='gltf'&&C.src?makeGltf(C):makeProc(C.kind==='proc'?C:CHARS.ninja,false);h.side=sideOf(charId);return h}
 function ensureShield(h){
@@ -2916,6 +2922,8 @@ function moveFighter(f,vx,vz,jump,fly,dt){
   else f.ground=false;
   if(f.ground)f.fuel=Math.min(100,f.fuel+35*dt);
   f.moveAmt=Math.min(1,Math.hypot(vx,vz)/6);f.phase+=dt*Math.max(f.moveAmt,f.stance&&Math.hypot(vx,vz)>.3?.5:0)*11;
+  {const sy_=Math.sin(f.yaw),cy_=Math.cos(f.yaw),k_=Math.min(1,dt*8);f.vf=(f.vf||0)+((-vx*sy_-vz*cy_)/6-(f.vf||0))*k_;f.vs=(f.vs||0)+((vx*cy_-vz*sy_)/6-(f.vs||0))*k_}
+  if(f.ground&&!wasG&&py-f.pos.y>-1)f.landT=.22;
   f.eye+=(STANCE_EYE[f.stance||0]-f.eye)*Math.min(1,dt*10);
   if(f.pos.y<-8){const sp=pick(SPAWNS);f.pos.set(sp.x,sp.y,sp.z);f.vy=0}
 }
@@ -3354,7 +3362,7 @@ function remoteOf(id){return fighters.find(f=>f.kind==='remote'&&f.id===id)}
 function fighterById(id){return fighters.find(f=>f.id===id)}
 function dropRemote(id){const f=remoteOf(id);if(f){feed(f.name,'saiu da sala',false,true);removeFighter(f)}}
 function cleanCfg(c){const o=copy(DEF_CFG);if(!c||typeof c!=='object')return o;o.mode=MODES.includes(c.mode)?c.mode:'tdm';o.side=c.side==1?1:0;o.map=MAPS.includes(c.map)?c.map:'praia';o.limit=num(c.limit,0,999)|0;o.time=num(c.time,0,3600)|0;o.size=num(c.size,1,6)|0||3;o.bots=num(c.bots,0,9)|0;o.fill=c.fill?1:0;o.inf=!!c.inf;o.gren=!!c.gren;o.fly=!!c.fly;o.diff=['facil','medio','dificil'].includes(c.diff)?c.diff:'medio';if(!mapsFor(o.mode).includes(o.map))o.map=mapsFor(o.mode)[0];if(o.map==='custom'){o.cm=cleanCustom(c.cm);if(!o.cm)o.map=mapsFor(o.mode)[0]==='custom'?'praia':mapsFor(o.mode)[0]}return o}
-function stateOf(f){return {t:'st',id:f.id,n:f.name,ch:f.char,tm:f.team,x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yw:+f.yaw.toFixed(3),pt:+f.pitch.toFixed(3),
+function stateOf(f){return {sl:f.slide&&f.slide.t>0?1:0,t:'st',id:f.id,n:f.name,ch:f.char,tm:f.team,x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yw:+f.yaw.toFixed(3),pt:+f.pitch.toFixed(3),
   w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,kt:f.kit?1:0,cw:f.wing||'',hh:f.hat||'',cs:f.swordC||'',tn:f.tint||'',gk:f.gskin||'',pg:f===me?Math.round(me.ping||0):0}}
 function onNet(d,from){
   if(!d||typeof d!=='object'||typeof d.t!=='string')return;
@@ -3380,6 +3388,8 @@ function onNet(d,from){
     if(f.char!==ch){f.char=ch;rebuildModel(f)}
     const tm=num(d.tm,-1,1)|0;if((!NET.host||G.mode==='infec')&&tm!==f.team)setTeam(f,tm);else if(NET.host&&f.team<0)assignTeam(f);
     {const z=zombieTeam(f.team);const t=ZT[d.zt]?d.zt:'normal';if(z!==f.zombie||t!==f.zt){f.zt=t;f.zombie=z;f.model.g.scale.setScalar(z?ZT[t].sc:1)}f.maxHp=z?ZT[t].hp:100}
+    {const nx=num(d.x,-200,200),ny=num(d.y,-50,50),nz=num(d.z,-200,200),dtn=time-(f.net.last||0);if(f.net.last&&dtn>.02&&dtn<.5){const vx=(nx-f.net.t.x)/dtn,vz=(nz-f.net.t.z)/dtn;f.net.v=f.net.v||new T.Vector3();if(Math.hypot(vx,vz)<14){f.net.v.x+=(vx-f.net.v.x)*.6;f.net.v.z+=(vz-f.net.v.z)*.6}else f.net.v.set(0,0,0)}}
+    f.slide=d.sl?(f.slide||{t:1,dx:0,dz:0}):null;if(f.slide)f.slide.t=1;
     f.net.t.set(num(d.x,-200,200),num(d.y,-50,50),num(d.z,-200,200));f.net.yaw=num(d.yw,-1e4,1e4);f.pitch=num(d.pt,-2,2);f.net.last=time;
     const prim=WEAP[d.w]?d.w:'rifle',cur=d.cu==='sword'?'sword':'prim';const mel=MELEE[d.ml]?d.ml:'sword',sn=num(d.sn,0,2)|0;f.stance=sn;const sh=!!d.sh&&cur==='prim';if(prim!==f.prim||cur!==f.cur||mel!==f.mel||sh!==f.shield){f.prim=prim;f.cur=cur;f.mel=mel;f.shield=sh;setHeroWeapon(f.model,prim,cur,mel,sh)}
     if(d.rl&&f.reload<=0)f.reload=WEAP[prim].reload;else if(!d.rl)f.reload=0;
@@ -3483,9 +3493,11 @@ function netTick(dt){
   for(const f of fighters.slice()){
     if(f.kind!=='remote')continue;
     if(time-f.net.last>12){removeFighter(f);continue}
-    const before=f.pos.clone();f.pos.lerp(f.net.t,Math.min(1,dt*12));
+    const before=f.pos.clone(),ahead=Math.min(.2,time-f.net.last),v_=f.net.v||_v2.set(0,0,0);f.pos.lerp(_v.set(f.net.t.x+v_.x*ahead,f.net.t.y,f.net.t.z+v_.z*ahead),Math.min(1,dt*10));
     let dy=f.net.yaw-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=dy*Math.min(1,dt*12);
-    const mv=Math.hypot(f.pos.x-before.x,f.pos.z-before.z)/Math.max(dt,1e-3);f.moveAmt=Math.min(1,mv/6);f.phase+=dt*f.moveAmt*11;
+    {const vx=(f.pos.x-before.x)/Math.max(dt,1e-3),vz=(f.pos.z-before.z)/Math.max(dt,1e-3),k_=Math.min(1,dt*6),sy_=Math.sin(f.yaw),cy_=Math.cos(f.yaw);
+     f.moveAmt=(f.moveAmt||0)+(Math.min(1,Math.hypot(vx,vz)/6)-(f.moveAmt||0))*k_;f.vf=(f.vf||0)+((-vx*sy_-vz*cy_)/6-(f.vf||0))*k_;f.vs=(f.vs||0)+((vx*cy_-vz*sy_)/6-(f.vs||0))*k_}
+    f.phase+=dt*f.moveAmt*11;{const g_=!f.flying&&Math.abs(f.net.t.y-f.pos.y)<.3;if(g_&&!f.ground)f.landT=.22}
     f.ground=!f.flying&&Math.abs(f.net.t.y-f.pos.y)<.3;
     if(f.swing>0)f.swing-=dt;if(f.reload>0)f.reload-=dt;
   }
@@ -3503,7 +3515,7 @@ function stepSound(f,dt){
   if(f.alive&&f.ground&&f._air&&!f.flying){const vy=f._air;f._air=0;if(vy>.25){const dd=f===me?0:f.pos.distanceTo(me.pos);if(dd<32)footstep(f,f===me?.22:.5,true)}}
   if(!f.ground&&!f.flying)f._air=(f._air||0)+dt;
   if(!f.alive||!f.ground||f.flying||(f.moveAmt||0)<.2)return;
-  const run=Math.min(1,f.moveAmt||0);f.stepT=(f.stepT||0)-dt*(.55+run*1.05);if(f.stepT>0)return;f.stepT=.36;
+  const run=Math.min(1,f.moveAmt||0),ph=Math.floor(f.phase/Math.PI);if(ph===f.lastPh)return;f.lastPh=ph;
   const d=f===me?0:f.pos.distanceTo(me.pos);if(d>32)return;
   // andando devagar (agachado, deitado ou mirando) quase não faz barulho
   let vol=f===me?.16:.6;if(f.stance)vol*=.2;else if(f.zoom)vol*=.35;else if(run<.6)vol*=.45;if(f.zombie)vol*=1.3;
@@ -3524,15 +3536,27 @@ function poseHero(f,dt){
   }
   const sl=f.alive&&f.slide&&f.slide.t>0?1:0;
   if(h.body){const pr=f.alive&&f.stance===2?1:0,cr=f.alive&&f.stance===1&&(h.type==='proc'||h.type==='parts')?1:0,kk=Math.min(1,dt*7);
-    const rx=pr?-Math.PI/2:sl?.42:cr?.12:0,py=pr?.32:sl?-.5:cr?-.3:0;
-    h.body.rotation.x+=(rx-h.body.rotation.x)*kk;h.body.position.y+=(py-h.body.position.y)*kk;h.body.scale.y+=(1-h.body.scale.y)*kk;
-    if(h.torso&&h.type==='parts')h.torso.rotation.x+=((cr&&!sl?.18:0)-h.torso.rotation.x)*kk}
+    const mv=Math.min(1,f.moveAmt||0),run=f.ground&&!cr&&!pr&&!sl?mv:0,land=f.landT>0?Math.sin(f.landT/.22*Math.PI):0;if(f.landT>0)f.landT-=dt;
+    const bob=f.ground&&!pr&&!sl?-Math.abs(Math.sin(f.phase))*(cr?.03:.07)*mv:0;
+    const rx=pr?-Math.PI/2:sl?.5:cr?.1:run*.16*Math.max(0,f.vf||0)+(f.ground?0:-.06),py=(pr?.32:sl?-.62:cr?-.36:0)+bob-land*.12;
+    h.body.rotation.x+=(rx-h.body.rotation.x)*kk;h.body.position.y+=(py-h.body.position.y)*Math.min(1,dt*(sl||cr||pr?9:16));h.body.scale.y+=(1-h.body.scale.y)*kk;
+    h.body.rotation.z+=((pr||sl?0:-(f.vs||0)*.16)-h.body.rotation.z)*kk;
+    if(h.torso&&h.type==='parts'){h.torso.rotation.x+=((cr&&!sl?.2:sl?-.35:0)-h.torso.rotation.x)*kk;h.torso.rotation.y+=((pr?0:Math.sin(f.phase)*.14*run)-h.torso.rotation.y)*Math.min(1,dt*12)}
+    if(h.head&&h.type==='parts')h.head.rotation.x+=((pr?.9:clamp(-f.pitch*.45,-.4,.45))-h.head.rotation.x)*kk}
   if(!h.g.visible)return;
   h.g.rotation.y=f.yaw;
   const walk=Math.sin(f.phase)*.7*Math.max(.15,f.moveAmt);
-  if(h.legs){let l0,l1;const cr=f.alive&&f.stance===1;
-    if(sl){l0=-1.35;l1=-1.05}else if(f.stance===2){l0=walk*.4;l1=-walk*.4}else if(cr){l0=-1.15+walk*.35;l1=-.55-walk*.35}else if(f.ground){l0=walk;l1=-walk}else{l0=-.6;l1=.3}
-    const kl=Math.min(1,dt*(f.ground&&!cr&&!sl&&f.stance!==2?30:9));h.legs[0].rotation.x+=(l0-h.legs[0].rotation.x)*kl;h.legs[1].rotation.x+=(l1-h.legs[1].rotation.x)*kl}
+  if(h.legs){let l0,l1,k0=0,k1=0;const cr=f.alive&&f.stance===1,mv=Math.min(1,f.moveAmt||0),back=(f.vf||0)<-.15&&Math.abs(f.vf)>Math.abs(f.vs||0)?-1:1;
+    const s0=Math.sin(f.phase),c0=Math.cos(f.phase),amp=(.35+.55*mv)*back;
+    if(sl){l0=-1.45;k0=.15;l1=-.35;k1=1.7}                                         // slide: uma perna esticada na frente, a outra dobrada
+    else if(f.stance===2){l0=walk*.4;l1=-walk*.4}
+    else if(cr){const a=.35*mv;l0=-1.2+s0*a;l1=-1.2-s0*a;k0=1.9-Math.max(0,c0)*a;k1=1.9-Math.max(0,-c0)*a}   // agachado: joelhos dobrados
+    else if(!f.ground){l0=-.75;k0=1.1;l1=.25;k1=.55}                                // pulo
+    else if(mv>.05){l0=s0*amp;l1=-s0*amp;k0=.12+Math.max(0,c0*back)*(.5+.9*mv);k1=.12+Math.max(0,-c0*back)*(.5+.9*mv)}   // andar/correr: o joelho dobra na volta da perna
+    else{l0=l1=0;k0=k1=.06}
+    if(f.landT>0){const q=Math.sin(f.landT/.22*Math.PI);l0-=.35*q;l1-=.35*q;k0+=.7*q;k1+=.7*q}
+    const kl=Math.min(1,dt*(f.ground&&!cr&&!sl&&f.stance!==2?22:10));h.legs[0].rotation.x+=(l0-h.legs[0].rotation.x)*kl;h.legs[1].rotation.x+=(l1-h.legs[1].rotation.x)*kl;
+    if(h.shins){h.shins[0].rotation.x+=(k0-h.shins[0].rotation.x)*kl;h.shins[1].rotation.x+=(k1-h.shins[1].rotation.x)*kl}}
   const aimUp=f.pitch*.9+(f.stance===2?Math.PI/2:0)-(sl?.42:0);const A0=h.arms[0].rotation,A1=h.arms[1].rotation,pa=[A0.x,A0.y,A0.z,A1.x,A1.y,A1.z];
   f.adsK=(f.adsK||0)+(((f.zoom&&f.cur==='prim'&&f.reload<=0)?1:0)-(f.adsK||0))*Math.min(1,dt*10);
   if(f.zombie){const sw_=f.swing>0?Math.sin((1-f.swing/swingDur(f))*Math.PI):0;h.arms[1].rotation.set(Math.PI/2+aimUp-sw_*1.4,0,-sw_*.5);h.arms[0].rotation.set(Math.PI/2+aimUp-.1+walk*.2,0,.2)}
@@ -3639,7 +3663,9 @@ function visuals(dt,t){
     poseHero(f,dt);
   }
   const fp=!!(mode&&(S.fpv||bombMode()||mode==='editor')&&me.alive&&!RP.on);fpvTick(dt,fp&&mode!=='editor');
-  if(mode){me.model.g.visible=(me.alive||(me.model.type==='gltf'&&me.deadT<1.6))&&!(me.zoom&&WEAP[me.prim].scope&&fov<40)&&!fp}
+  if(mode){const h_=me.model,legsOnly=fp&&me.alive&&h_.type==="parts"&&me.stance!==2&&!(me.zoom&&WEAP[me.prim].scope);
+    me.model.g.visible=((me.alive||(me.model.type==='gltf'&&me.deadT<1.6))&&!(me.zoom&&WEAP[me.prim].scope&&fov<40)&&!fp)||legsOnly;
+    if(h_.type==='parts'){if(h_.torso)h_.torso.visible=!legsOnly;for(const a of h_.arms)a.visible=!legsOnly;if(h_.legs&&legsOnly){const b=-.22;for(const l of h_.legs)l.position.z=b}else if(h_.legs)for(const l of h_.legs)l.position.z=0}}
   else{me.model.g.visible=true;me.pos.set(-1.45,.42,0);me.yaw=Math.PI-.25+Math.sin(t*.5)*.3;me.pitch=0;me.alive=true;me.ground=true;me.moveAmt=0}
   twin.model.g.visible=twin.shadow.visible=!mode;
   if(!mode){menuTick(dt,t);twin.pos.set(1.45,.42,0);twin.yaw=Math.PI+.25+Math.sin(t*.5+1.3)*.3;twin.pitch=0;twin.alive=true;twin.ground=true;twin.moveAmt=0;poseHero(twin,dt)}

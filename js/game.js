@@ -288,10 +288,11 @@ function nearBoxes(x,z,r){
 }
 function groundAt(x,z,y,r){let h=-100;for(const b of nearBoxes(x,z,r)){if(b.maxY<=y+STEP&&b.maxY>h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.maxY}if(TERR){const t=terrH(x,z);if(t<=y+STEP&&t>h)h=t}return h}
 function ceilAt(x,z,y,r){let h=1e9;for(const b of nearBoxes(x,z,r)){if(b.minY>y+1.2&&b.minY<h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.minY}return h}
-function blockedAt(x,z,y,r){if(TERR&&terrH(x,z)>y+STEP)return true;for(const b of nearBoxes(x,z,r)){if(b.maxY>y+STEP&&b.minY<y+1.7){const cx=clamp(x,b.minX,b.maxX),cz=clamp(z,b.minZ,b.maxZ);if((x-cx)**2+(z-cz)**2<r*r)return true}}return false}
-function pushOut(p,r,y){
+const bodyH=f=>f.stance===2?.6:f.stance===1?1.2:1.75;
+function blockedAt(x,z,y,r,hh){hh=hh||1.7;if(TERR&&terrH(x,z)>y+STEP)return true;for(const b of nearBoxes(x,z,r)){if(b.maxY>y+STEP&&b.minY<y+hh){const cx=clamp(x,b.minX,b.maxX),cz=clamp(z,b.minZ,b.maxZ);if((x-cx)**2+(z-cz)**2<r*r)return true}}return false}
+function pushOut(p,r,y,hh){hh=hh||1.75;
   for(const b of nearBoxes(p.x,p.z,r).slice()){
-    if(b.maxY<=y+STEP||b.minY>=y+1.75)continue;
+    if(b.maxY<=y+STEP||b.minY>=y+hh)continue;
     const cx=clamp(p.x,b.minX,b.maxX),cz=clamp(p.z,b.minZ,b.maxZ),dx=p.x-cx,dz=p.z-cz,d2=dx*dx+dz*dz;
     if(d2>=r*r)continue;
     if(d2>1e-6){const d=Math.sqrt(d2);p.x+=dx/d*(r-d);p.z+=dz/d*(r-d)}
@@ -1017,7 +1018,7 @@ function buildVespera(){
   // nomes das salas (mapa) e pintados no chão
   for(const [f,n,x,z] of D.labels){MAPLABELS.push({t:n,x,z,f});const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');g2.font='bold 80px "Chakra Petch",sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle='rgba(235,242,250,.7)';g2.fillText(n,256,66);
     const m=new T.Mesh(new T.PlaneGeometry(5,1.25),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,F[f]+.03,z+1.6);world.add(m)}
-  vBreach(D);
+  vBreach(D);vVents(D);
   // paredes de preparação (vermelha = aliens, verde = soldados), como na planta
   for(const [f,k,x1,z1,x2,z2,yd] of D.bars){const L=Math.hypot(x2-x1,z2-z1),y=yd!=null?yd:F[f],BH_=yd!=null?2.95:4.7,col=k==='a'?0xff4a3a:0x3affb0,ang=Math.atan2(z2-z1,x2-x1);
     const c=document.createElement('canvas');c.width=c.height=128;const g2=c.getContext('2d');g2.fillStyle='rgba(255,255,255,.35)';g2.fillRect(0,0,128,128);g2.strokeStyle='#fff';g2.lineWidth=3;
@@ -1061,6 +1062,13 @@ function vPieces(D,F,B){
   bgDirty();
   return (f,i,x,z)=>obs.has(f+':'+i)||foot.some(q=>q[0]===f&&x>q[1]-.3&&x<q[2]+.3&&z>q[3]-.3&&z<q[4]+.3);
 }
+// entradas dos dutos na parede: batente de metal com faixas de perigo e luz em cima (só passa agachado)
+function vVents(D){const fr=M(0x3a4258,{metalness:.6,roughness:.4}),lt=new T.MeshBasicMaterial({color:0x5af0ff});
+  const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');g.fillStyle='#ffc21a';g.fillRect(0,0,64,64);g.fillStyle='#1a1d26';for(let i=-64;i<128;i+=22){g.beginPath();g.moveTo(i,0);g.lineTo(i+11,0);g.lineTo(i+11-64,64);g.lineTo(i-64,64);g.fill()}
+  const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;const hz=new T.MeshStandardMaterial({map:tx,roughness:.6});
+  for(const [f,x,z,yaw] of D.vents||[]){const y=D.F[f],g_=new T.Group();g_.position.set(x,y,z);g_.rotation.y=yaw;world.add(g_);const W2=2.3,H=1.55,t=.16;
+    const add=(m,w,h,d,px,py,pz)=>{const q=new T.Mesh(new T.BoxGeometry(w,h,d),m);q.position.set(px,py,pz);g_.add(q)};
+    add(hz,t,H,.3,-W2/2-t/2,H/2,0);add(hz,t,H,.3,W2/2+t/2,H/2,0);add(fr,W2+2*t,t,.34,0,H+t/2,0);add(lt,W2*.8,.05,.05,0,H+t+.03,-.16);add(fr,W2+2*t,.06,.34,0,.03,0)}}
 // rombo da Brecha: casco rasgado (espaço lá fora), lascas dobradas para dentro e escudo vermelho transparente na frente
 function vBreach(D){const q=(window.VESPERA_PIECES||[]).find(p=>p[1]==='C01');if(!q)return;const [id,pc,f,cx,cy,cz0,giro,L,P_,A_]=q;
   const k=rayWorld(new T.Vector3(cx,2.2,cz0-4),new T.Vector3(0,0,1),20),wz=cz0-4+Math.min(k,12)-.03,hw=L/2,H=Math.min(4.3,A_-.2),sz=Math.min(cz0-P_/2-.08,wz-.4);
@@ -1859,7 +1867,7 @@ function buildNavInter(){
 }
 function canWalk(a,b){
   const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(Math.hypot(dx,dz)/.3);let h=a.y;
-  for(let i=1;i<=n;i++){const x=a.x+dx*i/n,z=a.z+dz*i/n,g=groundAt(x,z,h,.12);if(g<h-.4||blockedAt(x,z,g,.3))return false;h=g}
+  for(let i=1;i<=n;i++){const x=a.x+dx*i/n,z=a.z+dz*i/n,g=groundAt(x,z,h,.12);if(g<h-.4||blockedAt(x,z,g,.3,1.2))return false;h=g}
   return Math.abs(h-b.y)<.4;
 }
 function autoHealth(n){
@@ -1875,7 +1883,7 @@ function buildNav(){
     const x=-BOUNDS.x+OFF+ix*st,z=-BOUNDS.z+OFF+iz*st,tops=new Set();
     for(const b of nearBoxes(x,z,0))if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>(mapName==='vespera'?-4:-.5)&&b.maxY<(TERR?40:mapName==='vespera'?22:11))tops.add(Math.round(b.maxY*1000)/1000);
     if(TERR)tops.add(Math.round(terrH(x,z)*1000)/1000);
-    for(const y of tops){if(blockedAt(x,z,y,.3))continue;const n={x,y,z,ix,iz,nb:[],i:nodes.length,c:-1};nodes.push(n);const k=ix+','+iz;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n)}
+    for(const y of tops){if(blockedAt(x,z,y,.3,1.2))continue;const n={x,y,z,ix,iz,nb:[],i:nodes.length,c:-1,low:blockedAt(x,z,y,.3)};nodes.push(n);const k=ix+','+iz;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n)}
   }
   for(const n of nodes)for(const [dx,dz] of [[1,0],[0,1],[1,1],[1,-1]]){const l=grid.get((n.ix+dx)+','+(n.iz+dz));if(!l)continue;for(const m of l){if(Math.abs(m.y-n.y)>1.1)continue;if(canWalk(n,m)&&canWalk(m,n)){n.nb.push(m.i);m.nb.push(n.i)}}}
   // caracol da Véspera: uma corrente de pontos seguindo os degraus, ligada ao chão na entrada e na saída
@@ -2981,7 +2989,9 @@ function moveFighter(f,vx,vz,jump,fly,dt){
   f.lvx=vx;f.lvz=vz;
   if(WATER.length&&f.pos.y<(WATERM?WATERM.position.y+.35:.9)&&WATER.some(r=>f.pos.x>r.x1&&f.pos.x<r.x2&&f.pos.z>r.z1&&f.pos.z<r.z2)){const wk=WATERM&&WATERM.position.y>.9?.42:.6;vx*=wk;vz*=wk;if(f.moveAmt>.3&&Math.random()<dt*8)burst(_c.set(f.pos.x,.6,f.pos.z).clone(),0xbfe8ff,1,1.5)}
   f.pos.x+=vx*dt;f.pos.z+=vz*dt;
-  pushOut(f.pos,.42,f.pos.y);
+  if(f.stance===0&&!f.mantle&&ceilAt(f.pos.x,f.pos.z,f.pos.y,.3)-f.pos.y<1.8){f.stance=1;f.autoCr=1}   // teto baixo (duto): agacha sozinho
+  else if(f.autoCr&&f.stance===1&&ceilAt(f.pos.x,f.pos.z,f.pos.y,.45)-f.pos.y>1.85){f.stance=0;f.autoCr=0}
+  pushOut(f.pos,.42,f.pos.y,bodyH(f));
   for(const v of VEH){if(f.veh===v)continue;const dx=f.pos.x-v.x,dz=f.pos.z-v.z,d=Math.hypot(dx,dz);if(d<1.7&&d>.01&&Math.abs(f.pos.y-v.y)<1.6){f.pos.x=v.x+dx/d*1.7;f.pos.z=v.z+dz/d*1.7}}
   f.pos.x=clamp(f.pos.x,-BOUNDS.x,BOUNDS.x);f.pos.z=clamp(f.pos.z,-BOUNDS.z,BOUNDS.z);
   const wasFly=f.flying;
@@ -2992,7 +3002,7 @@ function moveFighter(f,vx,vz,jump,fly,dt){
   const wasG=f.ground;
   f.pos.y+=f.vy*dt;
   let c=ceilAt(f.pos.x,f.pos.z,py,.3);if(CEIL){for(const [ox,oz] of CEIL_PTS){const cc=CEIL(f.pos.x+ox,f.pos.z+oz);if(cc!=null&&py+HEIGHT<=cc+.05)c=Math.min(c,cc-.03)}}
-  if(f.pos.y+HEIGHT>c){f.pos.y=Math.max(py,c-HEIGHT);f.vy=Math.min(f.vy,0)}
+  {const BH=Math.min(HEIGHT,bodyH(f)+.05);if(f.pos.y+BH>c){f.pos.y=Math.max(py,c-BH);f.vy=Math.min(f.vy,0)}}
   {const cap=mapName==='vespera'?26:16;if(f.pos.y>cap){f.pos.y=cap;f.vy=Math.min(f.vy,0)}}
   const g=groundAt(f.pos.x,f.pos.z,Math.max(py,f.pos.y),.28);
   if(f.pos.y<=g){f.pos.y=g;f.vy=0;f.ground=true}
@@ -3088,6 +3098,7 @@ function pathStep(f,B,dt,turn){
       if(n.gate&&!n.gate.open&&Math.hypot(n.gate.x-f.pos.x,n.gate.z-f.pos.z)<2.2)useInter(n.gate);
       const drop=prev&&prev.drop===n.i&&f.pos.y>n.y+1;
       if(drop){const t=prev.trap;if(!t.open&&Math.hypot(t.x-f.pos.x,t.z-f.pos.z)<1.6)useInter(t);dx=t.x-f.pos.x;dz=t.z-f.pos.z;d=Math.max(.5,Math.hypot(dx,dz))}
+      if(n.low||(prev&&prev.low)){if(f.stance===0){f.stance=1;f.autoCr=1}}else if(f.autoCr&&f.stance===1&&ceilAt(f.pos.x,f.pos.z,f.pos.y,.3)-f.pos.y>1.85){f.stance=0;f.autoCr=0}
       const up=n.gr&&n.y-f.pos.y>1.5;if(up&&d<1.1&&f.ground&&!f.mantle&&tryMantle(f)){B.pi++;return {vx:0,vz:0}}
       if(!drop&&!up&&d<.45)B.pi++;else if((drop&&d<.5)||(up&&d<.45)){}else{vx=dx/d*sp;vz=dz/d*sp;if(turn){const wy=Math.atan2(-dx,-dz);let dy=wy-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=clamp(dy,-7*dt,7*dt);f.pitch*=.9}}
     }

@@ -43,7 +43,7 @@ srv.listen(0,async()=>{const port=srv.address().port;const b=await chromium.laun
     // 4) visual x colisão: raios saindo dos olhos
     const meshes=[];g.world.traverse(o=>{if(o.isMesh&&o.visible&&!o.isInstancedMesh&&o.material&&!o.material.transparent)meshes.push(o)});
     const rc=new T.Raycaster();let rays=0,ghost=0,invis=0;
-    for(let i=0;i<main.length;i+=step*3){const n=main[i],o=new T.Vector3(n.x,n.y+1.5,n.z);
+    for(let i=0;i<main.length;i+=step*3){const n=main[i];if(n.low)continue;const o=new T.Vector3(n.x,n.y+1.5,n.z);
       for(let a=0;a<8;a++){const d=new T.Vector3(Math.cos(a/8*6.283),(Math.random()-.5)*.3,Math.sin(a/8*6.283)).normalize();const tc=g.rayWorld(o,d,12);rc.set(o,d);rc.far=12.5;const h=rc.intersectObjects(meshes,false)[0];const tv=h?h.distance:99;rays++;
         const hp=h&&h.point,inNb=hp&&box.some(bb=>bb.nb&&hp.x>bb.minX-.15&&hp.x<bb.maxX+.15&&hp.y>bb.minY-.15&&hp.y<bb.maxY+.15&&hp.z>bb.minZ-.15&&hp.z<bb.maxZ+.15);
         if(tv<tc-.8&&tv<10&&!inNb){ghost++;if(ghost<=60)add('parede_sem_colisao','alta',o.x+d.x*tv,n.y,o.z+d.z*tv,'Tem desenho aqui mas a bala/boneco atravessa (desenho a '+tv.toFixed(1)+' m, colisão a '+(tc>11.9?'nenhuma':tc.toFixed(1)+' m')+')')}

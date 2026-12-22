@@ -31,6 +31,7 @@ srv.listen(0,async()=>{const port=srv.address().port;const b=await chromium.laun
     const box=g.boxes();let jumpBad=0;
     const step=Math.max(1,Math.floor(main.length/900));
     for(let i=0;i<main.length;i+=step){const n=main[i];
+      if(n.gr||(window.VESPERA_DATA&&g.G.map==='vespera'&&(VESPERA_DATA.grates||[]).some(([q,gx,gz])=>Math.hypot(n.x-gx,n.z-gz)<1.9)))continue; // grelha do duto: subir pela abertura é de propósito
       if(box.some(bb=>bb.mt==='glass'&&n.x>bb.minX-.35&&n.x<bb.maxX+.35&&n.z>bb.minZ-.35&&n.z<bb.maxZ+.35&&n.y>=bb.minY-.1&&n.y<bb.maxY))continue; // dentro da barreira de preparação: o jogo não deixa ninguém ficar aí
       for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){m.pos.set(n.x,n.y+.01,n.z);m.vy=0;m.ground=true;m.mantle=null;m.stance=0;m.yaw=yaw;
         if(g.tryMantle(m)){const y1=m.mantle.y1;if(y1-n.y>1.9&&y1-n.y<6&&g.groundAt(m.mantle.x1,m.mantle.z1,n.y+.6,.1)<y1-1){const hit=box.some(bb=>bb.minY>n.y+1.75&&bb.minY<y1&&m.pos.x>bb.minX&&m.pos.x<bb.maxX&&m.pos.z>bb.minZ&&m.pos.z<bb.maxZ);if(hit){add('teto_atravessavel','alta',n.x,n.y,n.z,'Escalando daqui o boneco atravessa o teto e vai para '+y1.toFixed(1)+' m');jumpBad++}}m.mantle=null}}

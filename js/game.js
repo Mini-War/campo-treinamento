@@ -994,13 +994,11 @@ function buildVespera(){
   for(const sp of D.spirals||[]){const n=sp.n_,per=n/sp.turns,rise=8/n,y0=F[sp.f];B(sp.x-sp.rm,y0,sp.z-sp.rm,sp.x+sp.rm,y0+9,sp.z+sp.rm,'metal');
     for(let st=2;st<n-2;st++){const a=((st%per)+.5)/per*Math.PI*2,r=sp.r-.08,x=sp.x+r*Math.sin(a),z=sp.z+r*Math.cos(a),y=y0+(st+1)*rise;B(x-.1,y-.3,z-.1,x+.1,y+1.0,z+.1,'metal');boxes[boxes.length-1].nb=1}}
   for(const [f,x0,y0,z0,x1,y1,z1] of D.ductCeil)B(x0,y0,z0,x1,y1,z1,'wall');
+  for(const [f,k,x0,y0,z0,x1,y1,z1] of D.tunnels||[])B(x0,y0,z0,x1,y1,z1,'metal');
   for(const [f,x,z,w,h] of D.doors){const y=F[f],L=Math.max(w,h);if(w>=h){for(const sx of [-1,1])B(x+sx*L/2-.2,y,z-.35,x+sx*L/2+.2,y+3.4,z+.35,'metal')}else{for(const sz of [-1,1])B(x-.35,y,z+sz*L/2-.2,x+.35,y+3.4,z+sz*L/2+.2,'metal')}}
-  // caixas de cobertura (modelos da Tripo, endireitados, com colisão em fatias)
-  const PC=window.VESPERA_PIECES||[],skip=new Set(),perF=[0,0,0];
-  for(const q of PC)if(q[9])skip.add(q[2]+':'+q[9]);
-  for(const q of PC){const [id,pc,f,x,z,giro,L,P_,A_,ob]=q,sw=Math.abs(Math.sin(giro*Math.PI/180))>.7,mt=pc==='E03'||pc==='E06'||pc==='E07'?'metal':'crate';box(x,F[f],z,(sw?P_:L)*.9,A_,(sw?L:P_)*.9,null,{nomesh:true,mt});
-    kProp(30,pc,x,F[f],z,{w:L,d:P_,hmax:A_,fit:'fit',ry:giro*Math.PI/180,noAlign:true,colBox:boxes[boxes.length-1],mt})}
-  D.crates.forEach(([f,x,z,w,d,k],i)=>{const y=F[f];perF[f]++;if(skip.has(f+':'+perF[f]))return;
+  // peças da Tripo (montagem 1.1): uma cópia de cada peça desenhada de uma vez (InstancedMesh) + colisão simples pelo tipo
+  const perF=[0,0,0],skip=vPieces(D,F,B);
+  D.crates.forEach(([f,x,z,w,d,k],i)=>{const y=F[f];perF[f]++;if(skip(f,perF[f],x,z))return;
     if(k==='p'||k==='A'||k==='B'){   // pilar da A2 e núcleos dos alvos: cilindros com colisão
       const r=Math.min(w,d)/2,h=k==='p'?4.7:3.6,col=k==='A'?0xff7a2a:k==='B'?0x3aa8ff:0x9aa6b8;box(x,y,z,r*1.95,h,r*1.95,null,{nomesh:true,mt:"metal"});
       const g_=new T.Group();g_.position.set(x,y,z);world.add(g_);const base=new T.Mesh(new T.CylinderGeometry(r,r*1.1,.5,24),M(0x2a3446,{metalness:.5,roughness:.4}));base.position.y=.25;g_.add(base);
@@ -1019,16 +1017,14 @@ function buildVespera(){
   // nomes das salas (mapa) e pintados no chão
   for(const [f,n,x,z] of D.labels){MAPLABELS.push({t:n,x,z,f});const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');g2.font='bold 80px "Chakra Petch",sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle='rgba(235,242,250,.7)';g2.fillText(n,256,66);
     const m=new T.Mesh(new T.PlaneGeometry(5,1.25),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,F[f]+.03,z+1.6);world.add(m)}
-  // selo opaco da Brecha (vedação de emergência na parede da popa)
-  {const [x0,x1,z0]=D.selo||[-11.5,11.5,49.6];const s_=new T.Mesh(new T.PlaneGeometry(x1-x0,4.4),new T.MeshStandardMaterial({color:0xff8a3a,emissive:0xb0400e,emissiveIntensity:.9,roughness:.5,metalness:.3}));
-   const zz=z0+Math.min(4,rayWorld(new T.Vector3((x0+x1)/2,1.5,z0-1),new T.Vector3(0,0,1),8)-1)-.03;s_.position.set((x0+x1)/2,2.3,zz);s_.rotation.y=Math.PI;world.add(s_)}
+  // selo da Brecha: vem do modelo C01 (montagem 1.1)
   // paredes de preparação (vermelha = aliens, verde = soldados), como na planta
-  for(const [f,k,x1,z1,x2,z2] of D.bars){const L=Math.hypot(x2-x1,z2-z1),y=F[f],col=k==='a'?0xff4a3a:0x3affb0,ang=Math.atan2(z2-z1,x2-x1);
+  for(const [f,k,x1,z1,x2,z2,yd] of D.bars){const L=Math.hypot(x2-x1,z2-z1),y=yd!=null?yd:F[f],BH_=yd!=null?2.4:4.7,col=k==='a'?0xff4a3a:0x3affb0,ang=Math.atan2(z2-z1,x2-x1);
     const c=document.createElement('canvas');c.width=c.height=128;const g2=c.getContext('2d');g2.fillStyle='rgba(255,255,255,.35)';g2.fillRect(0,0,128,128);g2.strokeStyle='#fff';g2.lineWidth=3;
     for(let yy=0;yy<160;yy+=22)for(let xx=0;xx<160;xx+=26){const ox=xx+((yy/22)%2)*13;g2.beginPath();for(let q=0;q<6;q++){const a=q/6*Math.PI*2;g2.lineTo(ox+Math.cos(a)*11,yy+Math.sin(a)*11)}g2.closePath();g2.stroke()}
     const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(Math.max(1,L/1.5),3);
-    const m=new T.Mesh(new T.PlaneGeometry(L+.3,4.6),new T.MeshBasicMaterial({color:col,map:tx,transparent:true,opacity:.7,side:T.DoubleSide,depthWrite:false}));m.position.set((x1+x2)/2,y+2.3,(z1+z2)/2);m.rotation.y=-ang;world.add(m);
-    const n=Math.max(1,Math.ceil(L/.35));for(let q=0;q<=n;q++){const x=x1+(x2-x1)*q/n,z=z1+(z2-z1)*q/n,b={minX:x-.22,maxX:x+.22,minY:y+.01,maxY:y+4.7,minZ:z-.22,maxZ:z+.22,mt:'glass'};BARS.push({b,m:q===0?m:null,col})}}
+    const m=new T.Mesh(new T.PlaneGeometry(L+.3,BH_-.1),new T.MeshBasicMaterial({color:col,map:tx,transparent:true,opacity:.7,side:T.DoubleSide,depthWrite:false}));m.position.set((x1+x2)/2,y+BH_/2,(z1+z2)/2);m.rotation.y=-ang;world.add(m);
+    const n=Math.max(1,Math.ceil(L/.35));for(let q=0;q<=n;q++){const x=x1+(x2-x1)*q/n,z=z1+(z2-z1)*q/n,b={minX:x-.22,maxX:x+.22,minY:y+.01,maxY:y+BH_,minZ:z-.22,maxZ:z+.22,mt:'glass'};BARS.push({b,m:q===0?m:null,col})}}
   // nascimentos: aliens na Brecha (1º andar), soldados na Torre (3º andar)
   TSPAWNS=[D.spawnA.map(([x,z])=>({x,y:F[0],z})),D.spawnS.map(([x,z])=>({x,y:F[2],z}))];
   SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],D.labels.filter(q=>!['BRECHA','TORRE'].includes(q[1])).map(([f,n,x,z])=>({x,y:F[f],z})));
@@ -1036,6 +1032,34 @@ function buildVespera(){
   MAPOBJ.vespera={sites:[site('A'),site('B')],flags:[{x:D.spawnA[2][0],y:F[0],z:D.spawnA[2][1]-3},{x:D.spawnS[2][0],y:F[2],z:D.spawnS[2][1]+3}],
     dom:[Object.assign(site('A'),{n:'A'}),{n:'B',x:D.labels.find(q=>q[1]==='POÇO')[2],y:F[0],z:D.labels.find(q=>q[1]==='POÇO')[3]},Object.assign(site('B'),{n:'C'})]};
   bgDirty();buildNav();vespSnap();
+}
+function vPieces(D,F,B){
+  const PC=window.VESPERA_PIECES||[],FI={A:31,B:32,C:33,D:34,E:30,F:35},SOL={'sólido':1,'escalada':1,'base V3':1,'parede':1,'selo':1,'núcleo':1},foot=[],obs=new Set(),byP={},w0=world;
+  const MT=p=>/^(E0[367]|A0[1-3678]|D0[1-4]|F)/.test(p)?'metal':/^(B06)/.test(p)?'glass':'crate';
+  for(const q of PC){const [id,pc,f,x,y,z,giro,L,P_,A_,ob,col,ap]=q,r=giro*Math.PI/180,c=Math.cos(r),s_=Math.sin(r);(byP[pc]=byP[pc]||[]).push(q);if(ob)obs.add(f+':'+ob);
+    const W_=(lx,lz)=>[x+lx*c+lz*s_,z-lx*s_+lz*c],mt=MT(pc);
+    const rect=(lx0,lx1,lz0,lz1,y0,y1,nb)=>{const right=Math.abs(s_)<.05||Math.abs(c)<.05;
+      if(right){const a=W_(lx0,lz0),b=W_(lx1,lz1);B(a[0],y0,a[1],b[0],y1,b[1],mt);if(nb)boxes[boxes.length-1].nb=1;return}
+      const lenX=lx1-lx0,lenZ=lz1-lz0,alongX=lenX>=lenZ,len=Math.max(lenX,lenZ),th=Math.min(lenX,lenZ),n=Math.max(1,Math.ceil(len/Math.max(.35,th))),h=th/2*.95;
+      for(let k=0;k<n;k++){const t=(k+.5)/n,p=alongX?W_(lx0+lenX*t,(lz0+lz1)/2):W_((lx0+lx1)/2,lz0+lenZ*t),e=Math.max(h,len/n/2*.95);const hx=alongX?e:h,hz=alongX?h:e;
+        const ex=Math.abs(c)*hx+Math.abs(s_)*hz,ez=Math.abs(s_)*hx+Math.abs(c)*hz,m=Math.min(ex,ez);B(p[0]-m,y0,p[1]-m,p[0]+m,y1,p[1]+m,mt);if(nb)boxes[boxes.length-1].nb=1}};
+    if(SOL[col]){const k=.9;if(col==='núcleo'){B(x-2.25,y,z-2.25,x+2.25,y+A_,z+2.25,mt);foot.push([f,x-2.5,x+2.5,z-2.5,z+2.5])}
+      else{rect(-L/2*k,L/2*k,-P_/2*k,P_/2*k,y,y+A_);const ex=Math.abs(c)*L/2+Math.abs(s_)*P_/2,ez=Math.abs(s_)*L/2+Math.abs(c)*P_/2;foot.push([f,x-ex,x+ex,z-ez,z+ez])}}
+    else if(col==='vão'&&pc!=='F06'){const t=Math.min(.45,L*.12);rect(-L/2,-L/2+t,-P_/2,P_/2,y,y+A_);rect(L/2-t,L/2,-P_/2,P_/2,y,y+A_);if(A_<4.6)rect(-L/2,L/2,-P_/2,P_/2,y+A_-.35,y+A_)}
+    else if(col==='guarda')rect(-L/2,L/2,-Math.max(.06,P_/2),Math.max(.06,P_/2),y,y+A_,1)}
+  // desenho: uma InstancedMesh por peça
+  const _m=new T.Matrix4(),_r=new T.Matrix4(),_s=new T.Matrix4(),_o=new T.Matrix4();
+  for(const pc in byP){const fi=FI[pc[0]],L_=byP[pc];kLoad(fi,()=>{if(world!==w0)return;const src=KPF.nodes[fi+':'+pc];if(!src)return;const bb=src.geometry.boundingBox,sx=bb.max.x-bb.min.x,sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z;
+    const im=new T.InstancedMesh(src.geometry,src.material,L_.length);im.frustumCulled=false;_o.makeTranslation(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
+    L_.forEach((q,n)=>{const [id,p_,f,x,y,z,giro,L,P_,A_,ob,col,ap]=q;
+      if(ap&&ap.length===2){const a=new T.Vector3(...ap[0]),b=new T.Vector3(...ap[1]),dx=b.clone().sub(a),hz=new T.Vector3(-dx.z,0,dx.x).normalize();
+        _m.makeBasis(dx.clone().multiplyScalar(1/sx),new T.Vector3(0,A_/sy,0),hz.multiplyScalar(P_/sz));_m.setPosition(a.clone().add(b).multiplyScalar(.5));_m.multiply(_o)}
+      else{const r=giro*Math.PI/180;_m.makeTranslation(x,y,z);_r.makeRotationY(pc==='F05'?r+Math.PI/2:r);_m.multiply(_r);
+        _s.makeScale(pc==='F05'?P_/sx:L/sx,A_/sy,pc==='F05'?L/sz:P_/sz);_m.multiply(_s).multiply(_o)}
+      im.setMatrixAt(n,_m)});
+    im.instanceMatrix.needsUpdate=true;world.add(im)})}
+  bgDirty();
+  return (f,i,x,z)=>obs.has(f+':'+i)||foot.some(q=>q[0]===f&&x>q[1]-.3&&x<q[2]+.3&&z>q[3]-.3&&z<q[4]+.3);
 }
 // nascimentos sempre num ponto livre do mesmo andar (não em cima de escada ou caixa)
 function vespSnap(){if(!NAV)return;
@@ -1057,7 +1081,7 @@ function terrMesh(colFn){const t=TERR,N=t.n,g=new T.PlaneGeometry(t.half*2,t.hal
 
 /* ----- Estação Kepler: base na Lua, feita a partir da planta do jogador (120 x 102 m) ----- */
 // modelos feitos na Tripo (recortados no Blender): kepler1 = construções, kepler2 = naves e coisas alienígenas, kepler3 = coberturas, kepler4 = pedras
-const KPF={files:{30:'models/mapas/vespera_e.glb',20:'models/menu/menu_sold.glb',21:'models/menu/menu_alien.glb',1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb',5:'models/mapas/kepler5.glb',6:'models/mapas/kepler6.glb',7:'models/mapas/kepler7.glb',8:'models/mapas/kepler8.glb',9:'models/mapas/kepler9.glb',10:'models/mapas/kepler10.glb',11:'models/mapas/kepler11.glb',12:'models/mapas/kepler12.glb',13:'models/mapas/kepler13.glb'},nodes:{},st:{},wait:{}};
+const KPF={files:{30:'models/mapas/vespera_e.glb',31:'models/mapas/vespera_a.glb',32:'models/mapas/vespera_b.glb',33:'models/mapas/vespera_c.glb',34:'models/mapas/vespera_d.glb',35:'models/mapas/vespera_f.glb',20:'models/menu/menu_sold.glb',21:'models/menu/menu_alien.glb',1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb',5:'models/mapas/kepler5.glb',6:'models/mapas/kepler6.glb',7:'models/mapas/kepler7.glb',8:'models/mapas/kepler8.glb',9:'models/mapas/kepler9.glb',10:'models/mapas/kepler10.glb',11:'models/mapas/kepler11.glb',12:'models/mapas/kepler12.glb',13:'models/mapas/kepler13.glb'},nodes:{},st:{},wait:{}};
 function kLoad(fi,cb){if(KPF.st[fi]===2){cb();return}(KPF.wait[fi]=KPF.wait[fi]||[]).push(cb);if(KPF.st[fi])return;KPF.st[fi]=1;
   const done=()=>{KPF.st[fi]=2;for(const f of KPF.wait[fi])f();KPF.wait[fi]=[]};
   gltfLoader.load(KPF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.25);KPF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
@@ -1820,7 +1844,7 @@ function buildNav(){
   const nx=Math.floor(2*BOUNDS.x/st),nz=Math.floor(2*BOUNDS.z/st);
   for(let ix=0;ix<=nx;ix++)for(let iz=0;iz<=nz;iz++){
     const x=-BOUNDS.x+OFF+ix*st,z=-BOUNDS.z+OFF+iz*st,tops=new Set();
-    for(const b of nearBoxes(x,z,0))if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>-.5&&b.maxY<(TERR?40:mapName==='vespera'?22:11))tops.add(Math.round(b.maxY*1000)/1000);
+    for(const b of nearBoxes(x,z,0))if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&b.maxY>(mapName==='vespera'?-3.5:-.5)&&b.maxY<(TERR?40:mapName==='vespera'?22:11))tops.add(Math.round(b.maxY*1000)/1000);
     if(TERR)tops.add(Math.round(terrH(x,z)*1000)/1000);
     for(const y of tops){if(blockedAt(x,z,y,.3))continue;const n={x,y,z,ix,iz,nb:[],i:nodes.length,c:-1};nodes.push(n);const k=ix+','+iz;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n)}
   }
@@ -1833,7 +1857,11 @@ function buildNav(){
     for(const sp of D.spirals){const n=sp.n_,per=n/sp.turns,rise=8/n,y0=D.F[sp.f];let prev=add(sp.x+.5,y0,sp.z+sp.r+.6);
       for(const m of near(prev.x,prev.z,y0,1.6))if(m!==prev)link(prev,m);
       for(let s_=0;s_<n;s_++){const a=((s_%per)+.5)/per*Math.PI*2,q=add(sp.x+1.1*Math.sin(a),y0+(s_+1)*rise,sp.z+1.1*Math.cos(a));link(prev,q);prev=q}
-      const ex=add(sp.x-.4,y0+8,sp.z+sp.r+.6);link(prev,ex);for(const m of near(ex.x,ex.z,y0+8,1.6))if(m!==ex)link(ex,m)}}
+      const ex=add(sp.x-.4,y0+8,sp.z+sp.r+.6);link(prev,ex);for(const m of near(ex.x,ex.z,y0+8,1.6))if(m!==ex)link(ex,m)}
+    // grelhas dos dutos: em cima (no buraco) e embaixo (no túnel)
+    for(const [g,gx,gz] of D.grates||[]){const Fy=D.F[g],top=add(gx,Fy,gz),bot=add(gx,Fy-2.65,gz);top.gr=bot.gr=1;link(top,bot);
+      for(const m of nodes)if(m!==top&&m!==bot&&Math.abs(m.y-Fy)<.1&&(m.x-gx)**2+(m.z-gz)**2<1.8**2)link(top,m);
+      for(const m of near(gx,gz,Fy-2.65,1.6))if(m!==bot&&m!==top)link(bot,m)}}
   let best=-1,bestN=0,c=0;
   for(const n of nodes){if(n.c>=0)continue;const q=[n];n.c=c;let k=0;while(q.length){const a=q.pop();k++;for(const j of a.nb){const m=nodes[j];if(m.c<0){m.c=c;q.push(m)}}}if(k>bestN){bestN=k;best=c}c++}
   NAV={nodes,grid,st,main:best,mainNodes:nodes.filter(n=>n.c===best)};
@@ -2900,7 +2928,12 @@ function ensureClones(f){if(!f.clones)f.clones=[0,1,2].map(()=>{const h=makeProc
 
 /* =================== física do lutador =================== */
 function tryMantle(f){
-  if(f.mantle||f.stance===2)return false;const fx=-Math.sin(f.yaw),fz=-Math.cos(f.yaw);
+  if(f.mantle||f.stance===2)return false;
+  // Véspera: embaixo de uma grelha do duto, pular sobe pela abertura até o piso de cima
+  if(mapName==='vespera'&&window.VESPERA_DATA&&VESPERA_DATA.grates)for(const [g,gx,gz] of VESPERA_DATA.grates){const Fy=VESPERA_DATA.F[g];
+    if(Math.abs(f.pos.y-(Fy-2.65))>.6||Math.hypot(f.pos.x-gx,f.pos.z-gz)>1.3)continue;
+    const fx=-Math.sin(f.yaw),fz=-Math.cos(f.yaw),dirs=[[fx,fz],[0,1],[0,-1],[1,0],[-1,0]];
+    for(const [dx,dz] of dirs){const px=gx+dx*1.1,pz=gz+dz*1.1;if(Math.abs(groundAt(px,pz,Fy+.5,.2)-Fy)<.06&&!blockedAt(px,pz,Fy,.32)){f.mantle={t:0,dur:.7,x0:f.pos.x,y0:f.pos.y,z0:f.pos.z,x1:px,y1:Fy+.02,z1:pz};f.vy=0;f.stance=0;if(f===me)noise(.15,.1,'lowpass',500);return true}}}const fx=-Math.sin(f.yaw),fz=-Math.cos(f.yaw);
   for(const d of [.55,.85]){const px=f.pos.x+fx*d,pz=f.pos.z+fz*d,top=groundAt(px,pz,f.pos.y+2.35,.15),h=top-f.pos.y;
     // não escala através de laje/teto: não pode ter nada entre a cabeça e a borda
     const roof=Math.min(ceilAt(f.pos.x,f.pos.z,f.pos.y,.3),ceilAt(px,pz,f.pos.y,.15)),cl=CEIL?CEIL(px,pz):null;
@@ -3026,7 +3059,8 @@ function pathStep(f,B,dt,turn){
       if(n.gate&&!n.gate.open&&Math.hypot(n.gate.x-f.pos.x,n.gate.z-f.pos.z)<2.2)useInter(n.gate);
       const drop=prev&&prev.drop===n.i&&f.pos.y>n.y+1;
       if(drop){const t=prev.trap;if(!t.open&&Math.hypot(t.x-f.pos.x,t.z-f.pos.z)<1.6)useInter(t);dx=t.x-f.pos.x;dz=t.z-f.pos.z;d=Math.max(.5,Math.hypot(dx,dz))}
-      if(!drop&&d<.45)B.pi++;else if(drop&&d<.5){}else{vx=dx/d*sp;vz=dz/d*sp;if(turn){const wy=Math.atan2(-dx,-dz);let dy=wy-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=clamp(dy,-7*dt,7*dt);f.pitch*=.9}}
+      const up=n.gr&&n.y-f.pos.y>1.5;if(up&&d<1.1&&f.ground&&!f.mantle&&tryMantle(f)){B.pi++;return {vx:0,vz:0}}
+      if(!drop&&!up&&d<.45)B.pi++;else if((drop&&d<.5)||(up&&d<.45)){}else{vx=dx/d*sp;vz=dz/d*sp;if(turn){const wy=Math.atan2(-dx,-dz);let dy=wy-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=clamp(dy,-7*dt,7*dt);f.pitch*=.9}}
     }
   
   return {vx,vz};

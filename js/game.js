@@ -1028,7 +1028,7 @@ function buildVespera(){
     for(let yy=0;yy<160;yy+=22)for(let xx=0;xx<160;xx+=26){const ox=xx+((yy/22)%2)*13;g2.beginPath();for(let q=0;q<6;q++){const a=q/6*Math.PI*2;g2.lineTo(ox+Math.cos(a)*11,yy+Math.sin(a)*11)}g2.closePath();g2.stroke()}
     const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(Math.max(1,L/1.5),3);
     const m=new T.Mesh(new T.PlaneGeometry(L+.3,4.6),new T.MeshBasicMaterial({color:col,map:tx,transparent:true,opacity:.7,side:T.DoubleSide,depthWrite:false}));m.position.set((x1+x2)/2,y+2.3,(z1+z2)/2);m.rotation.y=-ang;world.add(m);
-    const n=Math.max(1,Math.ceil(L/.35));for(let q=0;q<=n;q++){const x=x1+(x2-x1)*q/n,z=z1+(z2-z1)*q/n,b={minX:x-.22,maxX:x+.22,minY:y-1,maxY:y+4.7,minZ:z-.22,maxZ:z+.22,mt:'glass'};BARS.push({b,m:q===0?m:null,col})}}
+    const n=Math.max(1,Math.ceil(L/.35));for(let q=0;q<=n;q++){const x=x1+(x2-x1)*q/n,z=z1+(z2-z1)*q/n,b={minX:x-.22,maxX:x+.22,minY:y+.01,maxY:y+4.7,minZ:z-.22,maxZ:z+.22,mt:'glass'};BARS.push({b,m:q===0?m:null,col})}}
   // nascimentos: aliens na Brecha (1º andar), soldados na Torre (3º andar)
   TSPAWNS=[D.spawnA.map(([x,z])=>({x,y:F[0],z})),D.spawnS.map(([x,z])=>({x,y:F[2],z}))];
   SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],D.labels.filter(q=>!['BRECHA','TORRE'].includes(q[1])).map(([f,n,x,z])=>({x,y:F[f],z})));
@@ -2178,7 +2178,7 @@ function makeFighter(kind,id,name,charId){
   const h=makeModel(charId);scene.add(h.g);
   const f={kind,id,name,char:charId,model:h,shadow:blob(1.2),pos:h.g.position,vy:0,yaw:0,pitch:0,ground:true,hp:100,alive:false,prim:'rifle',cur:'prim',mag:30,res:60,reload:0,fireCd:0,
     swing:0,swingHit:false,fuel:100,flying:false,nades:{},gRegen:0,main:'rifle',sec:'pistol',slot:'main',ammo:{},shield:false,blind:0,skillCd:0,cloneT:0,lastHurt:9,phase:0,moveAmt:0,kills:0,deaths:0,zoom:false,clones:null,deadT:0,label:null,
-    team:-1,protect:0,maxHp:100,bleedBy:null,char0:null,roundDead:false,stance:0,eye:1.6,mel:'sword',thr:'gren',bleed:0,infect:0,stun:0,dashT:0,dashCd:0,rockCd:0,jumpV:9.5,zombie:false,act:0,ring:null,bubble:null,bot:null,net:null,lastSpread:1};
+    team:-1,protect:0,maxHp:100,bleedBy:null,char0:null,roundDead:false,stance:0,eye:1.6,mel:'sword',thr:'gren',bleed:0,infect:0,stun:0,dashT:0,dashCd:0,rockCd:0,jumpV:7.9,zombie:false,act:0,ring:null,bubble:null,bot:null,net:null,lastSpread:1};
   f.ring=new T.Mesh(ringGeo,Basic(0xffffff,{transparent:true,opacity:.8,depthWrite:false}));f.ring.rotation.x=-Math.PI/2;f.ring.visible=false;scene.add(f.ring);
   f.bubble=new T.Mesh(bubbleGeo,Basic(0x9ff3ff,Object.assign({opacity:.18},ADD)));f.bubble.visible=false;scene.add(f.bubble);
   if(kind!=='local'){f.label=makeLabel(name,kind==='bot'?'#ffd27a':'#7ff3ff');scene.add(f.label)}
@@ -2194,7 +2194,7 @@ const zt=f=>ZT[f.zt]||ZT.normal;
 function setZombie(f,z){
   if(z){f.fx=null;const Z=zt(f);f.zombie=true;f.maxHp=Z.hp;f.hp=Z.hp;f.jumpV=Z.jump;f.mel='claw';f.cur='sword';f.slot='mel';f.shield=false;f.zoom=false;f.reload=0;
     if(f.char!=='zumbi'){f.char0=f.char;f.char='zumbi';rebuildModel(f)}f.model.g.scale.setScalar(Z.sc)}
-  else{f.zombie=false;f.maxHp=100;f.jumpV=9.5;f.model.g.scale.setScalar(1);if(f.mel==='claw')f.mel=f===me?S.mel:'sword';if(f.char==='zumbi'&&f.char0){f.char=f.char0;f.char0=null;rebuildModel(f)}}
+  else{f.zombie=false;f.maxHp=100;f.jumpV=7.9;f.model.g.scale.setScalar(1);if(f.mel==='claw')f.mel=f===me?S.mel:'sword';if(f.char==='zumbi'&&f.char0){f.char=f.char0;f.char0=null;rebuildModel(f)}}
   setHeroWeapon(f.model,f.prim,f.cur,f.mel,f.shield);
 }
 function setTeam(f,t){f.team=t;sideChar(f,t);if(f.label){scene.remove(f.label);f.label=makeLabel(f.name,t>=0&&teamMode()?TEAMCSS[t]:(f.kind==='bot'?'#ffd27a':'#7ff3ff'));scene.add(f.label)}}
@@ -2904,7 +2904,7 @@ function tryMantle(f){
   for(const d of [.55,.85]){const px=f.pos.x+fx*d,pz=f.pos.z+fz*d,top=groundAt(px,pz,f.pos.y+2.35,.15),h=top-f.pos.y;
     // não escala através de laje/teto: não pode ter nada entre a cabeça e a borda
     const roof=Math.min(ceilAt(f.pos.x,f.pos.z,f.pos.y,.3),ceilAt(px,pz,f.pos.y,.15)),cl=CEIL?CEIL(px,pz):null;
-    if(h>.55&&h<=2.8&&roof>top+.1&&!(cl!=null&&cl<top+1.75)&&!blockedAt(px,pz,top,.32)&&ceilAt(px,pz,top,.3)-top>1.75){f.mantle={t:0,dur:.32+h*.07,x0:f.pos.x,y0:f.pos.y,z0:f.pos.z,x1:px+fx*.2,y1:top+.02,z1:pz+fz*.2};f.vy=0;f.stance=0;if(f===me)noise(.12,.08,'lowpass',500);return true}}
+    if(f.ground&&h>.55&&h<=1.4&&roof>top+.1&&!(cl!=null&&cl<top+1.75)&&!blockedAt(px,pz,top,.32)&&ceilAt(px,pz,top,.3)-top>1.75){f.mantle={t:0,dur:.32+h*.07,x0:f.pos.x,y0:f.pos.y,z0:f.pos.z,x1:px+fx*.2,y1:top+.02,z1:pz+fz*.2};f.vy=0;f.stance=0;if(f===me)noise(.12,.08,'lowpass',500);return true}}
   return false;
 }
 function moveFighter(f,vx,vz,jump,fly,dt){
@@ -2926,7 +2926,7 @@ function moveFighter(f,vx,vz,jump,fly,dt){
   f.flying=fly&&G.fly&&!f.zombie&&f.fuel>0&&!f.ground;
   if(f.flying){f.vy=Math.min(f.vy+42*dt,6.5);f.fuel=Math.max(0,f.fuel-20*dt/((f.fx&&f.fx.fuel)||1))}else f.vy-=24*GRAV*dt;
   if(f.flying&&f===me&&Math.random()<dt*8)sfx.jet();
-  if(jump&&f.ground){f.vy=(f.jumpV||9.5)*(bombMode()?.82:1);f.ground=false}
+  if(jump&&f.ground){f.vy=(f.jumpV||7.9)*(bombMode()?.92:1);f.ground=false}
   const wasG=f.ground;
   f.pos.y+=f.vy*dt;
   let c=ceilAt(f.pos.x,f.pos.z,py,.3);if(CEIL){for(const [ox,oz] of CEIL_PTS){const cc=CEIL(f.pos.x+ox,f.pos.z+oz);if(cc!=null&&py+HEIGHT<=cc+.05)c=Math.min(c,cc-.03)}}
@@ -3916,7 +3916,7 @@ function myFx(){
   return fx;
 }
 function applyFx(f){
-  if(f!==me||f.zombie){f.fx=null;return}const fx=myFx();f.fx=fx;f.maxHp=100+fx.hp;f.hp=f.maxHp;f.jumpV=9.5*fx.jump;
+  if(f!==me||f.zombie){f.fx=null;return}const fx=myFx();f.fx=fx;f.maxHp=100+fx.hp;f.hp=f.maxHp;f.jumpV=7.9*fx.jump;
   if(fx.armor&&(f.armor||0)<fx.armor)f.armor=fx.armor;if(fx.nade&&f.nades&&G.gren)f.nades.gren=(f.nades.gren|0)+fx.nade;
 }
 /* ---- missões diárias ---- */
@@ -4597,7 +4597,7 @@ function act(a,down){
   if(a==='action'&&bombMode()&&mode){const v=!!(down&&canPlay());if(v!==!!press.act){press.act=v;if(mode==='mp'&&!NET.host)netSend({t:'bh',on:v?1:0})}if(!down||bombAction(me))return}
   if(a==='shop'){if(down&&mode&&prepT>0&&shopMode()&&me.alive)openLoad('prep');return}
   if(a==='fire'){press.fire=down;if(down)me.protect=0;return}
-  if(a==='jump'){if(down){if(!canPlay())return;if(me.slide)return;if(!me.zombie&&tryMantle(me))return;if(me.stance){me.stance=0;return}if(me.ground){me.vy=(me.jumpV||9.5)*(bombMode()?.82:1);me.ground=false}else if(G.fly&&!me.zombie&&me.fuel>0)press.fly=true}else press.fly=false;return}
+  if(a==='jump'){if(down){if(!canPlay())return;if(me.slide)return;if(!me.zombie&&tryMantle(me))return;if(me.stance){me.stance=0;return}if(me.ground){me.vy=(me.jumpV||7.9)*(bombMode()?.92:1);me.ground=false}else if(G.fly&&!me.zombie&&me.fuel>0)press.fly=true}else press.fly=false;return}
   if(a==='crouch'&&down&&canPlay()&&me.ground&&me.stance===0&&!me.zombie&&!me.slide&&(me.moveAmt||0)>.72){const l=Math.hypot(me.lvx||0,me.lvz||0)||1;me.slide={t:.75,dx:(me.lvx||0)/l,dz:(me.lvz||0)/l};me.stance=1;noise(.35,.1,'lowpass',900);return}
   if(a==='crouch'||a==='prone'){if(down&&canPlay()){const t=a==='crouch'?1:2;me.stance=me.stance===t?0:t;if(me.stance)me.zoom=me.zoom&&true}return}
   if(a==='grenade'){if(down){if(canPlay()&&(me.zombie?me.rockCd<=0:(G.gren&&nadeN(me)>0&&me.stun<=0))){press.gren=true;sfx.pin()}}else if(press.gren){press.gren=false;if(canPlay())throwGrenade(me,camDir.clone())}return}

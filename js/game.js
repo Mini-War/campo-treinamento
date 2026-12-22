@@ -977,7 +977,7 @@ function rock(x,z,s,mat,y){
 const vFloor=y=>y<4?0:y<9?1:2;
 function buildVespera(){
   clearWorld();mapName='vespera';const D=window.VESPERA_DATA;if(!D){buildMoon();return}
-  const F=D.F;BOUNDS={x:42,z:52};scene.background=new T.Color(0x05080f);scene.fog=new T.Fog(0x05080f,30,90);amb.intensity=.75;hemi.intensity=.9;
+  const F=D.F;BOUNDS=D.bounds?{x:D.bounds[0],z:D.bounds[1]}:{x:42,z:52};scene.background=new T.Color(0x05080f);scene.fog=new T.Fog(0x05080f,30,90);amb.intensity=.75;hemi.intensity=.9;
   const w0=world;gltfLoader.load('models/mapas/vespera.glb',g=>{if(world!==w0)return;g.scene.traverse(o=>{if(o.isMesh){const m=o.material;if(m.map)m.map.encoding=T.sRGBEncoding;if(m.emissiveMap){m.emissiveMap.encoding=T.sRGBEncoding;m.emissive=new T.Color(1,1,1);m.emissiveIntensity=1.3}m.metalness=Math.min(m.metalness||0,.35)}});world.add(g.scene)});
   // colisão (as mesmas medidas que o Blender usou)
   const B=(x0,y0,z0,x1,y1,z1,mt)=>boxes.push({minX:Math.min(x0,x1),maxX:Math.max(x0,x1),minY:y0,maxY:y1,minZ:Math.min(z0,z1),maxZ:Math.max(z0,z1),mt});
@@ -993,10 +993,18 @@ function buildVespera(){
   for(const [f,x0,y0,z0,x1,y1,z1] of D.ductCeil)B(x0,y0,z0,x1,y1,z1,'wall');
   for(const [f,x,z,w,h] of D.doors){const y=F[f],L=Math.max(w,h);if(w>=h){for(const sx of [-1,1])B(x+sx*L/2-.2,y,z-.35,x+sx*L/2+.2,y+3.4,z+.35,'metal')}else{for(const sz of [-1,1])B(x-.35,y,z+sz*L/2-.2,x+.35,y+3.4,z+sz*L/2+.2,'metal')}}
   // caixas de cobertura (modelos da Tripo, endireitados, com colisão em fatias)
-  D.crates.forEach(([f,x,z,w,d],i)=>{const h=i%3===0?2.2:1.15,y=F[f];box(x,y,z,w,h,d,null,{nomesh:true,mt:'crate'});const cb=boxes[boxes.length-1];
+  D.crates.forEach(([f,x,z,w,d,k],i)=>{const y=F[f];
+    if(k==='p'||k==='A'||k==='B'){   // pilar da A2 e núcleos dos alvos: cilindros com colisão
+      const r=Math.min(w,d)/2,h=k==='p'?4.7:3.6,col=k==='A'?0xff7a2a:k==='B'?0x3aa8ff:0x9aa6b8;box(x,y,z,r*1.6,h,r*1.6,null,{nomesh:true,mt:'metal'});
+      const g_=new T.Group();g_.position.set(x,y,z);world.add(g_);const base=new T.Mesh(new T.CylinderGeometry(r,r*1.1,.5,24),M(0x2a3446,{metalness:.5,roughness:.4}));base.position.y=.25;g_.add(base);
+      const body=new T.Mesh(new T.CylinderGeometry(r*.8,r*.8,h-.9,24),k==='p'?M(0xd8dde6,{metalness:.3,roughness:.4}):new T.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.9,roughness:.3,metalness:.2}));body.position.y=.5+(h-.9)/2;g_.add(body);
+      for(const yy of [.9,h-.6]){const ring=new T.Mesh(new T.CylinderGeometry(r*.92,r*.92,.25,24),M(0xe6eaf0,{metalness:.4,roughness:.35}));ring.position.y=yy;g_.add(ring)}
+      const top=new T.Mesh(new T.CylinderGeometry(r*.95,r,.4,24),M(0x2a3446,{metalness:.5,roughness:.4}));top.position.y=h-.2;g_.add(top);
+      if(k!=='p'){const l=new T.PointLight(col,1.2,14);l.position.set(x,y+2,z);world.add(l)}return}
+    const h=k==='t'?2.6:i%3===0?2.2:1.15;box(x,y,z,w,h,d,null,{nomesh:true,mt:'crate'});const cb=boxes[boxes.length-1];
     kProp(3,h>2?['w2','w3'][i%2]:'w3',x,y,z,{w:w,h,d,hmax:h*1.4,fit:'fit',ry:w<d?Math.PI/2:0,colBox:cb,mt:'crate'})});
   // luzes por andar (poucas: o brilho vem das faixas e luminárias)
-  for(const [f,n,x,z] of D.labels)if(['TRIAGEM','MOTOR','ESCUDO','BRECHA','TORRE','POÇO','ELEVADOR'].includes(n)){const l=new T.PointLight(n==='BRECHA'?0xff7a5a:n==='TORRE'?0x6affd0:0xbfe8ff,.9,22);l.position.set(x,F[f]+3.6,z);world.add(l)}
+  for(const [f,n,x,z] of D.labels)if(['MOTOR','ESCUDO','BRECHA','TORRE','POÇO','ELEVADOR','RELÉ','PONTE','ECLUSA','GRUA'].includes(n)){const l=new T.PointLight(n==='BRECHA'?0xff7a5a:n==='TORRE'?0x6affd0:0xbfe8ff,.9,22);l.position.set(x,F[f]+3.6,z);world.add(l)}
   // alvos A e B (no chão)
   for(const [n,f,x,z] of D.sites){const r=new T.Mesh(new T.RingGeometry(3.4,4.1,40),Basic(n==='A'?0xff8a3a:0x4aa8ff,{transparent:true,opacity:.75,side:T.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.set(x,F[f]+.04,z);world.add(r);
     const c=document.createElement('canvas');c.width=c.height=128;const g2=c.getContext('2d');g2.font='bold 96px sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle=n==='A'?'#ff9a4a':'#6ab8ff';g2.fillText(n,64,70);
@@ -1004,15 +1012,16 @@ function buildVespera(){
   // nomes das salas (mapa) e pintados no chão
   for(const [f,n,x,z] of D.labels){MAPLABELS.push({t:n,x,z,f});const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');g2.font='bold 80px "Chakra Petch",sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle='rgba(235,242,250,.7)';g2.fillText(n,256,66);
     const m=new T.Mesh(new T.PlaneGeometry(5,1.25),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,F[f]+.03,z+1.6);world.add(m)}
-  // selo opaco da Brecha (parede de emergência alaranjada)
-  {const [bx,bz0]=[D.spawnA[2][0],D.spawnA[2][1]];const bz=bz0+rayWorld(new T.Vector3(bx,1.5,bz0),new T.Vector3(0,0,1),20)-4.42;const s_=new T.Mesh(new T.PlaneGeometry(12,4.2),new T.MeshStandardMaterial({color:0xffa040,emissive:0x8a3a10,roughness:.6,metalness:.3}));s_.position.set(bx,2.2,bz+4.4);s_.rotation.y=Math.PI;world.add(s_)}
+  // selo opaco da Brecha (vedação de emergência na parede da popa)
+  {const [x0,x1,z0]=D.selo||[-11.5,11.5,49.6];const s_=new T.Mesh(new T.PlaneGeometry(x1-x0,4.4),new T.MeshStandardMaterial({color:0xff8a3a,emissive:0xb0400e,emissiveIntensity:.9,roughness:.5,metalness:.3}));
+   const zz=z0+Math.min(4,rayWorld(new T.Vector3((x0+x1)/2,1.5,z0-1),new T.Vector3(0,0,1),8)-1)-.03;s_.position.set((x0+x1)/2,2.3,zz);s_.rotation.y=Math.PI;world.add(s_)}
   // paredes de preparação (vermelha = aliens, verde = soldados), como na planta
-  for(const [f,k,x,z,w,h] of D.bars){const along=w>=h,L=Math.max(w,h)-.4,y=F[f],col=k==='a'?0xff4a3a:0x3affb0;
+  for(const [f,k,x1,z1,x2,z2] of D.bars){const L=Math.hypot(x2-x1,z2-z1),y=F[f],col=k==='a'?0xff4a3a:0x3affb0,ang=Math.atan2(z2-z1,x2-x1);
     const c=document.createElement('canvas');c.width=c.height=128;const g2=c.getContext('2d');g2.fillStyle='rgba(255,255,255,.35)';g2.fillRect(0,0,128,128);g2.strokeStyle='#fff';g2.lineWidth=3;
     for(let yy=0;yy<160;yy+=22)for(let xx=0;xx<160;xx+=26){const ox=xx+((yy/22)%2)*13;g2.beginPath();for(let q=0;q<6;q++){const a=q/6*Math.PI*2;g2.lineTo(ox+Math.cos(a)*11,yy+Math.sin(a)*11)}g2.closePath();g2.stroke()}
-    const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(L/1.5,3);
-    const m=new T.Mesh(new T.PlaneGeometry(L,4.6),new T.MeshBasicMaterial({color:col,map:tx,transparent:true,opacity:.7,side:T.DoubleSide,depthWrite:false}));m.position.set(x,y+2.3,z);if(!along)m.rotation.y=Math.PI/2;world.add(m);
-    const b={minX:along?x-L/2:x-.15,maxX:along?x+L/2:x+.15,minY:y-1,maxY:y+4.7,minZ:along?z-.15:z-L/2,maxZ:along?z+.15:z+L/2,mt:'glass'};BARS.push({b,m,col})}
+    const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(Math.max(1,L/1.5),3);
+    const m=new T.Mesh(new T.PlaneGeometry(L+.3,4.6),new T.MeshBasicMaterial({color:col,map:tx,transparent:true,opacity:.7,side:T.DoubleSide,depthWrite:false}));m.position.set((x1+x2)/2,y+2.3,(z1+z2)/2);m.rotation.y=-ang;world.add(m);
+    const n=Math.max(1,Math.ceil(L/.35));for(let q=0;q<=n;q++){const x=x1+(x2-x1)*q/n,z=z1+(z2-z1)*q/n,b={minX:x-.22,maxX:x+.22,minY:y-1,maxY:y+4.7,minZ:z-.22,maxZ:z+.22,mt:'glass'};BARS.push({b,m:q===0?m:null,col})}}
   // nascimentos: aliens na Brecha (1º andar), soldados na Torre (3º andar)
   TSPAWNS=[D.spawnA.map(([x,z])=>({x,y:F[0],z})),D.spawnS.map(([x,z])=>({x,y:F[2],z}))];
   SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],D.labels.filter(q=>!['BRECHA','TORRE'].includes(q[1])).map(([f,n,x,z])=>({x,y:F[f],z})));
@@ -4109,7 +4118,7 @@ function beginPlay(){
 }
 // liga/desliga as paredes de preparação (só bloqueiam durante a preparação do modo bomba)
 function barTick(dt){if(!BARS.length)return;const on=prepT>0&&bombMode()&&!!mode;for(const B of BARS){const has=boxes.includes(B.b);if(on&&!has){boxes.push(B.b);bgDirty()}else if(!on&&has){boxes=boxes.filter(x=>x!==B.b);bgDirty()}
-  B.m.visible=on;if(on)B.m.material.opacity=.62+Math.sin(time*3)*.08;if(on&&B.m.material.map)B.m.material.map.offset.y=(time*.15)%1}}
+  if(B.m){B.m.visible=on;if(on)B.m.material.opacity=.62+Math.sin(time*3)*.08;if(on&&B.m.material.map)B.m.material.map.offset.y=(time*.15)%1}}}
 function startPrep(){
   prepT=bombMode()&&BARS.length?20:PREP_T;me.bought=new Set();if(G.mode==='rei')setTimeout(chooseKings,50);for(const f of fighters)if(f.alive)f.protect=0;
   if(me.alive&&!me.zombie)openLoad('prep');else{hideAll();paused=false;last=performance.now();lockMouse()}

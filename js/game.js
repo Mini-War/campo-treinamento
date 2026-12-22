@@ -993,9 +993,13 @@ function buildVespera(){
   for(const [f,x0,y0,z0,x1,y1,z1] of D.ductCeil)B(x0,y0,z0,x1,y1,z1,'wall');
   for(const [f,x,z,w,h] of D.doors){const y=F[f],L=Math.max(w,h);if(w>=h){for(const sx of [-1,1])B(x+sx*L/2-.2,y,z-.35,x+sx*L/2+.2,y+3.4,z+.35,'metal')}else{for(const sz of [-1,1])B(x-.35,y,z+sz*L/2-.2,x+.35,y+3.4,z+sz*L/2+.2,'metal')}}
   // caixas de cobertura (modelos da Tripo, endireitados, com colisão em fatias)
-  D.crates.forEach(([f,x,z,w,d,k],i)=>{const y=F[f];
+  const PC=window.VESPERA_PIECES||[],skip=new Set(),perF=[0,0,0];
+  for(const q of PC)if(q[9])skip.add(q[2]+':'+q[9]);
+  for(const q of PC){const [id,pc,f,x,z,giro,L,P_,A_,ob]=q,sw=Math.abs(Math.sin(giro*Math.PI/180))>.7,mt=pc==='E03'||pc==='E06'||pc==='E07'?'metal':'crate';box(x,F[f],z,(sw?P_:L)*.9,A_,(sw?L:P_)*.9,null,{nomesh:true,mt});
+    kProp(30,pc,x,F[f],z,{w:L,d:P_,hmax:A_,fit:'fit',ry:giro*Math.PI/180,noAlign:true,colBox:boxes[boxes.length-1],mt})}
+  D.crates.forEach(([f,x,z,w,d,k],i)=>{const y=F[f];perF[f]++;if(skip.has(f+':'+perF[f]))return;
     if(k==='p'||k==='A'||k==='B'){   // pilar da A2 e núcleos dos alvos: cilindros com colisão
-      const r=Math.min(w,d)/2,h=k==='p'?4.7:3.6,col=k==='A'?0xff7a2a:k==='B'?0x3aa8ff:0x9aa6b8;box(x,y,z,r*1.6,h,r*1.6,null,{nomesh:true,mt:'metal'});
+      const r=Math.min(w,d)/2,h=k==='p'?4.7:3.6,col=k==='A'?0xff7a2a:k==='B'?0x3aa8ff:0x9aa6b8;box(x,y,z,r*1.95,h,r*1.95,null,{nomesh:true,mt:"metal"});
       const g_=new T.Group();g_.position.set(x,y,z);world.add(g_);const base=new T.Mesh(new T.CylinderGeometry(r,r*1.1,.5,24),M(0x2a3446,{metalness:.5,roughness:.4}));base.position.y=.25;g_.add(base);
       const body=new T.Mesh(new T.CylinderGeometry(r*.8,r*.8,h-.9,24),k==='p'?M(0xd8dde6,{metalness:.3,roughness:.4}):new T.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.9,roughness:.3,metalness:.2}));body.position.y=.5+(h-.9)/2;g_.add(body);
       for(const yy of [.9,h-.6]){const ring=new T.Mesh(new T.CylinderGeometry(r*.92,r*.92,.25,24),M(0xe6eaf0,{metalness:.4,roughness:.35}));ring.position.y=yy;g_.add(ring)}
@@ -1050,18 +1054,18 @@ function terrMesh(colFn){const t=TERR,N=t.n,g=new T.PlaneGeometry(t.half*2,t.hal
 
 /* ----- Estação Kepler: base na Lua, feita a partir da planta do jogador (120 x 102 m) ----- */
 // modelos feitos na Tripo (recortados no Blender): kepler1 = construções, kepler2 = naves e coisas alienígenas, kepler3 = coberturas, kepler4 = pedras
-const KPF={files:{20:'models/menu/menu_sold.glb',21:'models/menu/menu_alien.glb',1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb',5:'models/mapas/kepler5.glb',6:'models/mapas/kepler6.glb',7:'models/mapas/kepler7.glb',8:'models/mapas/kepler8.glb',9:'models/mapas/kepler9.glb',10:'models/mapas/kepler10.glb',11:'models/mapas/kepler11.glb',12:'models/mapas/kepler12.glb',13:'models/mapas/kepler13.glb'},nodes:{},st:{},wait:{}};
+const KPF={files:{30:'models/mapas/vespera_e.glb',20:'models/menu/menu_sold.glb',21:'models/menu/menu_alien.glb',1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb',5:'models/mapas/kepler5.glb',6:'models/mapas/kepler6.glb',7:'models/mapas/kepler7.glb',8:'models/mapas/kepler8.glb',9:'models/mapas/kepler9.glb',10:'models/mapas/kepler10.glb',11:'models/mapas/kepler11.glb',12:'models/mapas/kepler12.glb',13:'models/mapas/kepler13.glb'},nodes:{},st:{},wait:{}};
 function kLoad(fi,cb){if(KPF.st[fi]===2){cb();return}(KPF.wait[fi]=KPF.wait[fi]||[]).push(cb);if(KPF.st[fi])return;KPF.st[fi]=1;
   const done=()=>{KPF.st[fi]=2;for(const f of KPF.wait[fi])f();KPF.wait[fi]=[]};
   gltfLoader.load(KPF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.25);KPF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
 // coloca um modelo encaixado numa caixa (largura w, altura h, fundo d); fit:'box' estica nas 3 medidas, senão mantém a proporção pela maior medida
 // endireita o modelo: acha o giro em que ele ocupa menos espaço no chão (os modelos da Tripo vêm tortos)
 const KALIGN={};
-function kAlign(key,geo){if(KALIGN[key])return KALIGN[key];const pa=geo.attributes.position,ix=geo.index,nt=ix?ix.count/3:pa.count/3,st=Math.max(1,Math.floor(nt/5000)),P0=[],vi=j=>ix?ix.getX(j):j;
+function kAlign(key,geo,noRot){key+=noRot?'|0':'';if(KALIGN[key])return KALIGN[key];const pa=geo.attributes.position,ix=geo.index,nt=ix?ix.count/3:pa.count/3,st=Math.max(1,Math.floor(nt/5000)),P0=[],vi=j=>ix?ix.getX(j):j;
   for(let t=0;t<nt;t+=st){const a=vi(t*3),b=vi(t*3+1),c=vi(t*3+2),ax=pa.getX(a),ay=pa.getY(a),az=pa.getZ(a),bx=pa.getX(b),by=pa.getY(b),bz=pa.getZ(b),cx=pa.getX(c),cy=pa.getY(c),cz=pa.getZ(c);
     P0.push(ax,ay,az,(ax+bx+cx)/3,(ay+by+cy)/3,(az+bz+cz)/3,(ax+bx)/2,(ay+by)/2,(az+bz)/2,(bx+cx)/2,(by+cy)/2,(bz+cz)/2)}
   const ext=r=>{const c=Math.cos(r),s_=Math.sin(r);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<P0.length;i+=3){const x=P0[i]*c+P0[i+2]*s_,z=-P0[i]*s_+P0[i+2]*c;if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}return [x0,x1,z0,z1]};
-  let best=0,e0=ext(0),ba=(e0[1]-e0[0])*(e0[3]-e0[2]);for(let d=1.5;d<90;d+=1.5){const r=d*Math.PI/180,e=ext(r),ar=(e[1]-e[0])*(e[3]-e[2]);if(ar<ba*.96){ba=ar;best=r}}
+  let best=0,e0=ext(0),ba=(e0[1]-e0[0])*(e0[3]-e0[2]);for(let d=1.5;d<90&&!noRot;d+=1.5){const r=d*Math.PI/180,e=ext(r),ar=(e[1]-e[0])*(e[3]-e[2]);if(ar<ba*.96){ba=ar;best=r}}
   const c=Math.cos(best),s_=Math.sin(best),pts=new Float32Array(P0.length);let y0=1e9,y1=-1e9;for(let i=0;i<P0.length;i+=3){pts[i]=P0[i]*c+P0[i+2]*s_;pts[i+1]=P0[i+1];pts[i+2]=-P0[i]*s_+P0[i+2]*c;if(P0[i+1]<y0)y0=P0[i+1];if(P0[i+1]>y1)y1=P0[i+1]}
   const e=ext(best);return KALIGN[key]={rot:best,pts,min:[e[0],y0,e[2]],max:[e[1],y1,e[3]]}}
 // colisão em fatias de altura: segue o formato do modelo (poste fino com lâmpada larga, caixa com tampa...)
@@ -1081,7 +1085,7 @@ function slabBoxes(A,k,ox,oy,oz,ry,px,py,pz,sh,mt){const H=(A.max[1]-A.min[1])*k
 // coloca um modelo: fit 'fit' cabe no chão w×d mantendo a proporção; 'flat' achata; senão pela altura h (ou largura w)
 // col: cria colisão em fatias (colBox: reaproveita uma caixa que já existia para os bots)
 function kProp(fi,n,x,y,z,o){o=o||{};const g=new T.Group();g.position.set(x,y,z);let ry=o.ry||0;if(o.col||o.colBox)ry=Math.round(ry/(Math.PI/2))*(Math.PI/2);g.rotation.y=ry;world.add(g);const w0=world;
-  kLoad(fi,()=>{if(world!==w0)return;const src=KPF.nodes[fi+':'+n];if(!src)return;const A=kAlign(fi+':'+n,src.geometry),sx=A.max[0]-A.min[0],sy=A.max[1]-A.min[1],sz=A.max[2]-A.min[2];
+  kLoad(fi,()=>{if(world!==w0)return;const src=KPF.nodes[fi+':'+n];if(!src)return;const A=kAlign(fi+':'+n,src.geometry,o.noAlign),sx=A.max[0]-A.min[0],sy=A.max[1]-A.min[1],sz=A.max[2]-A.min[2];
     const m=new T.Mesh(src.geometry,src.material);let k,ky;if(o.fit==='fit'){k=Math.min(o.w/sx,o.d/sz,(o.hmax||99)/sy)}else if(o.fit==='flat'){k=o.w/Math.max(sx,sz)}else k=o.h?o.h/sy:o.w/Math.max(sx,sz);ky=o.fit==='flat'?Math.min(k,.12/sy):k;
     const piv=new T.Group();piv.rotation.y=A.rot;piv.scale.set(k,ky,k);m.position.set(0,0,0);piv.add(m);
     const ox=-(A.min[0]+A.max[0])/2*k,oy=-A.min[1]*ky,oz=-(A.min[2]+A.max[2])/2*k,wrap=new T.Group();wrap.position.set(ox,oy,oz);wrap.add(piv);g.add(wrap);

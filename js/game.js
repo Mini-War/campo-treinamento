@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+let isTouch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches||(!matchMedia('(pointer:fine)').matches&&navigator.maxTouchPoints>0);
 if(!isTouch)document.body.classList.add('desk');else $('keyhelp').style.display='none';
 document.body.classList.add('inmenu');
 const QS=new URLSearchParams(location.search);
@@ -31,6 +31,11 @@ const XPX0='0'.repeat(225).split('');for(let i=4;i<11;i++){if(i<6||i>8){XPX0[7*1
 const XDEF={style:'cruz',color:'#ffffff',size:9,thick:2,gap:6,outline:true,dot:false,dyn:true,alpha:1,red:true,px:XPX0.join('')};
 S.cross=Object.assign({},XDEF,S.cross||{});if(typeof S.cross.px!=='string'||S.cross.px.length!==225)S.cross.px=XDEF.px;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const KDEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'KeyC',prone:'KeyX',reload:'KeyR',swap:'KeyQ',grenade:'KeyG',gswap:'KeyB',action:'KeyE',scope:'KeyZ',skill:'KeyV',shop:'KeyF',streak:'KeyK',main:'Digit1',sec:'Digit2',mel:'Digit3',fpv:'KeyP',board:'Tab',chat:'KeyT'};
+const KNAME={up:'Andar para frente',down:'Andar para trás',left:'Andar para a esquerda',right:'Andar para a direita',jump:'Pular / escalar',crouch:'Agachar (correndo: deslizar)',prone:'Deitar',reload:'Recarregar',swap:'Trocar arma',grenade:'Granada (segure e solte)',gswap:'Trocar granada',action:'Ação (plantar, portas, pegar)',scope:'Mira (também botão direito)',skill:'Habilidade',shop:'Loja',streak:'Usar recompensa',main:'Arma principal',sec:'Pistola',mel:'Faca / espada',fpv:'Primeira / terceira pessoa',board:'Ver ranking (segurar)',chat:'Chat rápido'};
+S.keys=Object.assign({},KDEF,S.keys||{});
+const KEYB=a=>S.keys[a]||KDEF[a];
+const keyName=c=>!c?'—':c==='Space'?'Espaço':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):c.startsWith('Numpad')?'Num '+c.slice(6):({ShiftLeft:'Shift',ShiftRight:'Shift dir.',ControlLeft:'Ctrl',ControlRight:'Ctrl dir.',AltLeft:'Alt',AltRight:'Alt Gr',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Tab:'Tab',CapsLock:'Caps',Enter:'Enter',Backspace:'Apagar',Backquote:'\'',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:'Ç',Quote:'~',Comma:',',Period:'.',Slash:';',IntlBackslash:'\\',Backslash:']'})[c]||c;
 const ctlEls=[...document.querySelectorAll('.ctl')];
 const hmEls=[...document.querySelectorAll('.hm')];
 const ctl=id=>document.querySelector('.ctl[data-id='+id+']');
@@ -3188,8 +3193,9 @@ function updateLocal(dt){
   if(!me.alive)return;
   if((prepT>0&&!(bombMode()&&BARS.length&&me.alive))||LOBBY){moveFighter(me,0,0,false,false,dt);weaponTick(me,dt,false,camPos.clone(),camDir.clone(),1.5);return}
   let mx=stick.x,my=-stick.y;
-  if(keys.has('KeyW')||keys.has('ArrowUp'))my+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))my-=1;
-  if(keys.has('KeyD')||keys.has('ArrowRight'))mx+=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))mx-=1;
+  if(keys.has(KEYB('up'))||keys.has('ArrowUp'))my+=1;if(keys.has(KEYB('down'))||keys.has('ArrowDown'))my-=1;
+  if(keys.has(KEYB('right'))||keys.has('ArrowRight'))mx+=1;if(keys.has(KEYB('left'))||keys.has('ArrowLeft'))mx-=1;
+  mx+=GP.mx;my+=GP.my;
   if(press.act&&bombAction(me)){mx=0;my=0}
   const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
   if(ml>.15&&me.protect>0)me.protect=0;
@@ -4184,7 +4190,7 @@ const CHATS=['Vem comigo!','Cuidado!','Boa!','Preciso de ajuda!','Vou pela esque
 function chatSay(i,f){const m=CHATS[i];if(!m)return;const who=f===me?'Você':f.name;const el=document.createElement('div');el.className='chatln'+(teamMode()&&f.team>=0?(f.team?' tB':' tR'):'');el.textContent=who+': '+m;const fd=$('feed');fd.prepend(el);while(fd.children.length>5)fd.lastChild.remove();setTimeout(()=>el.remove(),4500);
   if(f!==me){f.chatT=3;f.chatMsg=m}sfx.pin()}
 function openChat(open){$('chatMenu').classList.toggle('show',open)}
-const OVS=['menu','setup','mp','load','cfg','end','lobby','xed','mapEd','pPlay','pProf','pMiss','pChars','pShop','pBag','pLooks'];
+const OVS=['menu','setup','mp','load','cfg','keysOv','end','lobby','xed','mapEd','pPlay','pProf','pMiss','pChars','pShop','pBag','pLooks'];
 function show(id){if(id==='menu'&&typeof renderTop==='function')setTimeout(renderTop,0);setTimeout(()=>musicOn(!mode||id==='menu'),0);for(const o of OVS)$(o).classList.toggle('show',o===id);document.body.classList.toggle('inmenu',!mode||id==='menu');document.body.classList.add('ovopen')}
 function hideAll(){musicOn(false);for(const o of OVS)$(o).classList.remove('show');document.body.classList.toggle('inmenu',!mode);document.body.classList.remove('ovopen')}
 const overlayOpen=()=>OVS.some(o=>$(o).classList.contains('show'));
@@ -4538,6 +4544,11 @@ function openX(){show('xed');syncX()}
   $('xReset').addEventListener('click',()=>{S.cross=Object.assign({},XDEF);save();syncX()});
   $('xBack').addEventListener('click',()=>{cache.xk='';show('cfg')});
   $('cfgCross').addEventListener('click',openX);
+  $('cfgKeys').addEventListener('click',keysMenu);
+  $('kBack').addEventListener('click',()=>{KEYWAIT=null;keyHudDraw();openCfg()});
+  $('kReset').addEventListener('click',()=>{S.keys=Object.assign({},KDEF);save();keyHudDraw();keysMenu()});
+  $('kHud').addEventListener('change',e=>{S.keyHud=e.target.checked;save();document.body.classList.toggle('nokeyhud',!S.keyHud)});
+  document.body.classList.toggle('nokeyhud',S.keyHud===false);keyHudDraw();
 }
 // ---------- editor de mapas 3D (modo criativo) ----------
 const ED3={data:null,blocks:null,mk:[],hot:[1,2,3,12,'r'],sel:0,fly:true,tgt:null,ghost:null,mkBoxes:[],rep:0,dirty:false,labels:null};
@@ -4605,7 +4616,8 @@ function edBreak(){
 }
 function edTick(dt){
   time+=dt;let mx=stick.x,my=-stick.y;
-  if(keys.has('KeyW')||keys.has('ArrowUp'))my+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))my-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))mx+=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))mx-=1;
+  if(keys.has(KEYB('up'))||keys.has('ArrowUp'))my+=1;if(keys.has(KEYB('down'))||keys.has('ArrowDown'))my-=1;if(keys.has(KEYB('right'))||keys.has('ArrowRight'))mx+=1;if(keys.has(KEYB('left'))||keys.has('ArrowLeft'))mx-=1;
+  mx+=GP.mx;my+=GP.my;
   const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
   const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),sp=ED3.fly?11:7,vx=(-sy*my+cy*mx)*sp,vz=(-cy*my-sy*mx)*sp;
   const up=(press.up||keys.has('Space')?1:0)-(press.down||keys.has('ShiftLeft')||keys.has('KeyC')?1:0);
@@ -4711,6 +4723,7 @@ function endPtr(e){const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointe
   else if(p.kind==='btn'){p.el.classList.remove('on');act(p.id,false)}
   else if(p.kind==='drag'||p.kind==='hdrag')save();
 }
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&isTouch){isTouch=false;document.body.classList.add('desk');$('keyhelp').style.display=''}if(e.pointerType==='touch'&&document.body.classList.contains('gpad'))document.body.classList.remove('gpad')},true);
 addEventListener('pointerup',endPtr);addEventListener('pointercancel',endPtr);
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement&&canPlay())look(e.movementX,e.movementY,.0024)});
 document.addEventListener('mousedown',e=>{if(document.pointerLockElement&&mode==='editor'){ED3.hold=e.button===2?'p':e.button===0?'b':null;ED3.rep=0;return}if(document.pointerLockElement&&canPlay()){if(e.button===0){press.fire=true;me.protect=0}else if(e.button===2)toggleZoom()}});
@@ -4718,17 +4731,74 @@ document.addEventListener('mouseup',e=>{if(e.button===0)press.fire=false;if(mode
 document.addEventListener('wheel',e=>{if(mode==='editor'&&document.pointerLockElement){ED3.sel=(ED3.sel+(e.deltaY>0?1:4))%5;edBar()}},{passive:true});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 let lastSpace=0;
-addEventListener('keydown',e=>{if(mode==='mp'&&$('chatMenu').classList.contains('show')&&/^Digit[1-8]$/.test(e.code)){const i=+e.code.slice(5)-1;openChat(false);netSend({t:'chat',id:me.id,m:i});chatSay(i,me);return}if(e.code==='KeyT'&&mode==='mp'&&canPlay()){openChat(!$('chatMenu').classList.contains('show'));return}if(e.code==='KeyM'&&mode&&canPlay()){toggleBigMap();return}
+addEventListener('keydown',e=>{if(mode==='mp'&&$('chatMenu').classList.contains('show')&&/^Digit[1-8]$/.test(e.code)){const i=+e.code.slice(5)-1;openChat(false);netSend({t:'chat',id:me.id,m:i});chatSay(i,me);return}if(KEYWAIT){e.preventDefault();keyCatch(e.code);return}if(e.code===KEYB('chat')&&mode==='mp'&&canPlay()){openChat(!$('chatMenu').classList.contains('show'));return}if(e.code==='KeyM'&&mode&&canPlay()){toggleBigMap();return}
   if(mode==='editor'&&!(e.target.tagName==='INPUT')){keys.add(e.code);if(/^Digit[1-5]$/.test(e.code)){ED3.sel=+e.code.slice(5)-1;edBar()}else if(e.code==='KeyE')edInv(!$('edInv').classList.contains('show'));else if(e.code==='KeyF'){ED3.fly=!ED3.fly;edBar()}else if(e.code==='Space')e.preventDefault();return}
-  if(e.code==='Tab'&&mode){e.preventDefault();document.body.classList.add('showboard');return}
+  if(e.code===KEYB('board')&&mode){e.preventDefault();document.body.classList.add('showboard');return}
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||!canPlay())return;
-  keys.add(e.code);if(e.repeat)return;if(e.code==='KeyP'){S.fpv=!S.fpv;save();sub(S.fpv?'Primeira pessoa':'Terceira pessoa',1)}
-  const map={KeyF:'shop',Space:'jump',KeyR:'reload',KeyQ:'swap',KeyG:'grenade',KeyE:'action',KeyV:'skill',KeyZ:'scope',KeyC:'crouch',KeyX:'prone',KeyK:'streak'};
-  if(map[e.code]){e.preventDefault();act(map[e.code],true)}
-  if(e.code==='Digit1')swapWeapon(me,'main');if(e.code==='Digit2')swapWeapon(me,'sec');if(e.code==='Digit3')swapWeapon(me,'mel');if(e.code==='Digit4'||e.code==='KeyB')cycleNade(me);
+  keys.add(e.code);if(e.repeat)return;if(e.code===KEYB('fpv')){S.fpv=!S.fpv;save();sub(S.fpv?'Primeira pessoa':'Terceira pessoa',1)}
+  for(const a of ['shop','jump','reload','swap','grenade','action','skill','scope','crouch','prone','streak'])if(e.code===KEYB(a)){e.preventDefault();act(a,true)}
+  if(e.code===KEYB('main'))swapWeapon(me,'main');if(e.code===KEYB('sec'))swapWeapon(me,'sec');if(e.code===KEYB('mel'))swapWeapon(me,'mel');if(e.code==='Digit4'||e.code===KEYB('gswap'))cycleNade(me);
 });
-addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Tab')document.body.classList.remove('showboard');if(e.code==='KeyE')act('action',false);if(e.code==='Space')act('jump',false);if(e.code==='KeyG')act('grenade',false)});
+addEventListener('keyup',e=>{keys.delete(e.code);if(e.code===KEYB('board'))document.body.classList.remove('showboard');if(e.code===KEYB('action'))act('action',false);if(e.code===KEYB('jump'))act('jump',false);if(e.code===KEYB('grenade'))act('grenade',false)});
 addEventListener('blur',clearInput);
+
+/* =================== teclas: menu para trocar e dicas na tela =================== */
+let KEYWAIT=null;
+const PADN={jump:'A',crouch:'B',reload:'X',swap:'Y',grenade:'LB',action:'RB',scope:'LT',fire:'RT',prone:'L3',mel:'R3',skill:'↑',gswap:'↓',streak:'←',shop:'→',board:'Select'};
+function keysMenu(){const L=$('keyList');L.innerHTML='';
+  for(const a in KDEF){const r=document.createElement('div');r.className='krow';r.innerHTML='<span>'+KNAME[a]+'</span><button type="button" class="kbtn" data-a="'+a+'">'+keyName(KEYB(a))+'</button><em>'+(PADN[a]?'🎮 '+PADN[a]:'')+'</em>';L.appendChild(r)}
+  for(const b of L.querySelectorAll('.kbtn'))b.onclick=()=>{for(const q of L.querySelectorAll('.kbtn'))q.classList.remove('wait');KEYWAIT=b.dataset.a;b.classList.add('wait');b.textContent='aperte uma tecla…'};
+  $('kHud').checked=S.keyHud!==false;show('keysOv')}
+function keyCatch(code){const a=KEYWAIT;KEYWAIT=null;if(code!=='Escape'){for(const o in S.keys)if(o!==a&&S.keys[o]===code)S.keys[o]=S.keys[a];S.keys[a]=code;save();keyHudDraw()}keysMenu()}
+function keyHudDraw(){const el=$('keyHud');if(!el)return;const pad=document.body.classList.contains('gpad');
+  const L=[['Pular','jump'],['Agachar','crouch'],['Deitar','prone'],['Recarregar','reload'],['Trocar arma','swap'],['Granada','grenade'],['Ação','action'],['Mira','scope'],['Loja','shop']];
+  el.innerHTML=(pad?'<b>RT</b> Atirar':'<b>Clique</b> Atirar')+L.map(([t,a])=>'<b>'+(pad?(PADN[a]||''):keyName(KEYB(a)))+'</b> '+t).join('')+(pad?'':'<b>'+[KEYB('up'),KEYB('left'),KEYB('down'),KEYB('right')].map(keyName).join('')+'</b> Andar')}
+
+/* =================== controle (joystick) ===================
+   Xbox / PlayStation / genérico (mapeamento padrão do navegador)
+   jogo: esquerdo andar · direito mirar · RT atirar · LT mira · A pular · B agachar (correndo: deslizar) · X recarregar · Y trocar arma
+         LB granada · RB ação (plantar/desarmar, portas, pegar) · L3 deitar · R3 faca · ↑ habilidade · ↓ trocar granada · ← recompensa · → loja
+         Select ranking · Start menu
+   menus: analógico/setas escolhem · A confirma · B volta */
+const GP={mx:0,my:0,prev:[],nav:0,el:null,used:false};
+addEventListener('gamepadconnected',e=>{GP.used=true;sub('Controle conectado',2)});
+addEventListener('gamepaddisconnected',()=>{GP.mx=GP.my=0;document.body.classList.remove('gpad')});
+function gpVisible(){const L=[];for(const el of document.querySelectorAll('button,.mode,[data-v],.btn,select,input[type=range],input[type=checkbox]')){if(el.disabled||el.offsetParent===null)continue;const r=el.getBoundingClientRect();if(r.width<4||r.height<4||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)continue;
+    const ov=el.closest('.ov');if(ov&&!ov.classList.contains('show'))continue;if(el.closest('.ctl'))continue;L.push(el)}
+  const top=[...document.querySelectorAll('.ov.show')].pop();return top?L.filter(el=>top.contains(el)):L}
+function gpFocus(el){if(GP.el)GP.el.classList.remove('gpf');GP.el=el;if(el){el.classList.add('gpf');try{el.scrollIntoView({block:'nearest',inline:'nearest'})}catch(_){}}}
+function gpMove(dx,dy){const L=gpVisible();if(!L.length)return;if(!GP.el||!L.includes(GP.el)){gpFocus(L[0]);return}
+  const r0=GP.el.getBoundingClientRect(),cx=r0.left+r0.width/2,cy=r0.top+r0.height/2;let best=null,bd=1e9;
+  for(const el of L){if(el===GP.el)continue;const r=el.getBoundingClientRect(),ex=r.left+r.width/2-cx,ey=r.top+r.height/2-cy,along=ex*dx+ey*dy;if(along<=4)continue;const side=Math.abs(ex*dy-ey*dx),d=along+side*2.2;if(d<bd){bd=d;best=el}}
+  if(best)gpFocus(best)}
+function gpTick(dt){const pads=navigator.getGamepads?navigator.getGamepads():[];let p=null;for(const q of pads)if(q&&q.connected&&q.buttons.length){p=q;break}
+  if(!p){GP.mx=GP.my=0;return}
+  const dz=v=>Math.abs(v||0)<.16?0:(v-Math.sign(v)*.16)/.84,B=[];for(let i=0;i<17;i++){const b=p.buttons[i];B[i]=!!(b&&(b.pressed||b.value>.35))}
+  const ax=p.axes,on=i=>B[i]&&!GP.prev[i],off=i=>!B[i]&&GP.prev[i];
+  if(B.some(Boolean)||Math.abs(ax[0]||0)>.3||Math.abs(ax[1]||0)>.3||Math.abs(ax[2]||0)>.3){if(!GP.used)sub('Controle conectado',2);GP.used=true;if(!document.body.classList.contains('gpad')){document.body.classList.add('gpad');keyHudDraw()}}
+  const menuOpen=!!document.querySelector('.ov.show')||!mode;
+  if(menuOpen||!canPlay()){GP.mx=GP.my=0;if(press.fire)press.fire=false;
+    if(menuOpen){GP.nav-=dt;const lx=dz(ax[0]),ly=dz(ax[1]);let dx=(B[15]?1:0)-(B[14]?1:0)||(Math.abs(lx)>.5?Math.sign(lx):0),dy=(B[13]?1:0)-(B[12]?1:0)||(Math.abs(ly)>.5?Math.sign(ly):0);
+      if((dx||dy)&&GP.nav<=0){gpMove(dx,dy);GP.nav=GP.nav<-1?.28:.16}else if(!dx&&!dy)GP.nav=-2;
+      if(on(0)){if(!GP.el||!gpVisible().includes(GP.el))gpMove(0,1);else if(GP.el.type==='checkbox')GP.el.click();else GP.el.click()}
+      if(on(1)){const bk=gpVisible().find(el=>el.classList.contains('pback')||/^(Voltar|Fechar|Continuar|Cancelar)$/i.test((el.textContent||'').trim()));if(bk)bk.click()}
+      if(GP.el&&GP.el.type==='range'&&(on(14)||on(15))){const st=+GP.el.step||1;GP.el.value=+GP.el.value+(on(15)?st:-st);GP.el.dispatchEvent(new Event('input',{bubbles:true}));GP.el.dispatchEvent(new Event('change',{bubbles:true}))}}
+    if(mode&&on(9)&&!document.querySelector('.ov.show'))openCfg();
+    GP.prev=B;return}
+  if(GP.el){GP.el.classList.remove('gpf');GP.el=null}
+  // andar e mirar
+  GP.mx=dz(ax[0]);GP.my=-dz(ax[1]);const rx=dz(ax[2]),ry=dz(ax[3]),k=(S.gpSens||1)*dt;
+  if(rx||ry)look(rx*Math.abs(rx)*k*900,ry*Math.abs(ry)*k*620,.0024);
+  // botões
+  const hold=(i,a)=>{if(on(i))act(a,true);else if(off(i))act(a,false)};
+  hold(0,'jump');hold(4,'grenade');hold(5,'action');
+  if(on(7)||(B[7]&&!press.fire))act('fire',true);else if(off(7))act('fire',false);
+  if(on(6)&&!me.zoom)toggleZoom();else if(off(6)&&me.zoom)toggleZoom();
+  if(on(1))act('crouch',true);if(on(2))act('reload',true);if(on(3))act('swap',true);if(on(10))act('prone',true);if(on(11))swapWeapon(me,'mel');
+  if(on(12))act('skill',true);if(on(13))cycleNade(me);if(on(14))act('streak',true);if(on(15))act('shop',true);
+  if(on(8))document.body.classList.add('showboard');else if(off(8))document.body.classList.remove('showboard');
+  if(on(9))openCfg();
+  GP.prev=B}
 
 /* =================== laço principal =================== */
 let last=performance.now();
@@ -4736,6 +4806,7 @@ let lastF=0;
 function loop(now){
   if(S.quality==='eco'&&now-lastF<31){requestAnimationFrame(loop);return}lastF=now;
   const dt=Math.min(.05,(now-last)/1000);last=now;
+  try{gpTick(dt)}catch(e){}
   if(RP.on){replayTick(dt);for(const f of fighters)poseHero(f,dt);for(const tr of tracers)if(tr.life>0){tr.life-=dt;tr.m.material.opacity=Math.max(0,tr.life/tr.max);if(tr.life<=0)tr.m.visible=false}for(const q of parts)if(q.life>0){q.life-=dt;q.v.y-=14*dt;q.m.position.addScaledVector(q.v,dt);if(q.life<=0)q.m.visible=false}for(const b of booms)if(b.life>0){b.life-=dt;const kk=1-b.life/.45;b.m.scale.setScalar(.5+kk*5.5);b.m.material.opacity=Math.max(0,1-kk);if(b.life<=0)b.m.visible=false}renderer.render(scene,camera);requestAnimationFrame(loop);return}
   if(mode==='editor'){if(!$('edMenu').classList.contains('show')&&!$('edInv').classList.contains('show'))edTick(dt);visuals(dt,now/1000);renderer.render(scene,camera);requestAnimationFrame(loop);return}
   if(mode&&(!paused||mode==='mp'))update(dt);

@@ -18,6 +18,7 @@
 <body>
 <div id="look"></div>
 <div id="hud">
+<div id="keyHud"></div>
   <div id="tl" class="hm" data-hid="tl">
     <button class="hb" id="gear" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="hb" id="camBtn" aria-label="Trocar câmera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
@@ -217,12 +218,22 @@
   <div class="acts">
     <button class="btn" id="cfgBack">Voltar</button>
     <button class="btn g" id="cfgCross">Mira</button>
+    <button class="btn g" id="cfgKeys">Teclas e controle</button>
     <button class="btn g" id="cfgEdit">Mover botões e placar</button>
     <button class="btn g" id="cfgReset">Restaurar padrão</button>
     <button class="btn g" id="cfgFull">Tela cheia</button>
     <button class="btn g" id="mpInvite">Convidar amigos</button>
     <button class="btn g" id="cfgMenu">Sair para o menu</button>
   </div>
+</div></div>
+
+<!-- teclas -->
+<div class="ov" id="keysOv"><div class="card wide">
+  <h2>Teclas e controle</h2>
+  <p class="whint">Clique no botão da ação e aperte a tecla nova (Esc cancela). O mouse continua: clique atira, botão direito mira. 🎮 mostra o botão do controle.</p>
+  <div id="keyList"></div>
+  <label class="chk"><input type="checkbox" id="kHud"> Mostrar as teclas na tela durante o jogo</label>
+  <div class="acts"><button class="btn" id="kBack">Pronto</button><button class="btn g" id="kReset">Restaurar padrão</button></div>
 </div></div>
 
 <!-- editor da mira -->

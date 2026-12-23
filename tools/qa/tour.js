@@ -13,7 +13,7 @@ srv.listen(0,async()=>{const port=srv.address().port;const b=await chromium.laun
  try{
   const p=await (await b.newContext({viewport:{width:640,height:360}})).newPage();
   await p.route('**/fonts.googleapis.com/**',r=>r.abort());await p.goto('http://localhost:'+port+'/');await p.waitForTimeout(1200);
-  await p.click('#mPlay');await p.click('#mBots');await p.click('#oMode [data-v="dm"]');await p.waitForTimeout(300);await p.click('#oMap [data-v="'+MAP+'"]');
+  await p.click('#mPlay');await p.click('#mBots');await p.evaluate(v=>{const S=window.__game.S;S.home=v==='bomba'?'bomba':'outros';document.querySelector('#oMode [data-v="'+v+'"]').click()},'dm');await p.waitForTimeout(300);await p.click('#oMap [data-v="'+MAP+'"]');
   await p.click('#setupGo');await p.waitForTimeout(12000);await p.click('#loadGo').catch(()=>{});await p.waitForTimeout(800);
   // esconde o HUD para as fotos ficarem limpas
   await p.addStyleTag({content:'#hud,.ctl,#mm,#feed,#cross,.ov{display:none!important}'});

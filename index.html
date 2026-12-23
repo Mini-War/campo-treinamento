@@ -19,6 +19,7 @@
 <div id="look"></div>
 <div id="hud">
 <div id="keyHud"></div>
+<div id="itemChip" style="display:none"></div>
   <div id="tl" class="hm" data-hid="tl">
     <button class="hb" id="gear" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="hb" id="camBtn" aria-label="Trocar câmera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
@@ -51,6 +52,7 @@
 <div class="ctl hide" data-id="shop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Loja</span></div>
 <div class="ctl" data-id="reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M21 3v6h-6z" fill="currentColor" stroke="none"/></svg><span>Recarregar</span></div>
 <div class="ctl" data-id="streak" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.3 6.8.5-5.2 4.4 1.6 6.6L12 16.3 6.2 19.8l1.6-6.6L2.6 8.8l6.8-.5z"/></svg><span id="stkLbl">Radar</span></div>
+<div class="ctl" data-id="item" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16.5 6.5 19.5l1-6.5L3 9l6-1z"/></svg><span>Item</span></div>
 <div class="ctl" data-id="gswap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg></div>
 <div class="ctl" data-id="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8h15l-4-4M21 16H6l4 4"/></svg><span>Arma</span></div>
 
@@ -71,11 +73,13 @@
     <button class="mbtn" id="mBag" type="button">Mochila</button>
     <button class="mbtn" id="mShop" type="button">Loja</button>
     <button class="mbtn" id="mChars" type="button">Personagens</button>
+    <button class="mbtn" id="mEquip" type="button">Equipamentos</button>
   </div>
   <div id="mChar">
     <div class="chpick b"><button class="arw" id="chPrev" aria-label="Soldado anterior">‹</button><div><em>Lado azul</em><b id="chName">Soldado</b><span id="mAbil"></span></div><button class="arw" id="chNext" aria-label="Próximo soldado">›</button></div>
     <div class="chpick r"><button class="arw" id="chPrevR" aria-label="Alienígena anterior">‹</button><div><em>Lado vermelho</em><b id="chNameR">Alienígena</b><span id="mAbilR"></span></div><button class="arw" id="chNextR" aria-label="Próximo alienígena">›</button></div>
   </div>
+  <button id="mModeSel" type="button"></button>
   <button id="mPlay" type="button">JOGAR</button>
 </div>
 
@@ -225,6 +229,19 @@
     <button class="btn g" id="mpInvite">Convidar amigos</button>
     <button class="btn g" id="cfgMenu">Sair para o menu</button>
   </div>
+</div></div>
+
+<!-- equipamentos (Plante a Bomba) -->
+<div class="ov" id="pEquip"><div class="card wide">
+  <h2>Equipamentos · Plante a Bomba</h2>
+  <p class="whint">Escolha sua classe e os 3 itens que você leva. Comum $300 · Raro $500 · Épico $1000 · Lendário $1500. Na partida, compra 1 por rodada; cada item é de uso único.</p>
+  <div id="equipBody"></div>
+  <div class="acts"><button class="btn" id="equipBack">Pronto</button></div>
+</div></div>
+<div class="ov glass" id="clsOv"><div class="card wide">
+  <h2>Escolha sua classe <span id="clsTime" class="clst"></span></h2>
+  <div id="clsBody"></div>
+  <div class="acts"><button class="btn" id="clsGo">Confirmar</button></div>
 </div></div>
 
 <!-- teclas -->

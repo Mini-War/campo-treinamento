@@ -2763,6 +2763,19 @@ function objTick(dt){
   if(G.mode==='rei')for(const f of fighters){const k=isKing(f)&&f.alive;if(k&&(!f.crown||f.crown.parent!==f.model.g)){f.crown=new T.Mesh(new T.CylinderGeometry(.32,.26,.28,7,1,true),M(0xffd23a,{metalness:.7,roughness:.3,side:T.DoubleSide,emissive:0x6a4a00}));f.crown.position.y=2.25;f.model.g.add(f.crown)}if(f.crown)f.crown.visible=k}
   if(mode==='mp'&&NET.host&&(CF.length||DP.length)){objNetT-=dt;if(objNetT<=0){objNetT=.5;broadcast({t:'obj',cf:CF.map(F=>[F.st,+F.x.toFixed(2),+F.y.toFixed(2),+F.z.toFixed(2),F.by]),dp:DP.map(P=>[P.own,+P.p.toFixed(2)])})}}
 }
+// defesa do Plante a Bomba: acha as entradas de cada bombe (pelos caminhos dos atacantes) e dá um posto para cada defensor
+let ENTR=null,ENTRKEY='';
+function siteEntrances(){const key=mapName+':'+atkTeam()+':'+SITES.map(q=>q.n+q.x+q.z).join();if(ENTR&&ENTRKEY===key)return ENTR;ENTRKEY=key;ENTR=[];if(!NAV)return ENTR;
+  const atk=TSPAWNS[atkTeam()]||[],src=[];for(const sp of atk)src.push(nearestNode(sp));const M_=NAV.mainNodes;for(let i=0;i<14;i++)src.push(M_[(i*977+31)%M_.length]);
+  for(const S_ of SITES){const sn=nearestNode(S_),L=[];
+    for(const a of src){if(!a||!sn)continue;if(Math.hypot(a.x-S_.x,a.z-S_.z)<16&&Math.abs(a.y-S_.y)<3)continue;const path=astar(a,sn);if(!path||path.length<4)continue;
+      let acc=0,hold=null,ent=null;for(let i=path.length-1;i>0;i--){const p_=path[i],q_=path[i-1];acc+=Math.hypot(p_.x-q_.x,p_.z-q_.z);if(!hold&&acc>=4.5)hold=q_;if(acc>=11){ent=q_;break}}
+      if(!hold||!ent)continue;if(L.some(e=>Math.hypot(e.ex-ent.x,e.ez-ent.z)<6&&Math.abs(e.ey-ent.y)<3))continue;L.push({x:hold.x,y:hold.y,z:hold.z,lx:ent.x,lz:ent.z,ex:ent.x,ey:ent.y,ez:ent.z});if(L.length>=4)break}
+    ENTR.push(L)}
+  return ENTR}
+function defPost(f){if(!NAV||!SITES.length)return null;const E=siteEntrances(),defs=fighters.filter(o=>o.bot&&o.alive&&o.team===f.team).sort((a,b)=>a.id<b.id?-1:1),i=defs.indexOf(f);if(i<0)return null;
+  const si=i%SITES.length,L=E[si]||[];if(!L.length)return null;const same=defs.filter((o,k)=>k%SITES.length===si),j=same.indexOf(f);const P=L[j%L.length];
+  f.bot.crouchPost=j%2===1;return P}
 function botObj(f){
   if(G.mode==='ctf'&&CF.length&&f.team>=0){const mine=CF[f.team],th=CF[1-f.team];
     if(th.st==='carry'&&th.by===f.id)return mine.home;
@@ -2783,6 +2796,7 @@ function botObj(f){
     if(B_.st==='plant')return {x:B_.x,y:B_.y,z:B_.z};
     if(f.bot.role==null)f.bot.role=fighters.filter(o=>o.bot&&o.team===f.team).indexOf(f)%2;
     if(aliveCount(atkTeam())<=1||matchT<45){const t_=fighters.filter(o=>o.alive&&o.team===atkTeam())[0];if(t_&&(f.bot.role===1||matchT<30))return {x:t_.pos.x,y:t_.pos.y,z:t_.pos.z}}
+    {const P=defPost(f);if(P){f.bot.post=P;return P}}
     const q=SITES[f.bot.role%SITES.length];return {x:q.x+rnd(-5,5),y:q.y,z:q.z+rnd(-5,5)}}
   if(G.mode==='rei'&&isKing(f)){const sp=TSPAWNS[f.team]&&TSPAWNS[f.team][0];if(sp)return {x:sp.x+rnd(-3,3),y:sp.y,z:sp.z+rnd(-3,3)}}
   return null;
@@ -3170,6 +3184,10 @@ function botTick(f,dt){
       if(!goal)goal=pick(NAV.mainNodes);
       B.path=astar(nearestNode(f.pos),goal)||[];B.pi=1}
     const m=pathStep(f,B,dt,true);vx=m.vx;vz=m.vz;
+    // defensor no posto: para, olha para a entrada e (às vezes) fica agachado
+    if(bombMode()&&B.post&&f.team!==atkTeam()&&BOMB.st!=='plant'&&B.obj===B.post){const d_=Math.hypot(B.post.x-f.pos.x,B.post.z-f.pos.z);
+      if(d_<1.3&&Math.abs(B.post.y-f.pos.y)<2){vx=vz=0;B.path=null;B.replan=.6;B.objT=Math.max(B.objT,2);const wy=Math.atan2(-(B.post.lx-f.pos.x),-(B.post.lz-f.pos.z));let dy=wy-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=clamp(dy,-4*dt,4*dt);f.pitch*=.9;if(f.stance===0&&B.crouchPost){f.stance=1;B.postCr=1}}
+      else if(B.postCr&&f.stance===1&&!f.autoCr){f.stance=0;B.postCr=0}}
     // recarrega quando está seguro
     if(!f.zombie&&f.cur==='prim'&&f.reload<=0&&f.mag<WEAP[f.prim].mag*.4&&(f.res>0||G.mode!=='bomba')){if(G.mode!=='bomba')f.res=Math.max(f.res,WEAP[f.prim].mag);startReload(f)}
   }
@@ -3185,7 +3203,7 @@ function botTick(f,dt){
   moveFighter(f,vx,vz,jump,false,dt);
   _e1.set(f.pos.x,f.pos.y+f.eye-.1,f.pos.z);
   if(fire&&f.cur==='prim'&&WEAP[f.prim].scope)f.zoom=true;
-  if(B.vis&&t&&t.alive&&!f.zombie){if(B.stanceT===undefined||B.stanceT<=0){B.stanceT=rnd(2,4);f.stance=f.shield?(Math.random()<.75?1:0):WEAP[f.prim].scope&&Math.random()<.5?2:Math.random()<.35?1:0}B.stanceT-=dt}else{f.stance=0;B.stanceT=0}
+  if(B.vis&&t&&t.alive&&!f.zombie){if(B.stanceT===undefined||B.stanceT<=0){B.stanceT=rnd(2,4);f.stance=f.shield?(Math.random()<.75?1:0):WEAP[f.prim].scope&&Math.random()<.5?2:Math.random()<.35?1:0}B.stanceT-=dt}else{if(!B.postCr&&!f.autoCr)f.stance=0;B.stanceT=0}
   weaponTick(f,dt,fire,_e1.clone(),fighterAim(f,_bd).clone(),.5);
   if(!f.zombie&&f.fireCd>=WEAP[f.prim].rate-dt*1.01&&!B.slow){f.fireCd*=BD().slow;B.slow=true}else if(f.fireCd<=0)B.slow=false;
   if(B.nadeCd>0)B.nadeCd-=dt;

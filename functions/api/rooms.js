@@ -1,7 +1,7 @@
 // Lista de salas públicas (Cloudflare Pages Function + banco D1 ligado como "DB").
 // GET: salas vivas · POST: o anfitrião cria/renova a sala · DELETE: apaga. Só quem tem a chave da sala altera o registro.
 const TTL=30e3,MAX_ROOMS=200;
-const MODES=['tdm','dm','bomba','zombi','ctf','dom','rei','infec','coop'];
+const MODES=['tdm','dm','bomba','mmb','zombi','ctf','dom','rei','infec','coop'];
 let ready=false;
 const json=(o,status)=>new Response(JSON.stringify(o),{status:status||200,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 const int=(v,a,b)=>{v=Math.floor(+v);return Number.isFinite(v)?Math.min(b,Math.max(a,v)):a};

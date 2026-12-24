@@ -13,7 +13,7 @@ srv.listen(0,async()=>{const port=srv.address().port;const b=await chromium.laun
  try{
   const p=await (await b.newContext({viewport:{width:640,height:320}})).newPage();p.on('pageerror',e=>errs.push(e.message));
   await p.route('**/fonts.googleapis.com/**',r=>r.abort());await p.goto('http://localhost:'+port+'/');await p.waitForTimeout(1200);
-  await p.click('#mPlay');await p.click('#mBots');await p.evaluate(v=>{const S=window.__game.S;S.home=v==='bomba'?'bomba':'outros';document.querySelector('#oMode [data-v="'+v+'"]').click()},MODE);await p.waitForTimeout(300);await p.click('#oMap [data-v="'+MAP+'"]');
+  await p.evaluate(()=>{window.__game.S.home='outros'});await p.click('#mPlay');await p.click('#mBots');await p.evaluate(v=>{const S=window.__game.S;S.home=(v==='bomba'||v==='mmb')?'bomba':'outros';document.querySelector('#oMode [data-v="'+v+'"]').click()},MODE);await p.waitForTimeout(300);await p.click('#oMap [data-v="'+MAP+'"]');
   await p.click('#setupGo');await p.waitForTimeout(12000);   // espera os modelos carregarem (colisão em fatias)
   const R=await p.evaluate(()=>{
     const g=window.__game,T=THREE,m=g.me,N=g.nav,D=window.VESPERA_DATA,F=D&&g.G.map==='vespera'?D.F:null;

@@ -13,14 +13,14 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612241626">
+<link rel="stylesheet" href="style.css?v=202612241642">
 </head>
 <body>
 <div id="look"></div>
 <div id="hud">
 <div id="keyHud"></div>
 <div id="itemChip" style="display:none"></div>
-<div id="campoBar"><button id="cbAdd">Colocar boneco <kbd>N</kbd></button><button id="cbDel">Remover <kbd>Del</kbd></button><button id="cbAll">Remover todos</button><button id="cbW">Armas <kbd>F</kbd></button><button id="cbI">Itens <kbd>I</kbd></button><button id="cbCr"></button><button id="cbAr"></button></div>
+<div id="campoBar"><button id="cbAdd">Colocar boneco <kbd>N</kbd></button><button id="cbAlly">Boneco aliado <kbd>M</kbd></button><button id="cbDel">Remover <kbd>Del</kbd></button><button id="cbAll">Remover todos</button><button id="cbW">Armas <kbd>F</kbd></button><button id="cbI">Itens <kbd>I</kbd></button><button id="cbCr"></button><button id="cbAr"></button></div>
   <div id="tl" class="hm" data-hid="tl">
     <button class="hb" id="gear" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="hb" id="camBtn" aria-label="Trocar câmera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
@@ -83,6 +83,27 @@
   <button id="mModeSel" type="button"></button>
   <button id="mPlay" type="button">JOGAR</button>
 </div>
+
+<!-- Plante a Bomba: jogar -->
+<div class="ov" id="pBomb"><div class="card wide">
+  <h2>Plante a Bomba</h2>
+  <div class="modes">
+    <button class="mode" type="button" disabled><b>Ranqueada</b><span>Em breve.</span></button>
+    <button class="mode" type="button" disabled><b>Casual</b><span>Em breve.</span></button>
+    <button class="mode" id="pbTreino" type="button"><b>Treino</b><span>Mata-mata em primeira pessoa com a mesma movimentação e o mesmo tiro do Plante a Bomba.</span></button>
+    <button class="mode" id="pbSalas" type="button"><b>Criar sala</b><span>Sala pública ou privada, lista de salas abertas e busca por código. Seu aparelho é o servidor.</span></button>
+    <button class="mode" id="pbCampo" type="button"><b>Campo de treinamento</b><span>Bonecos inimigos e aliados para testar armas e itens.</span></button>
+  </div>
+  <div class="acts"><button class="btn g" id="pbBack" type="button">Voltar</button></div>
+</div></div>
+<div class="ov" id="pRooms"><div class="card wide">
+  <h2>Salas</h2>
+  <div class="acts"><button class="btn" id="rmPub" type="button">Criar sala pública</button><button class="btn" id="rmPriv" type="button">Criar sala privada (com código)</button></div>
+  <div class="joinrow"><input id="rmCode" maxlength="4" placeholder="Código" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da sala"><button class="btn" id="rmJoin" type="button">Procurar sala</button></div>
+  <h4 style="margin:10px 0 4px">Salas disponíveis <button class="btn g" id="rmScan" type="button" style="padding:3px 10px;font-size:12px">Atualizar</button></h4>
+  <div id="roomList" class="modes"></div>
+  <div class="acts"><button class="btn g" id="rmBack" type="button">Voltar</button></div>
+</div></div>
 
 <!-- escolher modo -->
 <div class="ov" id="pPlay"><div class="card wide">
@@ -160,7 +181,7 @@
 <!-- configurar partida / criar sala -->
 <div class="ov" id="setup"><div class="card wide">
   <h2 id="setupTitle">Partida contra bots</h2>
-  <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button><button data-v="bomba">Plante a bomba</button><button data-v="zombi">Zumbis 3×3</button><button data-v="ctf">Capturar a bandeira</button><button data-v="dom">Domínio</button><button data-v="rei">Caça ao rei</button><button data-v="infec">Infecção</button><button data-v="coop">Sobrevivência</button></div><p id="modeDesc" class="mdesc"></p></div>
+  <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button><button data-v="bomba">Plante a bomba</button><button data-v="mmb">Mata-mata estilo bomba</button><button data-v="zombi">Zumbis 3×3</button><button data-v="ctf">Capturar a bandeira</button><button data-v="dom">Domínio</button><button data-v="rei">Caça ao rei</button><button data-v="infec">Infecção</button><button data-v="coop">Sobrevivência</button></div><p id="modeDesc" class="mdesc"></p></div>
   <div class="opt" id="oMapW"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button><button data-v="navio">Navio</button><button data-v="neve">Neve</button><button data-v="shopping">Shopping</button><button data-v="lua">Base Lunar</button><button data-v="represa">Represa</button><button data-v="fazenda">Fazenda</button><button data-v="metro">Metrô</button><button data-v="kepler">Estação Kepler</button><button data-v="vespera">Véspera</button><button data-v="castelo">Castelo</button><button data-v="custom">Meu mapa</button></div></div>
   <div class="opt"><span>Dificuldade dos bots</span><div class="seg" id="oDiff"><button data-v="facil">Fácil</button><button data-v="medio">Médio</button><button data-v="dificil">Difícil</button></div></div>
   <div class="grid2">
@@ -315,13 +336,13 @@
   <div class="acts"><button class="btn" id="endAgain">Jogar de novo</button><button class="btn g" id="endReplay">Ver melhor jogada</button><button class="btn g" id="endMenu">Menu</button></div>
 </div></div>
 
-<script src="js/three.min.js?v=202612241626"></script>
-<script src="js/GLTFLoader.js?v=202612241626"></script>
-<script src="js/SkeletonUtils.js?v=202612241626"></script>
-<script src="js/peerjs.min.js?v=202612241626"></script>
-<script src="js/kepler_data.js?v=202612241626"></script>
-<script src="js/vespera_data.js?v=202612241626"></script>
-<script src="js/vespera_pieces.js?v=202612241626"></script>
-<script src="js/game.js?v=202612241626"></script>
+<script src="js/three.min.js?v=202612241642"></script>
+<script src="js/GLTFLoader.js?v=202612241642"></script>
+<script src="js/SkeletonUtils.js?v=202612241642"></script>
+<script src="js/peerjs.min.js?v=202612241642"></script>
+<script src="js/kepler_data.js?v=202612241642"></script>
+<script src="js/vespera_data.js?v=202612241642"></script>
+<script src="js/vespera_pieces.js?v=202612241642"></script>
+<script src="js/game.js?v=202612241642"></script>
 </body>
 </html>

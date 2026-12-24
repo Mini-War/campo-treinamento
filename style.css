@@ -485,3 +485,7 @@ body.campo #campoBar{display:flex}
 #campoBar kbd{font-size:11px;color:#ffd34a;margin-left:3px}
 body:not(.desk) #campoBar kbd{display:none}
 #campoIt h4{margin:10px 0 6px}
+
+.mlist{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+select.kbtn{min-width:120px}
+@media(max-width:700px){.mlist{grid-template-columns:1fr}}

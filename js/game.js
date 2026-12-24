@@ -1167,7 +1167,7 @@ function terrMesh(colFn){const t=TERR,N=t.n,g=new T.PlaneGeometry(t.half*2,t.hal
 const KPF={files:{30:'models/mapas/vespera_e.glb',31:'models/mapas/vespera_a.glb',32:'models/mapas/vespera_b.glb',33:'models/mapas/vespera_c.glb',34:'models/mapas/vespera_d.glb',35:'models/mapas/vespera_f.glb',20:'models/menu/menu_sold.glb',21:'models/menu/menu_alien.glb',1:'models/mapas/kepler1.glb',2:'models/mapas/kepler2.glb',3:'models/mapas/kepler3.glb',4:'models/mapas/kepler4.glb',5:'models/mapas/kepler5.glb',6:'models/mapas/kepler6.glb',7:'models/mapas/kepler7.glb',8:'models/mapas/kepler8.glb',9:'models/mapas/kepler9.glb',10:'models/mapas/kepler10.glb',11:'models/mapas/kepler11.glb',12:'models/mapas/kepler12.glb',13:'models/mapas/kepler13.glb'},nodes:{},st:{},wait:{}};
 function kLoad(fi,cb){if(KPF.st[fi]===2){cb();return}(KPF.wait[fi]=KPF.wait[fi]||[]).push(cb);if(KPF.st[fi])return;KPF.st[fi]=1;
   const done=()=>{KPF.st[fi]=2;for(const f of KPF.wait[fi])f();KPF.wait[fi]=[]};
-  gltfLoader.load(KPF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.25);KPF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
+  gltfLoader.load(KPF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();smoothNormals(o.geometry);if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.25);KPF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
 // coloca um modelo encaixado numa caixa (largura w, altura h, fundo d); fit:'box' estica nas 3 medidas, senão mantém a proporção pela maior medida
 // endireita o modelo: acha o giro em que ele ocupa menos espaço no chão (os modelos da Tripo vêm tortos)
 const KALIGN={};
@@ -2084,7 +2084,7 @@ const smKey=(side,key)=>side==='r'&&SMD['a_'+key]?'a_'+key:key;
 const SMF={files:{1:'models/armas/soldado1.glb',2:'models/armas/soldado2.glb',3:'models/armas/soldado3.glb',4:'models/armas/alien1.glb',5:'models/armas/alien2.glb',6:'models/armas/alien3.glb'},nodes:{},st:{},wait:{}};
 function smLoad(fi,cb){fi=fi||1;if(SMF.st[fi]===2){cb();return}(SMF.wait[fi]=SMF.wait[fi]||[]).push(cb);if(SMF.st[fi])return;SMF.st[fi]=1;
   const done=()=>{SMF.st[fi]=2;for(const f of SMF.wait[fi])f();SMF.wait[fi]=[]};
-  gltfLoader.load(SMF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.3);SMF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
+  gltfLoader.load(SMF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();smoothNormals(o.geometry);if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.3);SMF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
 // monta a arma: o cabo fica na origem e o cano aponta para -x, igual às armas antigas
 function smBuild(key,len,tip){const D=SMD[key],anim=new T.Group(),wrap=new T.Group();anim.add(wrap);wrap.rotation.y=Math.PI;anim.userData.sm=key;
   const fi=D.f||1;smLoad(fi,()=>{const src=SMF.nodes[fi+':'+(D.n||key)];if(!src)return;const bb=src.geometry.boundingBox,w=bb.max.x-bb.min.x,hh=bb.max.y-bb.min.y,k=len/w;wrap.scale.setScalar(k);
@@ -2158,12 +2158,21 @@ function makeGltf(C){
   return Object.assign({type:'gltf',axes:C.axes||{},g,body,inner,mixer,acts,cur:'idle',bones,legs:null,arms,jet,armor:null},W_);
 }
 // personagem feito de peças (modelos do Tripo): capacete, corpo e pernas separados
+// luz suave: vértices no mesmo lugar dividem a mesma normal (as quinas acima de 55° continuam marcadas)
+function smoothNormals(geo,deg){if(!geo||!geo.attributes.position||geo.userData.smooth)return;geo.userData.smooth=1;const pos=geo.attributes.position,N=pos.count,idx=geo.index?geo.index.array:null,tri=idx?idx.length/3:N/3,cosT=Math.cos((deg||55)*Math.PI/180);
+  const fn=new Float32Array(tri*3),vf=[];for(let i=0;i<N;i++)vf.push(null);const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3();
+  const key=i=>Math.round(pos.getX(i)*1e4)+','+Math.round(pos.getY(i)*1e4)+','+Math.round(pos.getZ(i)*1e4),K=new Map();
+  for(let t=0;t<tri;t++){const i0=idx?idx[t*3]:t*3,i1=idx?idx[t*3+1]:t*3+1,i2=idx?idx[t*3+2]:t*3+2;a.fromBufferAttribute(pos,i0);b.fromBufferAttribute(pos,i1);c.fromBufferAttribute(pos,i2);e1.subVectors(b,a);e2.subVectors(c,a);e1.cross(e2);fn[t*3]=e1.x;fn[t*3+1]=e1.y;fn[t*3+2]=e1.z;
+    for(const i of [i0,i1,i2]){const k=key(i);let L=K.get(k);if(!L){L=[];K.set(k,L)}L.push(t);(vf[i]=vf[i]||[]).push(t)}}
+  const out=new Float32Array(N*3);for(let i=0;i<N;i++){const own=vf[i];if(!own)continue;let rx=0,ry=0,rz=0;for(const t of own){rx+=fn[t*3];ry+=fn[t*3+1];rz+=fn[t*3+2]}const rl=Math.hypot(rx,ry,rz)||1;rx/=rl;ry/=rl;rz/=rl;
+    let sx=0,sy=0,sz=0;for(const t of K.get(key(i))){const x=fn[t*3],y=fn[t*3+1],z=fn[t*3+2],l=Math.hypot(x,y,z)||1;if((x*rx+y*ry+z*rz)/l>=cosT){sx+=x;sy+=y;sz+=z}}const l=Math.hypot(sx,sy,sz)||1;out[i*3]=sx/l;out[i*3+1]=sy/l;out[i*3+2]=sz/l}
+  geo.setAttribute('normal',new T.BufferAttribute(out,3))}
 function prepParts(C,g){
   g.scene.updateMatrixWorld(true);const P={};
   g.scene.traverse(o=>{if(o.isMesh){const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);P[o.name]={geo,mat:o.material}}});
   const bb=new T.Box3();for(const k in P){P[k].geo.computeBoundingBox();bb.union(P[k].geo.boundingBox)}
   const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2,sc=C.height/Math.max(.01,bb.max.y-bb.min.y);
-  for(const k in P){const geo=P[k].geo;geo.translate(-cx,-bb.min.y,-cz);geo.scale(sc,sc,sc);geo.rotateY(Math.PI+(C.rot||0));geo.computeBoundingBox();geo.computeBoundingSphere()}
+  for(const k in P){const geo=P[k].geo;geo.translate(-cx,-bb.min.y,-cz);geo.scale(sc,sc,sc);geo.rotateY(Math.PI+(C.rot||0));geo.computeBoundingBox();geo.computeBoundingSphere();smoothNormals(geo)}
   const mat=(P.corpo||Object.values(P)[0]).mat;if(mat.map)mat.map.encoding=T.sRGBEncoding;mat.metalness=Math.min(mat.metalness==null?0:mat.metalness,.3);mat.roughness=Math.max(mat.roughness==null?1:mat.roughness,.45);
   if(!P.pernas){splitParts(C,Object.values(P)[0].geo,mat);return}
   const lg=P.pernas.geo,hip=lg.boundingBox.max.y*.92,idx=lg.index.array,pos=lg.attributes.position.array,L=[],R=[];

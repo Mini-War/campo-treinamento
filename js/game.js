@@ -3415,7 +3415,7 @@ function update(dt){
 }
 
 /* =================== rede (multiplayer) =================== */
-const NET={peer:null,host:false,code:'',conns:new Map(),hostConn:null,sendT:0,tmT:0,ok:false,roster:[],lost:null,lastHost:0,piT:0,rosT:0,oldId:''};
+const NET={peer:null,host:false,code:'',conns:new Map(),hostConn:null,sendT:0,tmT:0,ok:false,roster:[],order:[],lost:null,lastHost:0,piT:0,rosT:0,oldId:''};
 const PEER_PREFIX='arenamini-v1-';
 function peerOpts(){
   const o={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
@@ -3426,7 +3426,7 @@ const genCode=()=>[...Array(4)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Ma
 function mpStatus(t){$('mpStatus').textContent=t;$('setupNote').textContent=t}
 function netClose(){
   try{if(NET.peer)NET.peer.destroy()}catch(e){}
-  NET.peer=null;NET.conns.clear();NET.hostConn=null;NET.ok=false;NET.lost=null;NET.roster=[];NET.oldId='';me.ping=0;
+  NET.peer=null;NET.conns.clear();NET.hostConn=null;NET.ok=false;NET.lost=null;NET.roster=[];NET.order=[];NET.oldId='';me.ping=0;
   for(const f of fighters.slice())if(f.kind==='remote')removeFighter(f);
 }
 function netHost(cfg,tries){
@@ -3491,7 +3491,7 @@ function tryClaim(){
   np.on('open',()=>{if(NET.lost!==L){try{np.destroy()}catch(_){}return}const old=NET.peer;try{if(old&&old!==np)old.destroy()}catch(_){}becomeHost(np)});
 }
 function becomeHost(peer){
-  const oldId=me.id;NET.lost=null;NET.peer=peer;NET.host=true;NET.hostConn=null;NET.conns.clear();NET.ok=true;NET.oldId=oldId;me.id=peer.id;me.ping=0;
+  const oldId=me.id;NET.order=NET.roster.filter(id=>id!==oldId);NET.lost=null;NET.peer=peer;NET.host=true;NET.hostConn=null;NET.conns.clear();NET.ok=true;NET.oldId=oldId;me.id=peer.id;me.ping=0;
   const prev=remoteOf(PEER_PREFIX+NET.code);if(prev){feed(prev.name,'saiu da sala',false,true);removeFighter(prev)}
   for(const f of fighters){if(f.kind!=='remote'||!f.net||!f.net.bot)continue;
     f.kind='bot';f.net=null;f.bot=botBrain();f.money=f.money||MONEY0;f.owned=f.owned||new Set(['pistol']);
@@ -3645,10 +3645,12 @@ function balanceBots(){
     while(have.length<want){const b=addBot(-1);have.push(b);b.bot.respawn=rnd(.2,1.5)}
   }
 }
+// fila para virar anfitrião: ordem de entrada na sala, mantida mesmo depois de trocar de anfitrião (quem reconecta não passa na frente)
+function rosterList(){for(const id of NET.conns.keys())if(!NET.order.includes(id))NET.order.push(id);return NET.order.filter(id=>NET.conns.has(id))}
 function netTick(dt){
   if(!NET.host){lostTick(dt);if(NET.ok&&!NET.lost&&NET.hostConn&&time-NET.lastHost>7)netLost();
     NET.piT-=dt;if(NET.piT<=0&&NET.ok){NET.piT=2;netSend({t:'pi',ts:Math.round(performance.now())})}}
-  else{NET.rosT-=dt;if(NET.rosT<=0){NET.rosT=2;broadcast({t:'ros',l:[...NET.conns.keys()]})}}
+  else{NET.rosT-=dt;if(NET.rosT<=0){NET.rosT=2;broadcast({t:'ros',l:rosterList()})}}
   NET.sendT-=dt;
   if(NET.sendT<=0){NET.sendT=1/15;
     netSend(stateOf(me));

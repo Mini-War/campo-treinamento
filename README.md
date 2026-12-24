@@ -14,6 +14,10 @@ Jogue em: https://miti-test.github.io/campo-treinamento/
 ## Multiplayer
 Sala com código ou link de convite (WhatsApp). Mostra o ping, reconecta sozinho se a internet cair, e se o anfitrião sair outro jogador assume.
 
+Salas **privadas** (só com código ou link) ou **públicas** (aparecem na lista, com botão Jogar rápido). O anfitrião escolhe o nome e o máximo de jogadores; se ele sair, a sala passa para quem entrou há mais tempo.
+
+A lista de salas públicas usa `functions/api/rooms.js` e um banco D1 da Cloudflare. Para ligar: crie um banco D1, adicione no projeto do Pages um binding D1 com o nome `DB` e faça um novo deploy. Sem isso (ou no GitHub Pages), o jogo funciona normalmente só com código.
+
 ## Mapas
 Praia, Prédio, Navio, Neve, Shopping, Base Lunar (gravidade baixa), Represa, Fazenda, Metrô e Castelo. Vários têm eventos (nevasca, apagão, tempestade, meteoros, comporta) e veículos (jipe, jipe lunar, bote).
 **Editor de mapas**: desenhe seu mapa numa grade e jogue nele, também com amigos.

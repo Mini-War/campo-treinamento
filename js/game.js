@@ -3415,7 +3415,7 @@ function update(dt){
 }
 
 /* =================== rede (multiplayer) =================== */
-const NET={peer:null,host:false,code:'',conns:new Map(),hostConn:null,sendT:0,tmT:0,ok:false,roster:[],order:[],lost:null,lastHost:0,piT:0,rosT:0,oldId:''};
+const NET={peer:null,host:false,code:'',conns:new Map(),hostConn:null,sendT:0,tmT:0,ok:false,roster:[],order:[],room:null,lost:null,lastHost:0,piT:0,rosT:0,oldId:''};
 const PEER_PREFIX='arenamini-v1-';
 function peerOpts(){
   const o={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
@@ -3425,6 +3425,7 @@ function peerOpts(){
 const genCode=()=>[...Array(4)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
 function mpStatus(t){$('mpStatus').textContent=t;$('setupNote').textContent=t}
 function netClose(){
+  roomLeave();
   try{if(NET.peer)NET.peer.destroy()}catch(e){}
   NET.peer=null;NET.conns.clear();NET.hostConn=null;NET.ok=false;NET.lost=null;NET.roster=[];NET.order=[];NET.oldId='';me.ping=0;
   for(const f of fighters.slice())if(f.kind==='remote')removeFighter(f);
@@ -3432,8 +3433,8 @@ function netClose(){
 function netHost(cfg,tries){
   netClose();const code=genCode();mpStatus('Criando sala…');
   let peer;try{peer=new Peer(PEER_PREFIX+code,peerOpts())}catch(e){mpStatus('Não deu para iniciar a conexão neste navegador.');return}
-  NET.peer=peer;NET.host=true;NET.code=code;
-  peer.on('open',id=>{if(NET.peer!==peer)return;NET.ok=true;me.id=id;startMatch('mp',cfg)});
+  NET.peer=peer;NET.host=true;NET.code=code;NET.room=newRoom();
+  peer.on('open',id=>{if(NET.peer!==peer)return;NET.ok=true;me.id=id;startMatch('mp',cfg);roomBeat()});
   hostListen(peer);
   peer.on('error',e=>{if(NET.peer!==peer)return;if(e.type==='unavailable-id'&&(tries||0)<3){netHost(cfg,(tries||0)+1);return}netFail(e)});
   peer.on('disconnected',()=>{try{if(NET.peer===peer&&!peer.destroyed)peer.reconnect()}catch(_){}});
@@ -3441,9 +3442,9 @@ function netHost(cfg,tries){
 const NOREL=new Set(['pi']);
 function hostListen(peer){
   peer.on('connection',c=>{
-    c.on('open',()=>{NET.conns.set(c.peer,c);try{if(NET.oldId)c.send({t:'ren',from:NET.oldId,to:me.id});c.send({t:'cfg',cfg:G,ts:TS,mt:matchT,over:matchOver?1:0,lob:LOBBY?1:0,pp:+prepT.toFixed(1),rn:ZR.n});if(bombMode())bombNet()}catch(e){}NET.rosT=0});
-    c.on('data',d=>{onNet(d,c.peer);if(d&&!NOREL.has(d.t))relay(d,c.peer)});
-    c.on('close',()=>{NET.conns.delete(c.peer);dropRemote(c.peer);broadcast({t:'leave',id:c.peer});balanceBots();NET.rosT=0});
+    c.on('open',()=>{if(NET.room&&NET.conns.size>=NET.room.max-1){try{c.send({t:'full'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500);return}NET.conns.set(c.peer,c);try{if(NET.oldId)c.send({t:'ren',from:NET.oldId,to:me.id});c.send({t:'cfg',room:NET.room,cfg:G,ts:TS,mt:matchT,over:matchOver?1:0,lob:LOBBY?1:0,pp:+prepT.toFixed(1),rn:ZR.n});if(bombMode())bombNet()}catch(e){}NET.rosT=0});
+    c.on('data',d=>{if(!NET.conns.has(c.peer))return;onNet(d,c.peer);if(d&&!NOREL.has(d.t))relay(d,c.peer)});
+    c.on('close',()=>{if(!NET.conns.delete(c.peer))return;dropRemote(c.peer);broadcast({t:'leave',id:c.peer});balanceBots();NET.rosT=0});
     c.on('error',()=>{});
   });
 }
@@ -3498,7 +3499,7 @@ function becomeHost(peer){
     f.main=WEAP[f.prim]&&WEAP[f.prim].cat!=='pist'?f.prim:f.shield?'shield':'';f.sec=WEAP[f.prim]&&WEAP[f.prim].cat==='pist'?f.prim:'pistol';f.thr='gren';f.nades=f.nades||{};f.ammo={};f.slot='main';
     f.mag=WEAP[f.prim].mag;f.res=resOf(WEAP[f.prim]);if(!f.alive&&!noRespawn())f.bot.respawn=rnd(1,3)}
   if(G.mode==='coop'){W.left=0;if(W.pause<=0&&!enemies.some(e=>!e.dead))W.pause=3}
-  hostListen(peer);NET.rosT=0;
+  hostListen(peer);NET.rosT=0;roomBeat();
   banner('Você agora é o anfitrião','O anfitrião saiu e a partida continua',3.5);
 }
 function netJoin(code){
@@ -3536,11 +3537,13 @@ function onNet(d,from){
   if(!NET.host&&from===undefined)NET.lastHost=time;
   if(d.t==='pi'){if(NET.host&&from){const c=NET.conns.get(from);if(c&&c.open)try{c.send({t:'po',ts:d.ts})}catch(_){}}return}
   if(d.t==='po'){const r=performance.now()-num(d.ts,0,1e12);if(r>=0&&r<10000)me.ping=me.ping?me.ping*.6+r*.4:r;return}
+  if(d.t==='full'){if(!NET.host){netClose();if(mode)toMenu();openMP();mpStatus('A sala está cheia.')}return}
   if(d.t==='ros'){if(!NET.host&&Array.isArray(d.l))NET.roster=d.l.slice(0,16).map(x=>str(x,64));return}
   if(d.t==='ren'){if(!NET.host){const to=str(d.to,64),fr=str(d.from,64);const old=remoteOf(to);if(old){feed(old.name,'saiu da sala',false,true);removeFighter(old)}const f=remoteOf(fr);if(f){f.id=to;feed(f.name,'agora é o anfitrião',false,true)}}return}
   if(d.t==='cfg'){
     if(NET.host)return;
     const c=cleanCfg(d.cfg);
+    NET.room=cleanRoom(d.room);
     if(mode!=='mp'){lobbyJoin=!!d.lob;startMatch('mp',c);if(!d.lob&&d.pp)prepT=num(d.pp,0,PREP_T);if(d.rn)ZR.n=num(d.rn,1,99)|0}else{G=Object.assign(G,c)}
     if(Array.isArray(d.ts))TS=[num(d.ts[0],0,9999)|0,num(d.ts[1],0,9999)|0];matchT=num(d.mt,0,3600);
     return;
@@ -3670,6 +3673,54 @@ function netTick(dt){
     if(f.swing>0)f.swing-=dt;if(f.reload>0)f.reload-=dt;
   }
 }
+
+/* =================== salas públicas e privadas =================== */
+// a lista fica no próprio site (functions/api/rooms.js); salas privadas nunca são enviadas para lá
+const ROOMS_URL='/api/rooms',ROOM_V=1;
+const roomKey=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(b=>(b%36).toString(36)).join('');
+const roomName=()=>str(S.roomName,24).trim()||'Sala de '+S.name;
+const newRoom=()=>({pub:!!S.roomPub,name:roomName(),max:num(S.roomMax||8,2,12)|0,key:roomKey()});
+function cleanRoom(r){return r&&typeof r==='object'&&/^[a-z0-9]{24}$/.test(r.key)?{pub:!!r.pub,name:str(r.name,24),max:num(r.max,2,12)|0,key:r.key}:null}
+function roomSend(method,body){try{return fetch(ROOMS_URL,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(()=>{})}catch(e){}}
+// o anfitrião avisa que a sala continua viva; sem aviso por 30 s ela sai da lista
+function roomBeat(){const r=NET.room;if(!r||!r.pub||!NET.host||!NET.ok||mode!=='mp')return;
+  roomSend('POST',{code:NET.code,key:r.key,name:r.name,mode:G.mode,map:G.map,players:1+NET.conns.size,max:r.max,playing:LOBBY?0:1,v:ROOM_V})}
+setInterval(roomBeat,10000);
+// ao sair: se ficar gente na sala, o próximo anfitrião assume o registro; se não, apaga
+function roomLeave(){const r=NET.room;NET.room=null;if(r&&r.pub&&NET.host&&!NET.conns.size)roomSend('DELETE',{code:NET.code,key:r.key})}
+addEventListener('pagehide',()=>{const r=NET.room;if(r&&r.pub&&NET.host&&!NET.conns.size)roomSend('DELETE',{code:NET.code,key:r.key})});
+let roomsSeq=0;
+async function roomFetch(){
+  try{const r=await fetch(ROOMS_URL+'?v='+ROOM_V,{cache:'no-store'});if(!r.ok)return null;const d=await r.json();
+    return Array.isArray(d.rooms)?d.rooms.filter(x=>x&&/^[A-Z]{4}$/.test(x.code)):null}catch(e){return null}
+}
+function joinRoom(code){initAudio();$('mpCode').value=code;netJoin(code)}
+async function roomRefresh(){
+  const seq=++roomsSeq,list=await roomFetch();if(seq!==roomsSeq)return;
+  const box=$('roomList');box.textContent='';$('mpQuick').disabled=!list;
+  const msg=t=>{const p=document.createElement('p');p.textContent=t;box.append(p)};
+  if(!list){msg('A lista não está disponível agora. Entre com o código da sala.');return}
+  if(!list.length){msg('Nenhuma sala pública aberta. Crie a primeira!');return}
+  for(const x of list){
+    const row=document.createElement('div');row.className='roomrow';
+    const info=document.createElement('div'),n=document.createElement('b'),sm=document.createElement('small');
+    n.textContent=str(x.name,24);sm.textContent=(MODEN[x.mode]||'Partida')+' · '+num(x.players,0,12)+'/'+num(x.max,0,12)+' · '+(x.playing?'jogando':'no saguão');info.append(n,sm);
+    const b=document.createElement('button');b.type='button';b.className='btn g';const full=x.players>=x.max;b.textContent=full?'Cheia':'Entrar';b.disabled=full;b.addEventListener('click',()=>joinRoom(x.code));
+    row.append(info,b);box.append(row);
+  }
+}
+async function quickPlay(){
+  initAudio();mpStatus('Procurando uma sala…');const list=await roomFetch();if(!list){roomRefresh();mpStatus('A lista não está disponível agora.');return}
+  const r=list.filter(x=>x.players<x.max)[0];
+  if(r){joinRoom(r.code);return}
+  S.roomPub=true;save();openSetup(true);$('setupNote').textContent='Nenhuma sala com vaga. Crie a sua: ela vai aparecer na lista.';
+}
+setInterval(()=>{if($('mp').classList.contains('show')&&!NET.peer&&!document.hidden)roomRefresh()},5000);
+function syncRoomOpts(){for(const b of $('oVis').children)b.classList.toggle('sel',+b.dataset.v===(S.roomPub?1:0));$('oRoomName').value=S.roomName||'';$('oRoomName').placeholder=roomName();$('oMax').value=String(S.roomMax||8)}
+$('oVis').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.roomPub=b.dataset.v==='1';save();syncRoomOpts()});
+$('oRoomName').addEventListener('input',e=>{S.roomName=e.target.value.slice(0,24);save()});
+$('oMax').addEventListener('change',e=>{S.roomMax=+e.target.value;save()});
+$('mpQuick').addEventListener('click',quickPlay);
 
 /* =================== visual por quadro =================== */
 const _q=new T.Quaternion(),_q2=new T.Quaternion(),_v=new T.Vector3(),_v2=new T.Vector3(),YAX=new T.Vector3(0,1,0),NYAX=new T.Vector3(0,-1,0);
@@ -4521,7 +4572,7 @@ function gameOver(){
 }
 function openCfg(){if(mode&&mode!=='mp')paused=true;clearInput();unlock();syncCfg();show('cfg');$('cfgMenu').style.display=mode?'':'none';$('mpInvite').style.display=mode==='mp'&&NET.code?'':'none'}
 function closeCfg(){if(!mode){show('menu');return}if(matchOver){show('end');return}if(!me.alive&&mode!=='training'){openLoad(me.deaths?'dead':'start');return}hideAll();paused=false;last=performance.now();lockMouse()}
-function openMP(){show('mp');mpStatus('')}
+function openMP(){show('mp');mpStatus('');roomRefresh()}
 function goFull(){try{const el=document.documentElement,r=(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}
   try{const r=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 // só pede tela cheia se ainda não estiver nela (o aviso do navegador aparece a cada pedido) e se a opção estiver ligada
@@ -4531,7 +4582,7 @@ const startGesture=()=>{initAudio();if(isTouch&&S.autoFull&&!inFull())goFull()};
 let setupHost=false;
 function openSetup(host){
   setupHost=host;$('setupTitle').textContent=host?'Criar sala':'Partida contra bots';$('setupGo').textContent=host?'Criar sala':'Começar';$('oFillW').style.display=host?'':'none';
-  $('setupNote').textContent=host?'Depois de criar, passe o código da sala para seus amigos.':'';syncSetup();show('setup');
+  $('setupNote').textContent=host?'Depois de criar, passe o código da sala para seus amigos.':'';$('oRoomW').style.display=host?'':'none';syncRoomOpts();syncSetup();show('setup');
 }
 function syncSetup(){
   const c=S.cfg;

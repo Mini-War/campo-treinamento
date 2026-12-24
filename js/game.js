@@ -44,7 +44,7 @@ function applyLayout(){
   const W=innerWidth,H=innerHeight,f=clamp(Math.min(W,H)/420,.72,1.15);
   for(const el of ctlEls){
     const id=el.dataset.id,[x,y]=S.layout[id]||DEF_LAYOUT[id],s=Math.round(BASE[id]*S.size*f*((S.csz||{})[id]||1));
-    el.style.width=el.style.height=s+'px';el.style.left=x*W+'px';el.style.top=y*H+'px';
+    el.style.width=el.style.height=s+'px';el.style.left=clamp(x*W,s/2+2,W-s/2-2)+'px';el.style.top=clamp(y*H,s/2+2,H-s/2-2)+'px';
     el.style.fontSize=Math.max(9,Math.round(s*.14))+'px';
   }
   for(const el of hmEls){const z=(S.csz||{})['h_'+el.dataset.hid];el.style.scale=z&&z!==1?String(z):'';const p=S.hud[el.dataset.hid];if(p){el.classList.add('moved');el.style.left=p[0]*W+'px';el.style.top=p[1]*H+'px'}else{el.classList.remove('moved');el.style.left=el.style.top=''}}
@@ -251,6 +251,10 @@ const camera=new T.PerspectiveCamera(66,1,.08,260);scene.add(camera);
 let fov=66;
 function resize(){renderer.setPixelRatio(S.quality==='alta'?Math.min(devicePixelRatio,2):S.quality==='eco'?.6:1);camera.far=S.quality==='eco'?110:260;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyLayout()}
 addEventListener('resize',resize);
+// iPhone/Android: depois de girar a tela, o tamanho novo pode chegar atrasado; confere de novo
+{let lw=0,lh=0;const chk=()=>{if(innerWidth!==lw||innerHeight!==lh){lw=innerWidth;lh=innerHeight;resize()}};
+ addEventListener('orientationchange',()=>{setTimeout(chk,150);setTimeout(()=>{lw=0;chk()},500);setTimeout(()=>{lw=0;chk()},1200)});
+ if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(chk,100));setInterval(chk,1000)}
 const hemi=new T.HemisphereLight(0xa9e8ff,0x2a2010,1.1);scene.add(hemi);
 const sun=new T.DirectionalLight(0xffe2b8,.85);sun.position.set(12,24,8);scene.add(sun);
 const amb=new T.AmbientLight(0xffffff,0);scene.add(amb);
@@ -3925,18 +3929,19 @@ function visuals(dt,t){
     camDir.set(pivot.x+camDir.x*20-camPos.x,pivot.y+camDir.y*20-camPos.y,pivot.z+camDir.z*20-camPos.z).normalize();
     if(!me.alive&&KCAM.t>0&&KCAM.f){
       // câmera da morte: mostra quem te eliminou
-      KCAM.t-=dt;const k=KCAM.f,tp=new T.Vector3(k.pos.x,k.pos.y+1.2,k.pos.z),dv=tp.clone().sub(me.pos);dv.y=0;const L=dv.length()||1;dv.divideScalar(L);
-      const cp=new T.Vector3(me.pos.x-dv.x*2.5,me.pos.y+2.4,me.pos.z-dv.z*2.5);const hit=rayWorld(new T.Vector3(me.pos.x,me.pos.y+1.6,me.pos.z),cp.clone().sub(new T.Vector3(me.pos.x,me.pos.y+1.6,me.pos.z)).normalize(),3);
-      if(hit<3)cp.set(me.pos.x,me.pos.y+1.8,me.pos.z);
-      camera.position.lerp(cp,Math.min(1,dt*5));camera.lookAt(tp);
+      KCAM.t-=dt;if(!teamMode()&&KCAM.f.alive)KCAM.t=Math.max(KCAM.t,.05);const k=KCAM.f,a=fighterAim(k,new T.Vector3());a.y=0;if(a.lengthSq()<1e-4)a.set(0,0,-1);a.normalize();
+      const pv=new T.Vector3(k.pos.x,k.pos.y+1.7,k.pos.z),bk=a.clone().negate();let dd=3.2;const hit=rayWorld(pv,bk,dd+.3);if(hit<dd+.2)dd=Math.max(.5,hit-.25);
+      const cp=pv.clone().addScaledVector(bk,dd).add(new T.Vector3(0,.45,0)),tp=pv.clone().addScaledVector(a,8);
+      if(!KCAM.p){KCAM.p=camera.position.clone();KCAM.lk=new T.Vector3(k.pos.x,k.pos.y+1.2,k.pos.z)}KCAM.p.lerp(cp,Math.min(1,dt*5));KCAM.lk.lerp(tp,Math.min(1,dt*5));camera.position.copy(KCAM.p);camera.lookAt(KCAM.lk);
       txt('kcam','Quem te pegou: '+k.name+(killHead?' · tiro na cabeça':''));
     }else if(!me.alive&&(SPEC.f=specTarget())){
       // assistindo um aliado
       const f=SPEC.f,a=fighterAim(f,new T.Vector3()),sy_=Math.sin(f.yaw),cy_=Math.cos(f.yaw),pv=new T.Vector3(f.pos.x+cy_*.6,f.pos.y+(f.eye||1.6),f.pos.z-sy_*.6);
       let dd=3.4;const bk=a.clone().negate(),hit=rayWorld(pv,bk,dd+.3);if(hit<dd+.2)dd=Math.max(.4,hit-.25);
-      camera.position.lerp(pv.clone().addScaledVector(bk,dd).add(new T.Vector3(0,.3,0)),Math.min(1,dt*8));camera.lookAt(pv.x+a.x*20,pv.y+a.y*20,pv.z+a.z*20);
+      const want=pv.clone().addScaledVector(bk,dd).add(new T.Vector3(0,.3,0));if(!SPEC.p||SPEC.pf!==f){SPEC.p=want.clone();SPEC.pf=f}SPEC.p.lerp(want,Math.min(1,dt*8));camera.position.copy(SPEC.p);camera.lookAt(pv.x+a.x*20,pv.y+a.y*20,pv.z+a.z*20);
       txt('kcam','');txt('specName',(teamMode()?'Aliado: ':'Assistindo: ')+f.name);
-    }else txt('kcam','');
+    }else{txt('kcam','');if(me.alive){KCAM.p=null;SPEC.p=null}}
+    if(!(KCAM.t>0&&KCAM.f))KCAM.p=null;
     document.body.classList.toggle('spec',!!(mode&&!me.alive&&SPEC.f&&!(KCAM.t>0&&KCAM.f)));
   }else{
     camera.position.set(Math.sin(t*.12)*.35,1.7+Math.sin(t*.17)*.06,4.9);camera.lookAt(0,1.2,-.6);

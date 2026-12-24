@@ -4224,11 +4224,11 @@ function renderLooks(){
   $('mEquip').addEventListener('click',()=>{startGesture();openEquip()});$('equipBack').addEventListener('click',()=>show('menu'));
   $('clsGo').addEventListener('click',clsDone);
   $('mPlay').addEventListener('click',()=>{startGesture();show(S.home!=='outros'?'pBomb':'pPlay')});
-  $('pbTreino').addEventListener('click',()=>{S.cfg.mode='mmb';if(!mapsFor('mmb').includes(S.cfg.map))S.cfg.map='vespera';save();openSetup(false)});
+  $('pbTreino').addEventListener('click',()=>{S.cfg.mode='mmb';if(!mapsFor('mmb').includes(S.cfg.map))S.cfg.map='vespera';save();openSetup(false,'treino');$('setupTitle').textContent='Treino · mata-mata estilo bomba'});
   $('pbSalas').addEventListener('click',()=>{show('pRooms');scanRooms()});
   $('pbCampo').addEventListener('click',()=>{startGesture();startCampo()});
   $('pbBack').addEventListener('click',()=>show('menu'));
-  $('rmPub').addEventListener('click',()=>{PUBROOM=true;openSetup(true)});$('rmPriv').addEventListener('click',()=>{PUBROOM=false;openSetup(true)});
+  $('rmPub').addEventListener('click',()=>{PUBROOM=true;openSetup(true,'sala');$('setupTitle').textContent='Criar sala pública'});$('rmPriv').addEventListener('click',()=>{PUBROOM=false;openSetup(true,'sala');$('setupTitle').textContent='Criar sala privada'});
   $('rmScan').addEventListener('click',scanRooms);$('rmJoin').addEventListener('click',()=>{const c=$('rmCode').value;show('mp');netJoin(c)});$('rmBack').addEventListener('click',()=>show('pBomb'));
   $('mCampo').addEventListener('click',()=>{startGesture();startCampo()});
   $('cbAdd').addEventListener('click',()=>dummyAdd(false));$('cbAlly').addEventListener('click',()=>dummyAdd(true));$('cbDel').addEventListener('click',()=>dummyRemove(false));$('cbAll').addEventListener('click',()=>dummyRemove(true));
@@ -4555,7 +4555,8 @@ const inFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement
 const startGesture=()=>{initAudio();if(isTouch&&S.autoFull&&!inFull())goFull()};
 // tela de configurar partida
 let setupHost=false;
-function openSetup(host){
+let SETUPCTX=null;
+function openSetup(host,ctx){SETUPCTX=ctx||null;
   setupHost=host;$('setupTitle').textContent=host?'Criar sala':'Partida contra bots';$('setupGo').textContent=host?'Criar sala':'Começar';$('oFillW').style.display=host?'':'none';
   $('setupNote').textContent=host?'Depois de criar, passe o código da sala para seus amigos.':'';syncSetup();show('setup');
 }
@@ -4569,22 +4570,24 @@ function syncSetup(){
   const z=c.mode==='zombi',bm=c.mode==='bomba',kl=c.mode==='tdm'||c.mode==='dm'||c.mode==='mmb',tm=kl||c.mode==='ctf'||c.mode==='dom';$('oSideW').style.display=z||bm?'':'none';
   {const bs=$('oSide').children;bs[0].lastChild.textContent=bm?'Ataque':'Humanos';bs[1].lastChild.textContent=bm?'Defesa':'Zumbis';bs[1].querySelector('img').src=bm?'img/char_agente.png':'img/char_zumbi.png'}$('oLimitW').style.display=kl?'':'none';if($('oTimeW'))$('oTimeW').style.display=tm?'':'none';
   for(const b of $('oMode').children)b.style.display=b.dataset.v==='coop'&&!setupHost?'none':'';if(c.mode==='coop'&&!setupHost){c.mode='tdm'}
+  {const hb=S.home!=='outros',ok=v=>SETUPCTX==='treino'?v==='mmb':hb?(v==='bomba'||v==='mmb'):!(v==='bomba'||v==='mmb');for(const b of $('oMode').children)if(!ok(b.dataset.v))b.style.display='none';
+   $('oMode').parentElement.style.display=SETUPCTX==='treino'?'none':''}
   $('modeDesc').textContent=MODED[c.mode]||'';for(const b of $('oSide').children)b.classList.toggle('sel',+b.dataset.v===(c.side||0));$('oSideImg').src='img/char_'+(S.char!=='zumbi'&&CHARS[S.char]?S.char:'soldado')+'.png';
   if(c.mode==='coop'){$('oSizeL').textContent='Jogadores';const o=document.createElement('option');o.value=c.size;o.textContent='Só amigos';s.append(o);s.value=c.size}
-  else if(c.mode!=='dm'){$('oSizeL').textContent='Jogadores por time';for(const n of [1,2,3,4,5]){const o=document.createElement('option');o.value=n;o.textContent=n+' × '+n;s.append(o)}s.value=c.size}
+  else if(c.mode!=='dm'&&c.mode!=='mmb'){$('oSizeL').textContent='Jogadores por time';for(const n of [1,2,3,4,5]){const o=document.createElement('option');o.value=n;o.textContent=n+' × '+n;s.append(o)}s.value=c.size}
   else{$('oSizeL').textContent='Bots';for(const n of [0,1,2,3,5,7]){const o=document.createElement('option');o.value=n;o.textContent=n;s.append(o)}s.value=c.bots}
   $('oLimit').value=String(c.limit);$('oTime').value=String(c.time);$('oFill').value=c.fill?'1':'0';
   $('oInf').checked=c.inf;$('oGren').checked=c.gren;$('oFly').checked=c.fly;
 }
 for(const [id,k] of [['oMode','mode'],['oMap','map'],['oDiff','diff']])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.cfg[k]=b.dataset.v;save();syncSetup()});
 $('oSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.cfg.side=+b.dataset.v;save();syncSetup()});
-$('oSize').addEventListener('change',e=>{if(S.cfg.mode!=='dm')S.cfg.size=+e.target.value;else S.cfg.bots=+e.target.value;save()});
+$('oSize').addEventListener('change',e=>{if(S.cfg.mode!=='dm'&&S.cfg.mode!=='mmb')S.cfg.size=+e.target.value;else S.cfg.bots=+e.target.value;save()});
 $('oLimit').addEventListener('change',e=>{S.cfg.limit=+e.target.value;save()});
 $('oTime').addEventListener('change',e=>{S.cfg.time=+e.target.value;save()});
 $('oFill').addEventListener('change',e=>{S.cfg.fill=+e.target.value;save()});
 for(const [id,k] of [['oInf','inf'],['oGren','gren'],['oFly','fly']])$(id).addEventListener('change',e=>{S.cfg[k]=e.target.checked;save()});
 $('setupGo').addEventListener('click',()=>{initAudio();const cfg=copy(S.cfg);if(cfg.map==='custom'){if(!S.custom){$('setupNote').textContent='Você ainda não fez um mapa. Abra o Editor de mapas no menu.';return}cfg.cm=S.custom}if(setupHost)netHost(cfg,0);else startMatch('local',cfg)});
-$('setupBack').addEventListener('click',()=>{if(setupHost)openMP();else show('pPlay')});
+$('setupBack').addEventListener('click',()=>{if(S.home!=='outros'){show(setupHost?'pRooms':'pBomb');return}if(setupHost)openMP();else show('pPlay')});
 // personagem
 function useChar(id){const sd=sideOf(id);if(sd==='r')S.charR=id;else S.char=id;S.side=sd;save();menuModels();renderTop()}
 function menuModels(){if(mode)return;if(me.char!==S.char){me.char=S.char;rebuildModel(me)}if(twin.char!==S.charR){twin.char=S.charR;rebuildModel(twin)}twin.main=me.main;twin.sec=me.sec;equip(twin)}

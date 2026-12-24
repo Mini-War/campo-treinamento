@@ -477,3 +477,11 @@ body.gpad .ctl{display:none!important}
 .buycols:has(.icol){grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:760px){.buycols:has(.icol){grid-template-columns:repeat(3,minmax(0,1fr))}}
 .icol h4{color:#ffd34a}
+
+/* campo de treino */
+#campoBar{display:none;position:absolute;left:50%;top:44px;transform:translateX(-50%);gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:auto;z-index:4;max-width:96vw}
+body.campo #campoBar{display:flex}
+#campoBar button{padding:5px 10px;border-radius:9px;border:1px solid #ffd34a88;background:#0b1020cc;color:#fff;font:inherit;font-size:13px;cursor:pointer}
+#campoBar kbd{font-size:11px;color:#ffd34a;margin-left:3px}
+body:not(.desk) #campoBar kbd{display:none}
+#campoIt h4{margin:10px 0 6px}

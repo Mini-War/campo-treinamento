@@ -20,6 +20,7 @@
 <div id="hud">
 <div id="keyHud"></div>
 <div id="itemChip" style="display:none"></div>
+<div id="campoBar"><button id="cbAdd">Colocar boneco <kbd>N</kbd></button><button id="cbDel">Remover <kbd>Del</kbd></button><button id="cbAll">Remover todos</button><button id="cbW">Armas <kbd>F</kbd></button><button id="cbI">Itens <kbd>I</kbd></button><button id="cbCr"></button><button id="cbAr"></button></div>
   <div id="tl" class="hm" data-hid="tl">
     <button class="hb" id="gear" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="hb" id="camBtn" aria-label="Trocar câmera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
@@ -89,6 +90,7 @@
   <div class="modes">
     <button class="mode" id="mBots"><b>Contra bots</b><span>Todos os modos e mapas, com dificuldade fácil, média ou difícil.</span></button>
     <button class="mode" id="mMP"><b>Multiplayer</b><span>Crie uma sala ou entre com o código ou link de um amigo.</span></button>
+    <button class="mode" id="mCampo"><b>Campo de treino</b><span>Sala aberta para testar armas e itens em bonecos imortais que mostram o dano.</span></button>
     <button class="mode" id="mTrain"><b>Treino</b><span>Ondas de zumbis e feras para treinar a mira.</span></button>
     <button class="mode" id="mEditor"><b>Editor de mapas</b><span>Construa seu mapa no modo criativo e jogue nele.</span></button>
   </div>
@@ -242,6 +244,13 @@
   <h2>Escolha sua classe <span id="clsTime" class="clst"></span></h2>
   <div id="clsBody"></div>
   <div class="acts"><button class="btn" id="clsGo">Confirmar</button></div>
+</div></div>
+
+<div class="ov" id="campoIt"><div class="card wide">
+  <h2>Itens de classe (treino)</h2>
+  <p class="whint">Toque num item para pegar. No treino é grátis e pode trocar quando quiser.</p>
+  <div id="campoItBody" style="max-height:62vh;overflow:auto"></div>
+  <div class="acts"><button class="btn" id="campoItBack">Voltar</button></div>
 </div></div>
 
 <!-- teclas -->

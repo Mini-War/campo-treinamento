@@ -505,3 +505,6 @@ body:not(.desk) #campoBar kbd{display:none}
 .mlist{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
 select.kbtn{min-width:120px}
 @media(max-width:700px){.mlist{grid-template-columns:1fr}}
+
+#tabOv canvas{position:static!important;inset:auto!important;display:block;margin:0 auto}
+body.campo #tc{display:none}

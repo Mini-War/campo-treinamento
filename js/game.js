@@ -3710,13 +3710,13 @@ function joinRoom(code){initAudio();show('mp');$('mpCode').value=code;netJoin(co
 async function roomRefresh(){
   const seq=++roomsSeq,list=await roomFetch();if(seq!==roomsSeq)return;
   const box=$('roomList');box.textContent='';$('mpQuick').disabled=!list;
-  const msg=t=>{const p=document.createElement('p');p.textContent=t;box.append(p)};
+  const msg=t=>{const p=document.createElement('p');p.className='roomempty';p.textContent=t;box.append(p)};
   if(!list){msg('A lista não está disponível agora. Entre com o código da sala.');return}
-  if(!list.length){msg('Nenhuma sala pública aberta. Crie a primeira!');return}
+  if(!list.length){msg('Nenhuma sala aberta agora. Toque em Criar sala e abra a primeira!');return}
   for(const x of list){
     const row=document.createElement('div');row.className='roomrow';
     const info=document.createElement('div'),n=document.createElement('b'),sm=document.createElement('small');
-    n.textContent=str(x.name,24);sm.textContent=(MODEN[x.mode]||'Partida')+' · '+num(x.players,0,12)+'/'+num(x.max,0,12)+' · '+(x.playing?'jogando':'no saguão');info.append(n,sm);
+    n.textContent=str(x.name,24);const mb=[...$('oMap').children].find(q=>q.dataset.v===x.map);sm.textContent=(MODEN[x.mode]||'Partida')+(mb?' · '+mb.textContent:'')+' · '+num(x.players,0,12)+'/'+num(x.max,0,12)+' · '+(x.playing?'jogando':'no saguão');info.append(n,sm);
     const b=document.createElement('button');b.type='button';b.className='btn g';const full=x.players>=x.max;b.textContent=full?'Cheia':'Entrar';b.disabled=full;b.addEventListener('click',()=>joinRoom(x.code));
     row.append(info,b);box.append(row);
   }
@@ -3726,11 +3726,11 @@ async function quickPlay(){
   if(!list){roomRefresh();$('rmStatus').textContent='A lista não está disponível agora.';return}
   const r=list.filter(x=>x.players<x.max)[0];
   if(r){joinRoom(r.code);return}
-  S.roomPub=true;save();openSetup(true,'sala');$('setupTitle').textContent='Criar sala pública';$('setupNote').textContent='Nenhuma sala com vaga. Crie a sua: ela vai aparecer na lista.';
+  S.roomPub=true;save();openSetup(true,'sala');$('setupNote').textContent='Nenhuma sala com vaga. Crie a sua: ela vai aparecer na lista.';
 }
 setInterval(()=>{if($('pRooms').classList.contains('show')&&!document.hidden)roomRefresh()},5000);
 function syncRoomOpts(){for(const b of $('oVis').children)b.classList.toggle('sel',+b.dataset.v===(S.roomPub?1:0));$('oRoomName').value=S.roomName||'';$('oRoomName').placeholder=roomName();$('oMax').value=String(S.roomMax||8)}
-$('oVis').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.roomPub=b.dataset.v==='1';save();syncRoomOpts();$('setupTitle').textContent=S.roomPub?'Criar sala pública':'Criar sala privada'});
+$('oVis').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.roomPub=b.dataset.v==='1';save();syncRoomOpts()});
 $('oRoomName').addEventListener('input',e=>{S.roomName=e.target.value.slice(0,24);save()});
 $('oMax').addEventListener('change',e=>{S.roomMax=+e.target.value;save()});
 $('mpQuick').addEventListener('click',quickPlay);
@@ -4272,7 +4272,7 @@ function renderLooks(){
   $('pbSalas').addEventListener('click',openRooms);$('mpRooms').addEventListener('click',openRooms);
   $('pbCampo').addEventListener('click',()=>{startGesture();startCampo()});
   $('pbBack').addEventListener('click',()=>show('menu'));
-  $('rmPub').addEventListener('click',()=>{S.roomPub=true;save();openSetup(true,'sala');$('setupTitle').textContent='Criar sala pública'});$('rmPriv').addEventListener('click',()=>{S.roomPub=false;save();openSetup(true,'sala');$('setupTitle').textContent='Criar sala privada'});
+  $('rmNew').addEventListener('click',()=>{if(S.roomPub===undefined){S.roomPub=true;save()}openSetup(true,'sala')});$('rmCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('rmJoin').click()});
   $('rmScan').addEventListener('click',roomRefresh);$('rmJoin').addEventListener('click',()=>{const c=$('rmCode').value;show('mp');netJoin(c)});$('rmBack').addEventListener('click',()=>{if(S.home!=='outros')show('pBomb');else openMP()});
   $('mCampo').addEventListener('click',()=>{startGesture();startCampo()});
   $('cbAdd').addEventListener('click',()=>dummyAdd(false));$('cbAlly').addEventListener('click',()=>dummyAdd(true));$('cbDel').addEventListener('click',()=>dummyRemove(false));$('cbAll').addEventListener('click',()=>dummyRemove(true));
@@ -4419,8 +4419,8 @@ function renderLobby(force){
   if(!$('lobby').classList.contains('show'))return;
   const h=humans(),r=lobbyReady();
   const key=h.map(f=>f.id+f.team+f.char+f.name).join()+r.ok+NET.host+(force?Math.random():'');if(key===lobbyKey)return;lobbyKey=key;
-  $('lobTitle').textContent='Sala '+NET.code+' · '+MODEN[G.mode];
-  $('lobSub').textContent=NET.host?'Passe o código '+NET.code+' para seus amigos. Quando todos entrarem, toque em Começar.':'Aguardando o anfitrião começar a partida…';
+  $('lobTitle').textContent=(NET.room&&NET.room.name||'Sala '+NET.code)+' · '+MODEN[G.mode];
+  $('lobSub').textContent=(NET.room?(NET.room.pub?'Sala pública (aparece na lista) · ':'Sala privada · '):'')+'Código '+NET.code+'. '+(NET.host?'Quando todos entrarem, toque em Começar.':'Aguardando o anfitrião começar…');
   const box_=$('lobTeams');box_.textContent='';
   const cols=sideMode()?[0,1]:[-1];
   for(const t of cols){

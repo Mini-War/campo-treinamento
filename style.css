@@ -86,13 +86,21 @@ body.editing #editbar{display:flex}body.editing #hud{display:none}
 .field input,.joinrow input{font:700 16px "Chakra Petch",sans-serif;background:#071014;color:#fff;border:1px solid var(--amb);border-radius:8px;min-height:44px;padding:0 12px;width:12em}
 .joinrow{display:flex;gap:8px;margin:12px 0 6px}
 .roomhd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px}
-#roomList{display:grid;gap:6px;max-height:34vh;overflow:auto}
+#roomList{display:grid;gap:6px;max-height:34vh;overflow:auto;margin-bottom:10px}
 #roomList p{margin:0;font-size:14px}
 .roomrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid rgba(255,191,60,.35);border-radius:8px;padding:6px 8px 6px 12px}
 .roomrow div{min-width:0;display:grid}
 .roomrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .roomrow small{color:#9fb8bd}
 .field input#oRoomName{width:100%;box-sizing:border-box}
+.rmtop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.rmtop .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding-top:8px;padding-bottom:8px;line-height:1.2}
+.rmtop small{font-weight:500;font-size:12px;opacity:.8}
+#rmStatus{margin:4px 0!important;min-height:0}
+#rmStatus:empty{display:none}
+.roomempty{border:1px dashed rgba(255,191,60,.35);border-radius:8px;padding:12px;text-align:center}
+#setup .acts{position:sticky;bottom:-18px;margin:14px -20px -18px;padding:10px 20px 14px;background:#0c1a1e;border-top:1px solid rgba(255,191,60,.3);border-radius:0 0 12px 12px}
+@media(max-height:460px){#setup .acts{bottom:-12px;margin:8px -16px -12px;padding:8px 16px}#roomList{max-height:none}}
 .joinrow input{width:7em;text-transform:uppercase;letter-spacing:.15em}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .mode{position:relative;text-align:left;font:inherit;color:#eaf6f8;background:linear-gradient(160deg,#173a40,#0d1f24);border:2px solid rgba(255,191,60,.55);border-radius:12px;padding:12px 14px;cursor:pointer;display:grid;gap:4px;align-content:start;min-height:110px}

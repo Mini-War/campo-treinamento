@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612241740">
+<link rel="stylesheet" href="style.css?v=202612241810">
 </head>
 <body>
 <div id="look"></div>
@@ -92,18 +92,22 @@
     <button class="mode" type="button" disabled><b>Ranqueada</b><span>Em breve.</span></button>
     <button class="mode" type="button" disabled><b>Casual</b><span>Em breve.</span></button>
     <button class="mode" id="pbTreino" type="button"><b>Treino (mata-mata)</b><span>Mata-mata contra bots em primeira pessoa com a mesma movimentação e o mesmo tiro do Plante a Bomba.</span></button>
-    <button class="mode" id="pbSalas" type="button"><b>Criar sala</b><span>Sala pública ou privada, lista de salas abertas e busca por código. Seu aparelho é o servidor.</span></button>
+    <button class="mode" id="pbSalas" type="button"><b>Jogar online</b><span>Entre numa sala aberta, use um código ou crie a sua.</span></button>
     <button class="mode" id="pbCampo" type="button"><b>Campo de treinamento</b><span>Bonecos inimigos e aliados para testar armas e itens.</span></button>
   </div>
   <div class="acts"><button class="btn g" id="pbBack" type="button">Voltar</button></div>
 </div></div>
-<div class="ov" id="pRooms"><div class="card wide">
-  <h2>Salas</h2>
-  <div class="acts"><button class="btn" id="rmPub" type="button">Criar sala pública</button><button class="btn" id="rmPriv" type="button">Criar sala privada (com código)</button></div>
-  <div class="joinrow"><input id="rmCode" maxlength="4" placeholder="Código" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da sala"><button class="btn" id="rmJoin" type="button">Procurar sala</button></div>
-  <div class="roomhd"><b>Salas públicas abertas</b><span><button class="btn" id="mpQuick" type="button">Jogar rápido</button> <button class="btn g" id="rmScan" type="button">Atualizar</button></span></div>
-  <div id="roomList"></div>
+<div class="ov" id="pRooms"><div class="card">
+  <h2>Jogar online</h2>
+  <div class="rmtop">
+    <button class="btn" id="mpQuick" type="button">Jogar rápido<small>entra na sala com mais gente</small></button>
+    <button class="btn g" id="rmNew" type="button">＋ Criar sala<small>pública ou privada</small></button>
+  </div>
   <p id="rmStatus" class="status"></p>
+  <div class="roomhd"><b>Salas abertas</b><button class="btn g" id="rmScan" type="button" aria-label="Atualizar a lista">↻</button></div>
+  <div id="roomList"></div>
+  <div class="roomhd"><b>Tem um código?</b></div>
+  <div class="joinrow"><input id="rmCode" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da sala"><button class="btn" id="rmJoin" type="button">Entrar</button></div>
   <div class="acts"><button class="btn g" id="rmBack" type="button">Voltar</button></div>
 </div></div>
 
@@ -350,13 +354,13 @@
   <div class="acts"><button class="btn" id="endAgain">Jogar de novo</button><button class="btn g" id="endReplay">Ver melhor jogada</button><button class="btn g" id="endMenu">Menu</button></div>
 </div></div>
 
-<script src="js/three.min.js?v=202612241740"></script>
-<script src="js/GLTFLoader.js?v=202612241740"></script>
-<script src="js/SkeletonUtils.js?v=202612241740"></script>
-<script src="js/peerjs.min.js?v=202612241740"></script>
-<script src="js/kepler_data.js?v=202612241740"></script>
-<script src="js/vespera_data.js?v=202612241740"></script>
-<script src="js/vespera_pieces.js?v=202612241740"></script>
-<script src="js/game.js?v=202612241740"></script>
+<script src="js/three.min.js?v=202612241810"></script>
+<script src="js/GLTFLoader.js?v=202612241810"></script>
+<script src="js/SkeletonUtils.js?v=202612241810"></script>
+<script src="js/peerjs.min.js?v=202612241810"></script>
+<script src="js/kepler_data.js?v=202612241810"></script>
+<script src="js/vespera_data.js?v=202612241810"></script>
+<script src="js/vespera_pieces.js?v=202612241810"></script>
+<script src="js/game.js?v=202612241810"></script>
 </body>
 </html>

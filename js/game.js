@@ -5010,7 +5010,7 @@ const ITEMS={
   raiox:{c:'aux',r:1,n:'Janela de raio-X',i:'▣',d:'Atire numa parede: por 6 s seu time vê quem está atrás. O pulso mostra quem pegar (1 s, some 3 s, 1 s).'},
   drone:{c:'aux',r:2,n:'Drone',i:'✈',d:'Controle um drone por 7 s (seu corpo fica parado). 5 tiros que mostram o inimigo. Até 5 m de altura.'},
   sentinela:{c:'aux',r:3,n:'Robô sentinela',i:'◉',d:'Robô no seu ombro por 10 s ou 3 tiros: a cada 3 s mostra um inimigo que ele vê (2 s), em qualquer direção. Tem 100 de vida: um tiro de Ceifadora quebra.'},
-  fios:{c:'def',r:0,n:'Fios',i:'⌇',d:'2 cargas. Mire numa parede: o fio vai até a parede do outro lado (no máximo 10 m). Quem passar fica cego e você é avisado. 1 tiro destrói (você é avisado).'},
+  fios:{c:'def',r:0,n:'Fios',i:'⌇',d:'2 cargas. Mire numa parede: o fio vai até a parede do outro lado (no máximo 10 m). Quem passar fica cego, é marcado por 0,8 s e você é avisado. 1 tiro destrói (você é avisado).'},
   torreta:{c:'def',r:1,n:'Torreta',i:'⛫',d:'Fica no chão virada para frente (60°, 20 m) e atira. Funciona com você vivo no mesmo andar e a até 15 m. Fica de uma rodada para outra.'},
   telefixo:{c:'def',r:2,n:'Teletransportador fixo',i:'⌂',d:'Coloca uma máquina no chão. Depois, use de novo para voltar até ela (mesmo andar, até 30 m). Só você usa.'},
   escudo:{c:'def',r:2,n:'Escudo',i:'⛉',d:'Guarda a arma e segura um escudo pesado na frente, com visor de vidro para você ver. Protege a frente e aguenta 490 de dano. Não dá para atirar com ele. Use de novo para guardar.'},
@@ -5197,7 +5197,7 @@ function placeWire(f,u){const ab=wireSpot(f);if(!ab){if(f===me){banner('Local in
   const len=a.distanceTo(b),m=new T.Mesh(new T.CylinderGeometry(.015,.015,len,5),Basic(0xff2a2a,{transparent:true,opacity:.75}));m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());
   const owner=f,ob=addObj({kind:'fio',pos:m.position.clone(),a,b,mesh:m,hp:1,aabb:{minX:Math.min(a.x,b.x)-.12,maxX:Math.max(a.x,b.x)+.12,minY:a.y-.12,maxY:a.y+.12,minZ:Math.min(a.z,b.z)-.12,maxZ:Math.max(a.z,b.z)+.12},team:f.team,
     onDie(why){if(why==='tiro'&&owner===me)sub('Um fio seu foi destruído!',2)},
-    tick(){for(const e of fighters){if(!e.alive||e.team===this.team||e.invis>0)continue;if(e.pos.y>this.a.y+.2||e.pos.y+1.7<this.a.y)continue;if(segDist(e.pos.x,e.pos.z,this.a,this.b)<.35){e.blind=Math.max(e.blind||0,2.6);if(e===me){flashFx=Math.max(flashFx,3);sub('Você passou num fio!',1.5)}if(owner===me)sub('Fio ativado: inimigo passando!',2);burst(this.pos,0xffffff,10,4);killObj(this);return}}}});
+    tick(){for(const e of fighters){if(!e.alive||e.team===this.team||e.invis>0)continue;if(e.pos.y>this.a.y+.2||e.pos.y+1.7<this.a.y)continue;if(segDist(e.pos.x,e.pos.z,this.a,this.b)<.35){e.blind=Math.max(e.blind||0,2.6);ispot(e,this.team,[[0,.8/1.7]]);if(e===me){flashFx=Math.max(flashFx,3);sub('Você passou num fio!',1.5)}if(owner===me)sub('Fio ativado: inimigo passando!',2);burst(this.pos,0xffffff,10,4);killObj(this);return}}}});
   u.left--;if(u.left<=0)f.use=null;else if(f===me)sub('Fio colocado. Use de novo para o 2º fio',1.8);if(f===me)itemHud()}
 function segDist(px,pz,a,b){const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz||1,t=clamp(((px-a.x)*dx+(pz-a.z)*dz)/L,0,1);return Math.hypot(px-(a.x+dx*t),pz-(a.z+dz*t))}
 

@@ -1195,7 +1195,7 @@ function dummyHit(f,dmg,head,by){if(dumArm()){f.armor=100;f.helmet=dumArm()>=2}i
   const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(1.6,.8,1);sp.renderOrder=999;sp.position.set(f.pos.x+rnd(-.4,.4),f.pos.y+(head?1.9:1.3),f.pos.z+rnd(-.4,.4));scene.add(sp);
   const t0=performance.now();const up=()=>{const k=(performance.now()-t0)/900;if(k>=1||!mode){scene.remove(sp);sp.material.map.dispose();sp.material.dispose();return}sp.position.y+=.012;sp.material.opacity=1-k;requestAnimationFrame(up)};up();
   if(by===me)sub('Dano: '+Math.round(dmg)+(head?' na cabeça':''),.8)}
-function openCampoItems(){unlock();const el=$('campoItBody');let h='';for(const c in CLASSES){h+='<h4 style="color:'+CLASSES[c].c+'">'+CLASSES[c].n+'</h4><div class="itrow">';for(const id of classItems(c)){const it=ITEMS[id],R_=RAR[it.r];h+='<button type="button" class="itb sel" data-i="'+id+'" style="--rc:'+R_[2]+'"><i>'+it.i+'</i><b>'+it.n+'</b><em>'+R_[0]+'</em><span>'+it.d+'</span></button>'}h+='</div>'}
+function openCampoItems(){unlock();const el=$('campoItBody');let h='';for(const c in CLASSES){h+='<h4 style="color:'+CLASSES[c].c+'">'+CLASSES[c].n+'</h4><div class="itrow">';for(const id of classItems(c)){const it=ITEMS[id],R_=RAR[it.r];h+='<button type="button" class="itb sel" data-i="'+id+'" style="--rc:'+R_[2]+'"><i>'+icoH(id)+'</i><b>'+it.n+'</b><em>'+R_[0]+'</em><span>'+it.d+'</span></button>'}h+='</div>'}
   el.innerHTML=h;for(const b of el.querySelectorAll('.itb'))b.onclick=()=>{const id=b.dataset.i;if(me.use)endUse(me);me.inv=(me.inv||[]).filter(x=>x!==id);me.inv.unshift(id);me.inv=me.inv.slice(0,MAXHOLD);itemHud();hideAll();paused=false;lockMouse();sub('Item: '+ITEMS[id].n+' ('+keyName(KEYB('item'))+' / '+keyName(KEYB('item2'))+' para usar)',2)};show('campoIt')}
 // nascimentos sempre num ponto livre do mesmo andar (não em cima de escada ou caixa)
 function vespSnap(){if(!NAV)return;
@@ -3905,7 +3905,7 @@ function fpvTick(dt,on){
       const low=new T.Mesh(boxGeo(.95,.55,.03),mat);low.position.set(0,-.62,-.46);const top=new T.Mesh(boxGeo(.95,.3,.03),mat);top.position.set(0,.26,-.46);
       const win=new T.Mesh(boxGeo(.95,.24,.01),Basic(0x9fe8ff,{transparent:true,opacity:.12,depthWrite:false}));win.position.set(0,-.01,-.47);
       const r1=new T.Mesh(boxGeo(.95,.025,.04),rim);r1.position.set(0,.11,-.46);const r2=r1.clone();r2.position.y=-.34;g.add(low,top,win,r1,r2);FPV.g.add(g);FPV.shieldG=g}
-    else if(on&&me.use&&me.use.gun){const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);FPV.tip=new T.Object3D();const gm=itemGunMesh(me.use.id,.55);FPV.tip.position.set(-.38,0,0);gm.add(FPV.tip);holder.add(gm)}
+    else if(on&&me.use&&me.use.gun){const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);FPV.tip=new T.Object3D();const gm=itemGunMesh(me.use.id,.34);gm.position.set(-.22,.0,0);FPV.tip.position.set(-.38,0,0);gm.add(FPV.tip);holder.add(gm)}
     else if(on&&me.cur==='prim'&&WEAP[me.prim].sm){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);FPV.tip=new T.Object3D();FPV.sm=smBuild(smKey(sideOf(me.char),W_.sm),W_.len*.5,FPV.tip);FPV.sm.add(FPV.tip);holder.add(FPV.sm);
       if(W_.dualSm){const h2=new T.Group();h2.rotation.y=-Math.PI/2;h2.position.x=-.52;FPV.g.add(h2);FPV.smL=smBuild(smKey(sideOf(me.char),W_.sm),W_.len*.5);h2.add(FPV.smL)}}
     else if(on&&me.cur==='prim'){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);if(W_.proc)holder.add(procGun(W_.proc));else prop(GUNS+W_.model+'.gltf',0,0,0,{parent:holder,raw:true,keep:true,w:W_.len*.9,onload:()=>skinGun(holder,S.gskin)});
@@ -4619,7 +4619,7 @@ function renderWeps(){
         pick_(k,key);renderWeps()},w.name+': '+w.desc+(penTxt(k)?' '+penTxt(k)+'.':'')))}
     cols.append(col)});
   if(shop&&itemsOn()&&me.ikit){const col=document.createElement('div');col.className='bcol icol';const h=document.createElement('h4');h.innerHTML='<i>★</i>Itens ('+(me.inv||[]).length+'/'+MAXHOLD+')';col.append(h);let i=0;
-    for(const id of me.ikit){const it=ITEMS[id],why=canBuyItem(me,id),have=(me.inv||[]).filter(x=>x===id).length,sellable=canSellItem(me,id),ic=document.createElement('span');ic.className='iico';ic.style.color=RAR[it.r][2];ic.textContent=it.i;
+    for(const id of me.ikit){const it=ITEMS[id],why=canBuyItem(me,id),have=(me.inv||[]).filter(x=>x===id).length,sellable=canSellItem(me,id),ic=document.createElement('span');ic.className='iico';ic.style.color=RAR[it.r][2];ic.innerHTML=icoH(id);
       col.append(buyTile(++i,it.n+(have?' ×'+have:''),ic,sellable?'Vender $ '+itemPrice(id):'$ '+itemPrice(id),(have?'own ':'')+(why?'poor':''),b=>{if(sellable&&why){sellItem(me,id);renderWeps();return}const w=buyItem(me,id);if(w){if(sellable){sellItem(me,id)}else sub(w,1.6)}renderWeps()},it.n+' ('+RAR[it.r][0]+' · '+CLASSES[it.c].n+'): '+it.d))}
     cols.append(col)}
   // granadas e corpo a corpo embaixo
@@ -5101,7 +5101,7 @@ function buyItem(f,id){const why=canBuyItem(f,id);if(why)return why;f.money-=ite
 function canSellItem(f,id){return prepT>0&&(f.paidR||[]).some(q=>q.id===id&&q.r===ZR.n)&&(f.inv||[]).includes(id)}
 function sellItem(f,id){if(!canSellItem(f,id))return;f.inv.splice(f.inv.indexOf(id),1);const k=f.paidR.findIndex(q=>q.id===id&&q.r===ZR.n);f.paidR.splice(k,1);f.money+=itemPrice(id);if(f===me)itemHud()}
 function dropItems(f){if(f.bg){const c=f.use;f.use=f.bg;endUse(f);f.use=c}f.bg=null;const L=(f.inv||[]).concat(f.pack||[]);f.inv=[];f.pack=[];if(f.use&&f.use.id!=='torreta'&&f.use.id!=='telefixo')endUse(f);
-  L.forEach((id,k)=>{const it=ITEMS[id],g=new T.Group();const box=new T.Mesh(new T.BoxGeometry(.42,.42,.42),new T.MeshStandardMaterial({color:CLASSES[it.c].c,emissive:CLASSES[it.c].c,emissiveIntensity:.5,roughness:.4}));box.position.y=.45;g.add(box);
+  L.forEach((id,k)=>{const it=ITEMS[id],g=new T.Group();const box=new T.Mesh(new T.BoxGeometry(.42,.42,.42),new T.MeshStandardMaterial({color:CLASSES[it.c].c,emissive:CLASSES[it.c].c,emissiveIntensity:.5,roughness:.4}));box.position.y=.45;g.add(box);{const dm=itemModel(id,.55);if(dm){box.material.visible=false;dm.position.y=-.25;box.add(dm)}}
     const ring=new T.Mesh(new T.RingGeometry(.45,.6,20),Basic(RAR[it.r][2],{transparent:true,opacity:.8,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;g.add(ring);
     const p=f.pos.clone();p.x+=(k%2?.5:-.5)*(k>0?1:0);g.position.copy(p);world.add(g);IDROPS.push({id,g,box,p})})}
 function idropTick(dt){for(let i=IDROPS.length-1;i>=0;i--){const d=IDROPS[i];d.box.rotation.y+=dt*2;d.box.position.y=.45+Math.sin(time*3)*.08;
@@ -5148,19 +5148,19 @@ function useItem(f,slot){slot=slot||0;
     case 'sapatos':consume(f);f.spdT=5;f.spdK=1.35;ifx(f,0xff5a5a);break;
     case 'supersalto':if(!f.ground){if(f===me)sub('Precisa estar no chão',1);return}consume(f);f.vy=Math.sqrt(2*24*9);f.ground=false;ifx(f,0xff8a5a);break;
     case 'pulseira':consume(f);f.invis=4;f.invP=f.pos.clone();if(f===me)sub('Invisível: só pode olhar em volta',2);break;
-    case 'sentinela':consume(f);{const own=f;const m=new T.Group(),b=new T.Mesh(new T.SphereGeometry(.22,14,10),M(0xdde6f2,{metalness:.5,roughness:.3})),e=new T.Mesh(new T.SphereGeometry(.09,10,8),Basic(0xff3a3a));e.position.z=-.18;m.add(b,e);scene.add(m);f.use={id,t:10,shots:3,cd:1,mesh:m};const u_=f.use;u_.ob=addObj({kind:'sentinela',pos:new T.Vector3(),hp:100,aabb:aabbOf(f.pos,.25,.5,.25,f.pos.y),team:f.team,owner:f,tick(){const P=m.position;this.pos.copy(P);this.aabb=aabbOf(P,.4,.8,.4,P.y-.4)},onDie(why){if(why==='tiro'){scene.remove(m);if(own.use===u_)own.use=null;else if(own.bg===u_)own.bg=null;if(own===me){sub('Seu robô sentinela foi destruído',1.6);itemHud()}}}})}break;
-    case 'retorno':consume(f);f.use={id,t:8,mark:f.pos.clone()};{const r=new T.Mesh(new T.RingGeometry(.4,.6,24),Basic(0xff5a5a,{transparent:true,opacity:.8,side:T.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.copy(f.pos).setY(f.pos.y+.05);world.add(r);f.use.mesh=r}if(f===me)sub('Marca feita: use de novo em até 8 s para voltar',2);break;
-    case 'caixavel':consume(f);{const p=frontPoint(f,2.5),g=new T.Group(),c=new T.Mesh(new T.BoxGeometry(.6,.4,.6),M(0xffb84a,{emissive:0x6a3a00})),a=new T.Mesh(new T.RingGeometry(2.8,3,40),Basic(0xffb84a,{transparent:true,opacity:.55,side:T.DoubleSide}));c.position.y=.2;a.rotation.x=-Math.PI/2;a.position.y=.04;g.add(c,a);g.position.copy(p);
+    case 'sentinela':consume(f);{const own=f;const m=new T.Group(),b=new T.Mesh(new T.SphereGeometry(.22,14,10),M(0xdde6f2,{metalness:.5,roughness:.3})),e=new T.Mesh(new T.SphereGeometry(.09,10,8),Basic(0xff3a3a));e.position.z=-.18;m.add(b,e);{const sm=itemModel('sentinela',.5);if(sm){b.visible=e.visible=false;sm.position.y=-.25;sm.rotation.y=Math.PI;m.add(sm)}}scene.add(m);f.use={id,t:10,shots:3,cd:1,mesh:m};const u_=f.use;u_.ob=addObj({kind:'sentinela',pos:new T.Vector3(),hp:100,aabb:aabbOf(f.pos,.25,.5,.25,f.pos.y),team:f.team,owner:f,tick(){const P=m.position;this.pos.copy(P);this.aabb=aabbOf(P,.4,.8,.4,P.y-.4)},onDie(why){if(why==='tiro'){scene.remove(m);if(own.use===u_)own.use=null;else if(own.bg===u_)own.bg=null;if(own===me){sub('Seu robô sentinela foi destruído',1.6);itemHud()}}}})}break;
+    case 'retorno':consume(f);f.use={id,t:8,mark:f.pos.clone()};{const r=new T.Mesh(new T.RingGeometry(.4,.6,24),Basic(0xff5a5a,{transparent:true,opacity:.8,side:T.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.copy(f.pos).setY(f.pos.y+.05);world.add(r);f.use.mesh=r;{const rm=itemModel('retorno',1);if(rm){r.material.opacity=0;rm.rotation.x=Math.PI/2;r.add(rm)}}}if(f===me)sub('Marca feita: use de novo em até 8 s para voltar',2);break;
+    case 'caixavel':consume(f);{const p=frontPoint(f,2.5),g=new T.Group(),c=new T.Mesh(new T.BoxGeometry(.6,.4,.6),M(0xffb84a,{emissive:0x6a3a00})),a=new T.Mesh(new T.RingGeometry(2.8,3,40),Basic(0xffb84a,{transparent:true,opacity:.55,side:T.DoubleSide}));c.position.y=.2;a.rotation.x=-Math.PI/2;a.position.y=.04;g.add(c,a);skinObj(g,'caixavel',.75,[a]);g.position.copy(p);
       addObj({kind:'caixavel',pos:p,mesh:g,t:15,team:f.team,owner:f,tick(dt){for(const o of fighters)if(o.alive&&o.team===this.team&&o.pos.distanceTo(this.pos)<3&&Math.abs(o.pos.y-this.pos.y)<1.5){o.spdT=3;o.spdK=1.3}}})}break;
-    case 'estacao':consume(f);{const p=frontPoint(f,1.5),g=new T.Group(),c=new T.Mesh(new T.CylinderGeometry(.35,.45,.7,16),M(0x5cf08a,{emissive:0x0d5a26})),a=new T.Mesh(new T.RingGeometry(2.85,3,40),Basic(0x5cf08a,{transparent:true,opacity:.55,side:T.DoubleSide}));c.position.y=.35;a.rotation.x=-Math.PI/2;a.position.y=.04;g.add(c,a);g.position.copy(p);
+    case 'estacao':consume(f);{const p=frontPoint(f,1.5),g=new T.Group(),c=new T.Mesh(new T.CylinderGeometry(.35,.45,.7,16),M(0x5cf08a,{emissive:0x0d5a26})),a=new T.Mesh(new T.RingGeometry(2.85,3,40),Basic(0x5cf08a,{transparent:true,opacity:.55,side:T.DoubleSide}));c.position.y=.35;a.rotation.x=-Math.PI/2;a.position.y=.04;g.add(c,a);skinObj(g,'estacao',.85,[a]);g.position.copy(p);
       addObj({kind:'estacao',pos:p,mesh:g,t:10,hp:100,aabb:aabbOf(p,.4,.8,.4,p.y),team:f.team,owner:f,tick(dt){for(const o of fighters)if(o.alive&&o.team===this.team&&o.pos.distanceTo(this.pos)<3)o.hp=Math.min(o.maxHp||100,o.hp+8*dt)}})}break;
     case 'barreira':consume(f);{const p=frontPoint(f,2),fx_=Math.abs(Math.sin(f.yaw))>Math.abs(Math.cos(f.yaw)),hx=fx_?.12:1.5,hz=fx_?1.5:.12;
       const m=new T.Mesh(new T.BoxGeometry(hx*2,2,hz*2),new T.MeshBasicMaterial({color:0x5ab8ff,map:hexTex(),transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide}));m.position.set(p.x,p.y+1,p.z);
       const bx=aabbOf(p,hx,2,hz,p.y);bx.mt='barreira';addObj({kind:'barreira',pos:p,mesh:m,box:bx,aabb:bx,hp:600,t:25,team:f.team})}break;
     case 'torreta':consume(f);{const p=frontPoint(f,1.4),g=new T.Group(),base=new T.Mesh(new T.CylinderGeometry(.3,.4,.5,12),M(0x3a4258,{metalness:.6})),head=new T.Group(),hb=new T.Mesh(new T.BoxGeometry(.4,.3,.5),M(0xb98cff,{metalness:.5})),gun=new T.Mesh(new T.CylinderGeometry(.05,.05,.6,8),M(0x222222));
-      gun.rotation.x=Math.PI/2;gun.position.z=-.45;const lamp=new T.Mesh(new T.SphereGeometry(.07,8,6),Basic(0x4aff6a));lamp.position.set(0,.2,0);head.add(hb,gun,lamp);head.position.y=.7;base.position.y=.25;g.add(base,head);g.position.copy(p);g.rotation.y=f.yaw;
+      gun.rotation.x=Math.PI/2;gun.position.z=-.45;const lamp=new T.Mesh(new T.SphereGeometry(.07,8,6),Basic(0x4aff6a));lamp.position.set(0,.2,0);head.add(hb,gun,lamp);head.position.y=.7;base.position.y=.25;g.add(base,head);{const tm=itemModel('torreta',1);if(tm){base.visible=hb.visible=gun.visible=false;lamp.position.set(-.05,-.2,.0);tm.rotation.y=Math.PI/2;tm.position.y=-.7;head.add(tm)}}g.position.copy(p);g.rotation.y=f.yaw;
       addObj({kind:'torreta',pos:p,mesh:g,head,lamp,yaw:f.yaw,hp:150,aabb:aabbOf(p,.35,.9,.35,p.y),team:f.team,owner:f,cd:0,warn:0,tick:turretTick})}break;
-    case 'telefixo':consume(f);{const p=frontPoint(f,1.2),g=new T.Group(),pad=new T.Mesh(new T.CylinderGeometry(.6,.65,.12,20),M(0x3a4258,{metalness:.6})),r=new T.Mesh(new T.RingGeometry(.4,.55,24),Basic(0xb98cff,{transparent:true,opacity:.9,side:T.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=.13;pad.position.y=.06;g.add(pad,r);g.position.copy(p);
+    case 'telefixo':consume(f);{const p=frontPoint(f,1.2),g=new T.Group(),pad=new T.Mesh(new T.CylinderGeometry(.6,.65,.12,20),M(0x3a4258,{metalness:.6})),r=new T.Mesh(new T.RingGeometry(.4,.55,24),Basic(0xb98cff,{transparent:true,opacity:.9,side:T.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=.13;pad.position.y=.06;g.add(pad,r);skinObj(g,'telefixo',1.3);g.position.copy(p);
       const ob=addObj({kind:'telefixo',pos:p,mesh:g,hp:80,aabb:aabbOf(p,.6,.3,.6,p.y),team:f.team,owner:f,onDie(){if(f.use&&f.use.placed===ob){f.use=null;if(f===me){sub('Seu teletransportador foi destruído',2);itemHud()}}}});f.use={id,placed:ob};if(f===me)sub('Máquina colocada: use de novo para voltar até ela',2)}break;
     case 'fios':if(!wireSpot(f)){if(f===me)banner('Local inválido','Mire numa parede que tenha outra parede na frente a até 10 m',2.2);return}consume(f);f.use={id,left:2};placeWire(f,f.use);break;
     case 'drone':if(f!==me)return;consume(f);droneStart();break;
@@ -5181,7 +5181,16 @@ function shieldItemOn(f){f.shieldItem=true;f.shield=true;f.shieldHp=f.use.hp;ens
 function shieldItemOff(f){if(!f.shieldItem)return;f.shieldItem=false;f.shield=f.slot==='main'&&isShield(f.main);if(f.model.shieldM)f.model.shieldM.visible=f.shield;setHeroWeapon(f.model,f.prim,f.cur,f.mel,f.shield);if(f===me)FPV.k='x'}
 // arma de item na mão (modelo simples até chegarem os modelos 3D)
 const IGUNC={cura:[0x5cf08a,0xeafff0],portal:[0xff8a2a,0x3aa8ff],flashparede:[0xf2f2f2,0xffffaa],raiox:[0x5ac8ff,0xd8f4ff],ancora:[0x3a7bff,0xbfd6ff]};
-function itemGunMesh(id,k){const [c1,c2]=IGUNC[id]||[0xaaaaaa,0xffffff];k=k||1;const g=new T.Group();
+const IMOD={ready:false,loading:false,parts:{}};
+const IPARTS={cura:[4],portal:[9],ancora:[8],flashparede:[6],raiox:[11],barreira:[13],estacao:[5],reviver:[1],caixavel:[2],fumacas:[15],bombardeio:[3],sentinela:[12],escudo:[17],sapatos:[20,21],supersalto:[7,22,23,24],teleporte:[14],pulseira:[19],retorno:[18],fios:[0],torreta:[10],telefixo:[16]};
+function itemModelLoad(){if(IMOD.loading)return;IMOD.loading=true;new T.GLTFLoader().load('models/itens/Itens01.glb',g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{const m=/tripo_part_(\d+)/.exec(o.name||'');if(m&&o.isMesh){o.castShadow=true;IMOD.parts[+m[1]]=o}});IMOD.ready=true},undefined,()=>{IMOD.loading=false})}
+// modelo do item, com a base no chão (y=0), centrado em x/z e com a maior medida = size
+function itemModel(id,size){if(!IMOD.ready||!IPARTS[id])return null;const G=new T.Group();for(const n of IPARTS[id]){const P=IMOD.parts[n];if(!P)continue;const c=P.clone();P.matrixWorld.decompose(c.position,c.quaternion,c.scale);G.add(c)}
+  const b=new T.Box3().setFromObject(G),c=b.getCenter(new T.Vector3()),sz=b.getSize(new T.Vector3()),k=size/Math.max(sz.x,sz.y,sz.z,1e-4);G.position.set(-c.x,-b.min.y,-c.z);const W=new T.Group();W.add(G);W.scale.setScalar(k);W.userData.h=sz.y*k;return W}
+function skinObj(g,id,size,keep){const m=itemModel(id,size);if(!m)return null;for(const c of g.children)if(!keep||!keep.includes(c))c.visible=false;g.add(m);return m}
+const ICON_IDS=new Set(Object.keys(IPARTS));
+const icoH=id=>ICON_IDS.has(id)?'<img class="iic" src="img/it/'+id+'.png" alt="">':(ITEMS[id]?ITEMS[id].i:'');
+function itemGunMesh(id,k){{const m=itemModel(id,.62*(k||1));if(m){const H=new T.Group();m.rotation.y=Math.PI;m.position.y=-(m.userData.h||.2)*.55;H.add(m);return H}}const [c1,c2]=IGUNC[id]||[0xaaaaaa,0xffffff];k=k||1;const g=new T.Group();
   const body=new T.Mesh(boxGeo(.42*k,.14*k,.12*k),M(c1,{metalness:.4,roughness:.35,emissive:c1,emissiveIntensity:.15}));body.position.x=-.12*k;
   const grip=new T.Mesh(boxGeo(.08*k,.18*k,.09*k),M(0x2a2f3a));grip.position.set(.02*k,-.13*k,0);grip.rotation.z=-.25;
   const bar=new T.Mesh(new T.CylinderGeometry(.04*k,.05*k,.3*k,12),M(0x2a2f3a,{metalness:.6}));bar.rotation.z=Math.PI/2;bar.position.x=-.45*k;
@@ -5191,7 +5200,7 @@ function itemGunMesh(id,k){const [c1,c2]=IGUNC[id]||[0xaaaaaa,0xffffff];k=k||1;c
   g.add(body,grip,bar,glow,tank);return g}
 function handItemTick(f){const h=f.model;if(!h||!h.guns)return;const want=f.shieldItem?'shield':f.use&&f.use.gun?f.use.id:'';
   if(want){for(const k in h.guns)h.guns[k].visible=false;if(h.dualLs)for(const q in h.dualLs)h.dualLs[q].visible=false;if(h.dualL)h.dualL.visible=false}
-  if(want==='shield'&&h.shieldM&&!h.shieldM.visible)h.shieldM.visible=true;
+  if(want==='shield'&&h.shieldM){if(!h.shieldM.visible)h.shieldM.visible=true;if(!h.shModel&&IMOD.ready){const sm=itemModel('escudo',1.15);if(sm){sm.rotation.y=Math.PI;sm.position.y=-.58;h.shieldM.add(sm);h.shModel=sm;for(const c of h.shieldM.children)if(c!==sm)c.visible=false}}}
   if(f._ig===want)return;if(f._igM){f._igM.parent&&f._igM.parent.remove(f._igM);f._igM=null}f._ig=want;
   if(!want){setHeroWeapon(h,f.prim,f.cur,f.mel,f.shield);return}if(want==='shield')return;
   const g=new T.Group();g.position.set(0,-.5,-.05);g.quaternion.copy(GUN_Q);g.add(itemGunMesh(want));h.arm.add(g);f._igM=g}
@@ -5289,7 +5298,7 @@ function tabConfirm(){if(!TAB)return;const {u,o,marks}=TAB;tabClose();if(!marks.
   u.left-=marks.length;if(u.left<=0)f.use=null;else sub('Sobrou '+u.left+': use o item de novo nesta rodada',2);itemHud()}
 
 /* ---- a cada quadro ---- */
-function itemsTick(dt){if(!itemsOn())return;spotTick();idropTick(dt);portalTick(dt);
+function itemsTick(dt){if(!itemsOn())return;if(!IMOD.loading)itemModelLoad();spotTick();idropTick(dt);portalTick(dt);
   for(const o of IOBJ.slice()){if(o.t!=null){o.t-=dt;if(o.t<=0){killObj(o);continue}}if(o.tick)o.tick(dt)}
   for(const f of fighters){handItemTick(f);if(f.pull){const P=f.pull;P.t-=dt;const v=P.to.clone().sub(f.pos),L=v.length();
       if(!P.line){P.line=new T.Line(new T.BufferGeometry().setFromPoints([f.pos.clone(),P.hit]),new T.LineBasicMaterial({color:0x3a8bff}));scene.add(P.line)}
@@ -5317,19 +5326,19 @@ function useTick(f,dt){const u=f.use;if(!u)return;if(u.cd>0)u.cd-=dt;
 let _ihT=0;
 function itemHud(){const el=$('itemChip');if(!el)return;const on=itemsOn()&&me.alive;el.style.display=on?'':'none';const btns=[document.querySelector('.ctl[data-id="item"]'),document.querySelector('.ctl[data-id="item2"]')];
   const sv=slotView(me),lab=k=>{const u=me.use&&me.use.slot===k?me.use:me.bg&&me.bg.slot===k?me.bg:null;if(u)return {u,id:u.id};const i=sv[k];return i!=null?{id:me.inv[i]}:null};
-  btns.forEach((b,k)=>{if(!b)return;const L_=lab(k);b.hidden=!on||(k===1&&!L_);const sp=b.querySelector('span');if(sp)sp.textContent=L_?(L_.u?(L_.u===me.use?'Usar':'Voltar'):ITEMS[L_.id].n.split(' ')[0]):'Item '+(k+1)});if(!on)return;
+  btns.forEach((b,k)=>{if(!b)return;const L_=lab(k);b.hidden=!on||(k===1&&!L_);{let im=b.querySelector('img.ictl');if(!im){im=document.createElement('img');im.className='ictl';im.alt='';b.prepend(im)}const ii=L_&&ICON_IDS.has(L_.id)?L_.id:'';if(im.dataset.i!==ii){im.dataset.i=ii;if(ii)im.src='img/it/'+ii+'.png'}b.classList.toggle('hasico',!!ii)}const sp=b.querySelector('span');if(sp)sp.textContent=L_?(L_.u?(L_.u===me.use?'Usar':'Voltar'):ITEMS[L_.id].n.split(' ')[0]):'Item '+(k+1)});if(!on)return;
   const u=me.use,inv=me.inv||[];let t='';
-  if(u){const it=ITEMS[u.id];t=it.i+' '+it.n+(u.gun&&u.id!=='portal'?' · '+u.shots+' tiro(s)':'')+(u.id==='fios'?' · '+u.left+' fio(s)':'')+(u.id==='retorno'?' · volte em '+Math.ceil(u.t)+' s':'')+(u.id==='telefixo'?' · toque para voltar':'')+(u.id==='fumacas'||u.id==='bombardeio'?' · '+u.left+' marca(s)':'')+(u.id==='drone'?' · '+DRN.shots+' tiro(s)':'')}
+  if(u){const it=ITEMS[u.id];t=icoH(u.id)+' '+it.n+(u.gun&&u.id!=='portal'?' · '+u.shots+' tiro(s)':'')+(u.id==='fios'?' · '+u.left+' fio(s)':'')+(u.id==='retorno'?' · volte em '+Math.ceil(u.t)+' s':'')+(u.id==='telefixo'?' · toque para voltar':'')+(u.id==='fumacas'||u.id==='bombardeio'?' · '+u.left+' marca(s)':'')+(u.id==='drone'?' · '+DRN.shots+' tiro(s)':'')}
   {const q=portalsOf(me);if(q)t=(t?t+' · ':'◎ Portais ')+Math.ceil(q.t)+' s'+(q.b?'':' · falta o 2º')}
-  const ks=[KEYB('item'),KEYB('item2')];const L=[0,1].map(k=>{const L_=lab(k);if(!L_||L_.u===me.use)return '';return '<b>'+keyName(ks[k])+'</b> '+ITEMS[L_.id].i+' '+ITEMS[L_.id].n+(L_.u?' (guardado)':'')}).filter(Boolean).join('  ');
+  const ks=[KEYB('item'),KEYB('item2')];const L=[0,1].map(k=>{const L_=lab(k);if(!L_||L_.u===me.use)return '';return '<b>'+keyName(ks[k])+'</b> '+icoH(L_.id)+' '+ITEMS[L_.id].n+(L_.u?' (guardado)':'')}).filter(Boolean).join('  ');
   el.innerHTML=(t?t+(L?'<br>':''):'')+(L||(t?'':'<span>Sem item</span>'))}
 function itemHudT(){_ihT-=1/60;if(_ihT>0)return;_ihT=.5;itemHud()}
 
 /* ---- escolha de classe (1:30) e catálogo ---- */
 let CLS_T=0,clsTimer=null,clsAfter=null;
-function classUI(el){let h='<div class="kitrow">'+S.kit4.map((id,r)=>'<span style="--rc:'+RAR[r][2]+'"><em>'+RAR[r][0]+'</em><b>'+ITEMS[id].i+' '+ITEMS[id].n+'</b></span>').join('')+'</div><p class="whint">Você leva <b>1 item de cada raridade</b>: toque num item para trocar o da mesma raridade. Na partida você compra esses à vontade e pode ter até '+MAXHOLD+' ao mesmo tempo (um em cada botão). Comum $300 · Raro $500 · Épico $1000 · Lendário $1500.</p>';
+function classUI(el){let h='<div class="kitrow">'+S.kit4.map((id,r)=>'<span style="--rc:'+RAR[r][2]+'"><em>'+RAR[r][0]+'</em><b>'+icoH(id)+' '+ITEMS[id].n+'</b></span>').join('')+'</div><p class="whint">Você leva <b>1 item de cada raridade</b>: toque num item para trocar o da mesma raridade. Na partida você compra esses à vontade e pode ter até '+MAXHOLD+' ao mesmo tempo (um em cada botão). Comum $300 · Raro $500 · Épico $1000 · Lendário $1500.</p>';
   for(const c in CLASSES){const C=CLASSES[c];h+='<h4 style="color:'+C.c+';margin:10px 0 4px">'+C.n+' <span style="opacity:.6;font-weight:400;font-size:12px">'+C.d+'</span></h4><div class="itrow">';
-    for(const id of classItems(c)){const it=ITEMS[id],R_=RAR[it.r],on=S.kit4.includes(id);h+='<button type="button" class="itb'+(on?' sel':'')+'" data-i="'+id+'" style="--rc:'+R_[2]+'"><i>'+it.i+'</i><b>'+it.n+'</b><em>'+R_[0]+' · $ '+R_[1]+'</em><span>'+it.d+'</span></button>'}h+='</div>'}
+    for(const id of classItems(c)){const it=ITEMS[id],R_=RAR[it.r],on=S.kit4.includes(id);h+='<button type="button" class="itb'+(on?' sel':'')+'" data-i="'+id+'" style="--rc:'+R_[2]+'"><i>'+icoH(id)+'</i><b>'+it.n+'</b><em>'+R_[0]+' · $ '+R_[1]+'</em><span>'+it.d+'</span></button>'}h+='</div>'}
   el.innerHTML=h;for(const b of el.querySelectorAll('.itb'))b.onclick=()=>{const id=b.dataset.i;S.kit4[ITEMS[id].r]=id;S.kit4=fixKit(S.kit4);save();classUI(el)}}
 function openEquip(){classUI($('equipBody'));show('pEquip')}
 function equipBack(){S.kit4=fixKit(S.kit4);save();show('menu')}

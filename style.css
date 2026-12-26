@@ -517,3 +517,8 @@ body.campo #tc{display:none}
 
 .bt{position:relative}.bt u.ammo{position:absolute;left:6px;bottom:5px;width:26px;height:20px;color:#ffd34a;text-decoration:none}.bt u.ammo svg{width:100%;height:100%}.bt small.wsub{display:block;font-size:10px;color:#9fc4ff;margin-top:-2px}
 body.bstyle .ctl[data-id=prone]{display:none!important}
+
+body.droneon .ctl:not([data-id=fire]):not([data-id=jump]):not([data-id=crouch]):not([data-id=stick]):not([data-id=look]){display:none!important}body.droneon #tr{visibility:hidden}
+body.droneon .ctl[data-id=jump] span{font-size:0}body.droneon .ctl[data-id=jump] span::after{content:'Subir';font-size:13px}body.droneon .ctl[data-id=crouch] span{font-size:0}body.droneon .ctl[data-id=crouch] span::after{content:'Descer';font-size:13px}
+
+body.cbfold #campoBar>button:not(#cbFold){display:none}#campoBar #cbFold{background:#ffd34a;color:#111;font-weight:700}

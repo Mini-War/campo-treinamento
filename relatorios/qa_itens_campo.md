@@ -1,5 +1,74 @@
 # Relatório de QA: itens no Campo de treino e no Plante a Bomba
 
+# Teste 4: armas novas, itens novos e Campo (26/12/2026)
+
+Testei as armas numa partida de Plante a Bomba contra bots (mapa Véspera) e no mata-mata estilo bomba (Véspera). Os itens testei no Campo de treino. As armas de item foram usadas como o jogador faz: 3ª pessoa, mira e clique.
+
+## O que NÃO funciona (resumo)
+1. **Erro de JavaScript e mistura de "kit" (grave).** O jogo usa a mesma palavra `kit` para duas coisas diferentes: o **kit de desarme** e a **lista dos 4 itens** do jogador. Consequências que vi:
+   - Erro no console: `b.kit.filter is not a function` em `botBuyItem` (linha ~5307). Apareceu em 2 partidas. Acontece quando um bot compra o kit de desarme: aí o kit dele vira `true` em vez de lista.
+   - Na loja do time **defensor**, o "Kit de desarme" aparece como **"Já tem"** sem ter sido comprado, porque a lista de itens conta como kit. Pelo código, quem tem itens desarma a bomba na metade do tempo (3,5 s em vez de 7) sem comprar nada. Screenshot: `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/w_kit_defensor.png`
+   - Quando um bot morre, a lista de itens dele é apagada (`kit` volta a `false`). Matei um bot e a lista dele ficou `false`, então ele não compra mais itens. Logo no começo da partida um dos 5 bots já estava com `false`.
+   - Na virada do intervalo (rodada 13) o jogo também zera `kit` de todos.
+2. **Granada de verdade não derruba o boneco aliado** com "Morte: ligada". Uma explosão do jogador com 150 de dano ao lado do aliado não fez nada (vida 40, 0 de dano), porque o jogo não deixa machucar aliado. A mensagem do botão diz "uma granada derruba o aliado", mas não derruba. Só derrubei o aliado chamando o dano direto pelo código. Depois disso, o Reviver trouxe o aliado de volta com 50 de vida.
+3. **Arma de âncora não sobe em plataforma.** Mirei no alto da plataforma de 8 m: a corda puxou até a parede, mas eu caí e terminei no chão (altura 0), ao lado dela. O resto da âncora funciona (veja a tabela).
+4. **Escudo:** em 1ª pessoa o visor fica na frente, mas tem uma **faixa amarela opaca bem na altura da mira**, que atrapalha ver o alvo (`/tmp/claude-0/s/882502477861/scratchpad/qa_itens/c_escudo_1p.png`). Em 3ª pessoa não vi o escudo no corpo do personagem (`/tmp/claude-0/s/882502477861/scratchpad/qa_itens/c_escudo_3p.png`). O placar no canto mostra "Escudo + Sombra 20/∞" enquanto o escudo está na mão.
+5. **Em 3ª pessoa é difícil acertar objetos pequenos** (robô sentinela, torreta, fio). A mesma rajada de M4 que tirou 104 da torreta em 1ª pessoa tirou só 26 em 3ª pessoa. Num teste em 3ª pessoa, 2 balas mirando o robô não acertaram nada. Para quebrar o fio precisei de 3 rajadas. Em 1ª pessoa a M4 quebrou o robô (100 de vida) com 5 balas. **A Ceifadora errou o robô 3 de 3 vezes** (sem acerto), mas na torreta ela acerta (−120). Ou seja, um tiro certo no robô deve quebrar, mas o alvo é muito difícil de acertar.
+6. **Faca:** o 1º golpe de frente tirou **75** (o esperado era 50); o 2º golpe matou. Pelas costas matou com um golpe. A velocidade com a faca na mão sobe para 1,15 (certo).
+7. **Detalhes menores:**
+   - O flash pela parede e o bombardeio usam o relógio real (`setTimeout`), não o do jogo. O ponto branco aparece e o flash estoura uns 0,43 a 0,5 s depois, como pedido, mas o tempo não para se o jogo pausar.
+   - Num 1º teste o Reviver depois da "morte ligada" não reviveu. No teste seguinte reviveu normal (em 4 s, com 50 de vida). Não consegui repetir a falha.
+
+## Armas
+| Pedido | Resultado |
+|---|---|
+| Loja do **alien** (alien1) | Pistolas: **Faísca, Coice [Espingarda], Vespa, Trovão**. Médias: Colmeia, Martelo [Espingarda], Tufão [Espingarda], Moedor [Supermetralhadora]. Fuzis: Tríade, Veredito, **Fúria**. Snipers: Falcão, Ceifadora. Sem Sussurro e sem Sombra. OK |
+| Loja do **soldado** (sold1) | Pistolas: **Sussurro**, Coice, Vespa, Trovão. Fuzis: Tríade, Veredito, **Sombra**. Sem Faísca e sem Fúria. A pistola inicial do soldado no mata-mata é a Sussurro. OK |
+| Armas que saíram | Gêmeas, Tambor, Titã, Relâmpago e os escudos não aparecem na loja. OK |
+| Símbolo de munição | Todas as armas da loja têm o símbolo de munição. OK |
+| Corpo a corpo | Só Faca. OK |
+| Vespa | 12 balas, rajada de 3. OK |
+| Colmeia | 25 balas, dano 12. OK |
+| Ceifadora | usa o modelo da antiga Relâmpago (modelo `svd`, o mesmo da Relâmpago); a Relâmpago está escondida. OK |
+| Recuo do Trovão | 1 tiro levanta a mira em 0,046 (ângulo em radianos) e ela volta sozinha a 0 em uns 0,9 s. OK |
+| Recuo da Fúria | Segurando o tiro a mira sobe sem parar (0,014 → 0,111 em 1,2 s, 8 balas). Soltou: volta a 0 em uns 0,6 s. OK |
+| Espalhamento (mira = quanto o tiro abre) | Fúria: parado 0,002 · andando 0,365 · pulando 0,575 · com mira andando 0,273. Sombra: 0,002 · 0,309 · 0,486. Veredito: 0,001 · 0,224 · 0,354. Snipers (Falcão e Ceifadora): **com mira parado 0**, com mira andando 0,5, com mira pulando 0,45, sem mira parado 0,08. Agachado abre ainda menos. Ou seja, parado é certeiro e andando/pulando abre muito. OK |
+| Passos sem barulho | Pelo código: andando agachado ou mirando não toca passos (`if(f.stance||f.zoom)return`). Não medi o som de verdade. |
+| Deitar | No Plante a Bomba a tecla X não deita (a postura continua em pé). OK |
+| Regra de rodadas | 13×11 acaba · 13×12 continua · 14×12 acaba · 12×12 continua · 15×13 acaba. OK |
+| Troca de lado | Da rodada 12 para a 13 o lado troca (dinheiro volta para $800). Na prorrogação, 24→25, 25→26 e 26→27: o lado troca **em toda rodada** e o dinheiro fica $4000. OK |
+| Mata-mata estilo bomba | Mesmas armas, recuo e espalhamento. A troca de personagem para alien não mudou a loja no meu teste (não consegui reabrir a loja depois que a compra acabou), então o lado alien no mata-mata ficou **sem conferir**. |
+
+## Itens
+| Item / pedido | Resultado |
+|---|---|
+| **Escudo** | Liga com 490 de vida e não deixa atirar (0 balas gastas segurando o tiro). Boneco atirando pela frente por 6 s: **minha vida 100**, o escudo perdeu 24. De costas: perdi 24 de vida. Usar de novo guarda. Dano de 500 quebra o escudo e encerra. Funciona; veja o problema 4 sobre o visor. |
+| **Arma de âncora** | Começa com 2 tiros. Tiro na parede a 19 m: puxou 19 m e sobrou 1 tiro. Alvo a 60 m: recusado (não puxa e não gasta o tiro). 2º tiro na parede: puxou e acabou. Corda azul: veja `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/c_ancora.png`. Não sobe em plataforma (problema 3). |
+| **Armas de item na mão** | Cura, Portais, Raio-X, Flash e Âncora aparecem na mão em 3ª pessoa e somem ao guardar. Em 1ª pessoa aparece a arma verde da cura (`/tmp/claude-0/s/882502477861/scratchpad/qa_itens/c_cura_mao_1p.png`). OK |
+| **Fios** | Mirando no vazio aparece o banner grande "Local inválido". Na parede: o fio vai de parede a parede (7,94 m). Inimigo que passa fica preso: `tieT` 1 s, velocidade ×0,35, cego por 2,6 s, marcado por 0,8 s. Depois de 1 s ele solta e o fio continua. O mesmo inimigo não é pego de novo antes de 1,5 s; depois disso é pego. Um 2º inimigo também é pego. Inimigo a 5 m não vê o fio; a 2 m vê. Tiro quebra o fio. OK |
+| **Flash pela parede** | O ponto branco aparece e o boneco atrás fica cego uns 0,43 s depois do tiro. OK |
+| **Raio-X e marcações** | A marca agora é uma **silhueta** (grupo de 6 peças, não o cilindro). Cada marcação dura 1,7 s (era 1 s: +70%). O vermelho ficou ligado uns 5,5 s seguidos com a janela. `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/c_raiox.png`. OK |
+| **Robô sentinela** | Cada marcação fica visível uns 1,5 a 1,75 s. O robô tem 100 de vida e quebra com 5 balas de M4 em 1ª pessoa. Com a Ceifadora não consegui acertar (problema 5). |
+| **Drone** | Com o drone, a tela fica com `droneon`. **No celular** só aparecem direcional, Atirar, "Subir" e "Descer". A arma e o corpo do personagem somem. Usar o item de novo encerra e o resto dos botões volta. `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/c_drone.png`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/c_drone_cel.png`. OK |
+| **Pulseira** | Invisível com opacidade 0,25. Quando acaba, volta para **1**. Andando também volta para 1. OK |
+| **Portal alto** | Com o portal a 2,07 m e até a 2,61 m de altura, você entra andando **e** pulando e sai no outro portal. OK |
+| **Fumaça e Bombardeio** | A fumaça agora tem tamanho `big` 1,7. Dano do bombardeio por distância da marca: 0 m: 78 · 3 m: 109 · 5 m: 101 · 7 m: 41 · 9 m: 0 (a área chega a uns 7–8 m). OK |
+
+## Campo de treino
+| Pedido | Resultado |
+|---|---|
+| Botão "Treino ▴" | Recolhe: só ele fica e muda para "Treino ▾" (`/tmp/claude-0/s/882502477861/scratchpad/qa_itens/c_recolhido.png`). OK |
+| Colete | O botão cicla "Com colete" → "Colete + capacete" → "Sem colete". O boneco ganha colete 100 e capacete, e o colete e o capacete **aparecem no boneco** (`/tmp/claude-0/s/882502477861/scratchpad/qa_itens/c_colete.png`). OK |
+| Morte ligada | Pelo código o aliado cai e o Reviver traz com 50. O boneco inimigo cai e **levanta em 2,8 s** com 100 de vida. Com **granada de verdade não derruba** o aliado (problema 2). |
+| Bonecos atiram | Perdi 8 de vida em 6 s. Com a pulseira: 0. Atrás da barreira: 0. OK |
+| Clicar nos botões no PC | No navegador de teste, com o mouse preso, o clique vai para a tela do jogo e não para os botões. Não consegui soltar o mouse com Esc nesse navegador, então **não deu para confirmar** como fica no PC de verdade. No celular o toque funciona. |
+
+Nenhum outro erro de JavaScript além do `b.kit.filter` do problema 1.
+
+Scripts: `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/t4c.js`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/t4d.js`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/w5.js`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/w6.js`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/mob.js` (e os outros t4*.js).
+
+---
+
 # Teste 3: itens sem classe, 2 botões (26/12/2026)
 
 Testei as regras novas: 4 itens escolhidos em Equipamentos, até 2 ao mesmo tempo, botão do item 1 (H) e do item 2 (Y), e portais separados por jogador. Testei no Campo de treino e numa partida de Plante a Bomba contra bots no mapa Véspera. As armas de item foram usadas como o jogador faz: 3ª pessoa, mira na parede e clique de tiro. **Nenhum erro de JavaScript apareceu em nenhum teste.**

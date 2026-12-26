@@ -4376,7 +4376,7 @@ function startTraining(){
 }
 function startMatch(m,cfg){
   document.body.classList.remove('campo');
-  for(const o of IOBJ.slice())killObj(o);for(const d of IDROPS)world.remove(d.g);IDROPS.length=0;PORTALS=null;clearPairs();droneEnd();tabClose();TEAMPACK[0]=[];TEAMPACK[1]=[];me.cls=null;me.kit=null;me.inv=[];me.pack=[];me.use=null;me.invis=0;me.paidR=[];
+  for(const o of IOBJ.slice())killObj(o);for(const d of IDROPS)world.remove(d.g);IDROPS.length=0;PORTALS=null;clearPairs();droneEnd();tabClose();TEAMPACK[0]=[];TEAMPACK[1]=[];me.cls=null;me.kit=null;me.inv=[];me.pack=[];me.use=null;me.bg=null;me.invis=0;me.paidR=[];
   if(mode==='mp'&&m!=='mp')netClose();
   clearInput();resetCommon();mode=m;paused=false;G=Object.assign({},cleanCfg(cfg));teamStyle(G.mode==='zombi'||G.mode==='infec');me.joined=false;
   if(roundMode()){G.time=0;G.limit=0}ZR.n=1;ZR.phase='play';ZR.t=0;ZR.kd=null;ZR.zero=false;ZR.kings=null;
@@ -5001,12 +5001,12 @@ function hexTex(col){const c=document.createElement('canvas');c.width=c.height=1
 
 /* ---- inventário: comprar, pegar do chão, mochila do time ---- */
 function teamHas(f,id){return fighters.some(o=>o!==f&&o.team===f.team&&((o.inv||[]).includes(id)||(o.use&&o.use.id===id)||(id==='torreta'&&IOBJ.some(b=>b.kind==='torreta'&&b.owner===o))))}
-function canBuyItem(f,id){if(!itemsOn()||!f.alive)return 'Só no Plante a Bomba';if((f.inv||[]).length>=MAXHOLD)return 'Você já tem '+MAXHOLD+' itens: use um antes';
+function canBuyItem(f,id){if(!itemsOn()||!f.alive)return 'Só no Plante a Bomba';if(f.kit&&!f.kit.includes(id))return 'Esse item não está entre os seus 4';if((f.inv||[]).length+(f.bg?1:0)>=MAXHOLD)return 'Você já tem '+MAXHOLD+' itens: use um antes';
   if(id==='torreta'&&IOBJ.some(b=>b.kind==='torreta'&&b.owner===f))return 'Sua torreta ainda está no mapa';if((f.money||0)<itemPrice(id))return 'Dinheiro insuficiente';return ''}
 function buyItem(f,id){const why=canBuyItem(f,id);if(why)return why;f.money-=itemPrice(id);f.inv=f.inv||[];f.inv.push(id);(f.paidR=f.paidR||[]).push({id,r:ZR.n});if(f===me){sfx.pick();itemHud()}return ''}
 function canSellItem(f,id){return prepT>0&&(f.paidR||[]).some(q=>q.id===id&&q.r===ZR.n)&&(f.inv||[]).includes(id)}
 function sellItem(f,id){if(!canSellItem(f,id))return;f.inv.splice(f.inv.indexOf(id),1);const k=f.paidR.findIndex(q=>q.id===id&&q.r===ZR.n);f.paidR.splice(k,1);f.money+=itemPrice(id);if(f===me)itemHud()}
-function dropItems(f){const L=(f.inv||[]).concat(f.pack||[]);f.inv=[];f.pack=[];if(f.use&&f.use.id!=='torreta'&&f.use.id!=='telefixo')endUse(f);
+function dropItems(f){if(f.bg){const c=f.use;f.use=f.bg;endUse(f);f.use=c}f.bg=null;const L=(f.inv||[]).concat(f.pack||[]);f.inv=[];f.pack=[];if(f.use&&f.use.id!=='torreta'&&f.use.id!=='telefixo')endUse(f);
   L.forEach((id,k)=>{const it=ITEMS[id],g=new T.Group();const box=new T.Mesh(new T.BoxGeometry(.42,.42,.42),new T.MeshStandardMaterial({color:CLASSES[it.c].c,emissive:CLASSES[it.c].c,emissiveIntensity:.5,roughness:.4}));box.position.y=.45;g.add(box);
     const ring=new T.Mesh(new T.RingGeometry(.45,.6,20),Basic(RAR[it.r][2],{transparent:true,opacity:.8,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;g.add(ring);
     const p=f.pos.clone();p.x+=(k%2?.5:-.5)*(k>0?1:0);g.position.copy(p);world.add(g);IDROPS.push({id,g,box,p})})}
@@ -5019,7 +5019,7 @@ function itemsNewRound(swap){
   for(const d of IDROPS)world.remove(d.g);IDROPS.length=0;
   // mochila: quem sobreviveu entrega para o time; o que ninguém pegar some depois da compra
   TEAMPACK[0]=[];TEAMPACK[1]=[];
-  for(const f of fighters){if(f.alive&&f.pack&&f.pack.length)for(const id of f.pack)TEAMPACK[f.team]&&TEAMPACK[f.team].push(id);f.pack=[];f.use=null;f.spdT=0;f.invis=0;f.spots=[]}
+  for(const f of fighters){if(f.alive&&f.pack&&f.pack.length)for(const id of f.pack)TEAMPACK[f.team]&&TEAMPACK[f.team].push(id);f.pack=[];f.use=null;f.bg=null;f.spdT=0;f.invis=0;f.spots=[]}
   for(const o of IOBJ.slice())if(!(o.kind==='torreta'&&!swap))killObj(o);
   PORTALS=null;clearPairs();DRN.on=false;if(DRN.mesh){scene.remove(DRN.mesh);DRN.mesh=null}tabClose();
   if(swap)for(const f of fighters){f.inv=[];f.itemRound=0}
@@ -5032,7 +5032,12 @@ function packExpire(){TEAMPACK[0]=[];TEAMPACK[1]=[]}
 /* ---- usar ---- */
 function endUse(f){const u=f.use;if(!u)return;f.use=null;if(u.mesh){scene.remove(u.mesh);world.remove(u.mesh)}if(f===me){itemHud();if(u.gun)sub('',.1)}}
 function consume(f){const k=Math.min(f._slot||0,f.inv.length-1);if(G.mode==='campo'&&f===me){itemHud();return f.inv[k]}const id=f.inv.splice(k,1)[0];if(f===me)itemHud();return id}
-function useItem(f,slot){slot=slot||0;f._slot=slot;if(!itemsOn()||!f.alive||prepT>0&&!['torreta','fios','telefixo','barreira','caixavel'].includes(f.inv&&f.inv[slot]))return;
+function slotView(f){if(G.mode==='campo'&&f===me){const m={};(f.inv||[]).forEach((id,i)=>{if(i<2)m[i]=i});return m}const occ=new Set();if(f.use&&f.use.slot!=null)occ.add(f.use.slot);if(f.bg&&f.bg.slot!=null)occ.add(f.bg.slot);const free=[0,1].filter(k=>!occ.has(k)),m={};(f.inv||[]).forEach((id,i)=>{if(free[i]!=null)m[free[i]]=i});return m}
+function useItem(f,slot){slot=slot||0;
+  if(f.use&&f.use.slot==null)f.use.slot=0;
+  if(f.bg&&f.bg.slot===slot&&!(f.use&&f.use.slot===slot)){const a=f.use;f.use=f.bg;f.bg=a;if(f===me)itemHud();if(!['retorno','telefixo','fios','fumacas','bombardeio','teleporte'].includes(f.use.id)){if(f===me&&f.use.gun)sub(ITEMS[f.use.id].n+' na mão',1);return}}
+  else if(f.use&&f.use.slot!==slot){const m=slotView(f);if(m[slot]==null){if(f===me)sub('Sem item nesse botão',1);return}if(f.use.id==='drone'||f.use.chanTo||f.use.chan||f.use.id==='reviver'){if(f===me)sub('Termine o item que está usando',1.2);return}if(f.bg){if(f===me)sub('Termine um dos itens antes',1.2);return}if(f===me&&f.use&&['fumacas','bombardeio','teleporte'].includes(f.use.id))tabClose();f.bg=f.use;f.use=null}
+  {const m=slotView(f);f._slot=m[slot]!=null?m[slot]:slot;f._btn=slot}if(!itemsOn()||!f.alive||prepT>0&&!['torreta','fios','telefixo','barreira','caixavel'].includes(f.inv&&f.inv[(slotView(f)[slot]!=null?slotView(f)[slot]:slot)]))return;
   // passos seguintes de um item já começado
   const u=f.use;
   if(u){if(u.id==='retorno'){if(f===me)sfx.pick();tpTo(f,u.mark);endUse(f);return}
@@ -5042,8 +5047,8 @@ function useItem(f,slot){slot=slot||0;f._slot=slot;if(!itemsOn()||!f.alive||prep
     if(u.gun){endUse(f);return}
     if(u.id==='drone'&&f===me){droneEnd();return}
     return}
-  if(!f.inv||!f.inv[slot]){if(f===me)sub(slot?'Sem 2º item.':'Sem item. Compre na loja da preparação.',1.5);return}
-  const id=f.inv[slot],it=ITEMS[id];
+  if(!f.inv||!f.inv[f._slot]){if(f===me)sub(slot?'Sem 2º item.':'Sem item. Compre na loja da preparação.',1.5);return}
+  const id=f.inv[f._slot],it=ITEMS[id];
   switch(id){
     case 'sapatos':consume(f);f.spdT=5;f.spdK=1.35;ifx(f,0xff5a5a);break;
     case 'supersalto':if(!f.ground){if(f===me)sub('Precisa estar no chão',1);return}consume(f);f.vy=Math.sqrt(2*24*9);f.ground=false;ifx(f,0xff8a5a);break;
@@ -5073,6 +5078,7 @@ function useItem(f,slot){slot=slot||0;f._slot=slot;if(!itemsOn()||!f.alive||prep
     case 'flashparede':consume(f);f.use={id,gun:true,shots:1,cd:0};if(f===me)sub('Atire numa parede: o flash sai do outro lado',2);break;
     case 'raiox':consume(f);f.use={id,gun:true,shots:1,cd:0};if(f===me)sub('Atire numa parede para ver através dela',2);break;
   }
+  if(f.use&&f.use.slot==null)f.use.slot=f._btn||0;
   if(f===me)itemHud()}
 function ifx(f,c){burst(f.pos.clone().setY(f.pos.y+.6),c,10,3)}
 function tpTo(f,p){burst(f.pos.clone().setY(f.pos.y+1),0xc9a8ff,12,3);f.pos.set(p.x,p.y+.02,p.z);f.vy=0;burst(f.pos.clone().setY(f.pos.y+1),0xc9a8ff,12,3);if(f===me)noise(.3,.12,'highpass',1400)}
@@ -5164,28 +5170,30 @@ function itemsTick(dt){if(!itemsOn())return;spotTick();idropTick(dt);portalTick(
   for(const o of IOBJ.slice()){if(o.t!=null){o.t-=dt;if(o.t<=0){killObj(o);continue}}if(o.tick)o.tick(dt)}
   for(const f of fighters){if(f.spdT>0)f.spdT-=dt;
     if(f.invis>0){f.invis-=dt;if(f.invP&&f.pos.distanceToSquared(f.invP)>.01)f.invis=0;const vis=f.invis<=0;if(f.model&&f.model.g){if(f===me){f.model.g.traverse(m=>{if(m.isMesh&&m.material){m.material.transparent=!vis;m.material.opacity=vis?1:.25}})}else f.model.g.visible=vis&&f.alive}}
-    const u=f.use;if(!u)continue;if(u.cd>0)u.cd-=dt;
+    if(f.bg){const cur=f.use;f.use=f.bg;useTick(f,dt);f.bg=f.use;f.use=cur}
+    useTick(f,dt)}
+  if(me.use&&me.use.id==='portal'||portalsOf(me))itemHudT()}
+function useTick(f,dt){const u=f.use;if(!u)return;if(u.cd>0)u.cd-=dt;
     if(u.id==='retorno'){u.t-=dt;if(u.t<=0){endUse(f);if(f===me)sub('A marca de retorno acabou',1.2)}}
     if(u.id==='sentinela'){u.t-=dt;const sy=Math.sin(f.yaw),cy=Math.cos(f.yaw),p=new T.Vector3(f.pos.x+cy*.55,f.pos.y+2.3+Math.sin(time*3)*.05,f.pos.z-sy*.55);u.mesh.position.copy(p);
       if(u.cd<=0){let best=null,bd=31;for(const e of fighters){if(!e.alive||e.team===f.team||e.invis>0)continue;const t=new T.Vector3(e.pos.x,e.pos.y+1,e.pos.z),d=t.distanceTo(p);if(d<bd&&seeLos(p,t)){bd=d;best=[e,t]}}
         if(best){u.cd=3;u.shots--;u.mesh.lookAt(best[1]);tracerTo(p,best[1],0xff3a3a);ispot(best[0],f.team,[[0,.5]]);if(f===me)sub('Sentinela marcou '+best[0].name,1)}else u.cd=.25}
       if(u.t<=0||u.shots<=0)endUse(f)}
-    if(u.id==='reviver'){u.t-=dt;if(f.hp<u.hp-.5||f.pos.distanceTo(u.p)>.4||!f.alive){endUse(f);if(G.mode!=='campo')f.inv.push('reviver');if(f===me)sub('Reviver cancelado',1.2);continue}
+    if(u.id==='reviver'){u.t-=dt;if(f.hp<u.hp-.5||f.pos.distanceTo(u.p)>.4||!f.alive){endUse(f);if(G.mode!=='campo')f.inv.push('reviver');if(f===me)sub('Reviver cancelado',1.2);return}
       if(u.t<=0){const w=u.who;if(!w.alive){w.alive=true;w.hp=50;w.roundDead=false;w.deadT=0;w.model.g.visible=true;if(w.shadow)w.shadow.visible=true;w.vy=0;if(w.bot)w.bot.path=null;burst(w.pos.clone().setY(w.pos.y+1),0x5cf08a,16,3);if(f===me||w===me)sub(w.name+' voltou!',2);if(w===me){hideAll();paused=false}}endUse(f)}}
     if(u.id==='teleporte'&&u.chanTo){u.t-=dt;if(u.t<=0){tpTo(f,u.chanTo);endUse(f)}}
     if(u.id==='telefixo'&&u.chan){u.chan-=dt;if(u.chan<=0){const ob=u.placed;tpTo(f,ob.pos);killObj(ob);f.use=null;if(f===me)itemHud()}}
-    if(u.gun&&f===me&&me.cur!=='prim'&&me.cur!=='sec'){}}
-  // quem está com arma de item não atira com a arma normal; marca o tempo dos portais no botão
-  if(me.use&&me.use.id==='portal'||portalsOf(me))itemHudT()}
+}
 
 /* ---- botão / dica na tela ---- */
 let _ihT=0;
 function itemHud(){const el=$('itemChip');if(!el)return;const on=itemsOn()&&me.alive;el.style.display=on?'':'none';const btns=[document.querySelector('.ctl[data-id="item"]'),document.querySelector('.ctl[data-id="item2"]')];
-  btns.forEach((b,k)=>{if(!b)return;b.hidden=!on||(k===1&&!(me.inv||[])[1]&&!(me.use&&me._slot===1));const sp=b.querySelector('span');if(sp){const id=(me.inv||[])[k];sp.textContent=me.use&&(me._slot||0)===k?'Usar':id?ITEMS[id].n.split(' ')[0]:'Item '+(k+1)}});if(!on)return;
+  const sv=slotView(me),lab=k=>{const u=me.use&&me.use.slot===k?me.use:me.bg&&me.bg.slot===k?me.bg:null;if(u)return {u,id:u.id};const i=sv[k];return i!=null?{id:me.inv[i]}:null};
+  btns.forEach((b,k)=>{if(!b)return;const L_=lab(k);b.hidden=!on||(k===1&&!L_);const sp=b.querySelector('span');if(sp)sp.textContent=L_?(L_.u?(L_.u===me.use?'Usar':'Voltar'):ITEMS[L_.id].n.split(' ')[0]):'Item '+(k+1)});if(!on)return;
   const u=me.use,inv=me.inv||[];let t='';
   if(u){const it=ITEMS[u.id];t=it.i+' '+it.n+(u.gun&&u.id!=='portal'?' · '+u.shots+' tiro(s)':'')+(u.id==='fios'?' · '+u.left+' fio(s)':'')+(u.id==='retorno'?' · volte em '+Math.ceil(u.t)+' s':'')+(u.id==='telefixo'?' · toque para voltar':'')+(u.id==='fumacas'||u.id==='bombardeio'?' · '+u.left+' marca(s)':'')+(u.id==='drone'?' · '+DRN.shots+' tiro(s)':'')}
   {const q=portalsOf(me);if(q)t=(t?t+' · ':'◎ Portais ')+Math.ceil(q.t)+' s'+(q.b?'':' · falta o 2º')}
-  const ks=[KEYB('item'),KEYB('item2')];const L=inv.map((id,k)=>'<b>'+keyName(ks[k])+'</b> '+ITEMS[id].i+' '+ITEMS[id].n).join('  ');
+  const ks=[KEYB('item'),KEYB('item2')];const L=[0,1].map(k=>{const L_=lab(k);if(!L_||L_.u===me.use)return '';return '<b>'+keyName(ks[k])+'</b> '+ITEMS[L_.id].i+' '+ITEMS[L_.id].n+(L_.u?' (guardado)':'')}).filter(Boolean).join('  ');
   el.innerHTML=(t?t+(L?'<br>':''):'')+(L||(t?'':'<span>Sem item</span>'))}
 function itemHudT(){_ihT-=1/60;if(_ihT>0)return;_ihT=.5;itemHud()}
 

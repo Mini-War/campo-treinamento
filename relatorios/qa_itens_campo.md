@@ -1,4 +1,72 @@
-# Relatório de QA: itens de classe no Campo de treino
+# Relatório de QA: itens no Campo de treino e no Plante a Bomba
+
+# Teste 3: itens sem classe, 2 botões (26/12/2026)
+
+Testei as regras novas: 4 itens escolhidos em Equipamentos, até 2 ao mesmo tempo, botão do item 1 (H) e do item 2 (Y), e portais separados por jogador. Testei no Campo de treino e numa partida de Plante a Bomba contra bots no mapa Véspera. As armas de item foram usadas como o jogador faz: 3ª pessoa, mira na parede e clique de tiro. **Nenhum erro de JavaScript apareceu em nenhum teste.**
+
+## Resumo
+- **Os 20 itens funcionam pelo botão do item 1 e também pelo botão do item 2.** Em cada teste o outro botão tinha um segundo item.
+- **A Arma de portais funciona.** Testei pelo botão Y, atirando como jogador nas duas paredes. Depois andei com a tecla W até o portal A e saí no B, e voltei andando do B para o A. Um boneco também passou. Na partida contra bots, eu e um bot do meu time tivemos cada um o seu par de portais ao mesmo tempo, e cada par levou ao seu próprio destino.
+- **Problema novo encontrado:** enquanto um item está "em andamento", o **outro botão não usa o outro item**. Ele mexe no item que está ativo (detalhes abaixo).
+- Observações menores: dá para comprar pelo código um item que não está nos 4 escolhidos, e dá para ter 2 do mesmo item (veja o fim da seção).
+
+## Campo de treino: os 20 itens pelo item 1 e pelo item 2
+
+| Classe | Item | Item 1 (H) | Item 2 (Y) | Números (item 2) |
+|---|---|---|---|---|
+| Suporte | Arma de cura | OK | OK | aliado 40 → 50 → 60 → 70 em 3 cliques, mirando em 3ª pessoa |
+| Suporte | Barreira | OK | OK | tiro de AWM: 0 acertos no boneco atrás, barreira 600 → 480 |
+| Suporte | Estação de cura | OK | OK | aliado 40 → 64,5 em 3 s |
+| Suporte | Reviver | OK | OK | "Derrubar aliados" e depois reviver: volta em 4,03 s com 50 de vida |
+| General | Caixa de velocidade | OK | OK | bônus de 3 s |
+| General | Fumaça por mapa | OK | OK | 2 marcas = 2 fumaças; as Configurações não abriram |
+| General | Bombardeio | OK | OK | 275 de dano no boneco na marca |
+| General | Arma de portais | OK | OK | portal A (−0,24; 1,45; −3,92), portal B (−0,84; 1,43; 13,02); você e o boneco saíram no B |
+| Atacante | Sapatos | OK | OK | 5 s, +35% |
+| Atacante | Super salto | OK | OK | 8,8 m de altura |
+| Atacante | Marca de retorno | OK | OK | voltou para (−20; 0) |
+| Atacante | Teletransporte | OK | OK | apareceu em (−8; 4) |
+| Auxiliador | Flash pela parede | OK | OK | inimigo atrás da parede cego por 2,6 s |
+| Auxiliador | Janela de raio-X | OK | OK | inimigo marcado e o vermelho aparece |
+| Auxiliador | Drone | OK | OK | 1 tiro marcou o boneco (vermelho aparece); o mesmo botão desliga o drone |
+| Auxiliador | Robô sentinela | OK | OK | marcas aos 1,1 s, 4,1 s e 7,1 s; acabou com os 3 tiros |
+| Defensor | Fios | OK | OK | inimigo cego por 2,6 s, o fio some, a 2ª carga funciona |
+| Defensor | Torreta | OK | OK | 6 acertos em 2 s no boneco a 8 m |
+| Defensor | Teletransportador fixo | OK | OK | voltou até a máquina e ela sumiu |
+| Defensor | Pulseira | OK | OK | 4 s invisível; andar acaba |
+
+No Campo os itens continuam sem ser gastos. Pelo menu **Itens (I)**: escolhi Arma de portais e depois Janela de raio-X, e ficou "H Raio-X · Y Portais" (o escolhido vai para o item 1). Ao escolher um 3º item (Sapatos), saiu a Arma de portais e ficou "H Sapatos · Y Raio-X". Isso está certo.
+
+## Problema: um item em andamento "rouba" o outro botão
+Com dois itens, enquanto o item 1 está ativo, apertar o botão do item 2 **não usa o item 2**. Testei com Sapatos no item 2:
+
+| Item 1 ativo | O que aconteceu ao apertar o item 2 |
+|---|---|
+| Marca de retorno marcada | **você volta para a marca** (como se fosse o 2º toque do retorno); os Sapatos não ativam |
+| Teletransportador fixo colocado | **você é teletransportado até a máquina**; os Sapatos não ativam |
+| Drone voando | **o drone desliga**; os Sapatos não ativam |
+| Arma de cura na mão | a arma de cura é guardada; os Sapatos não ativam (precisa apertar de novo) |
+| Robô sentinela ativo (até 10 s) | **nada acontece**; não dá para usar o item 2 até o robô acabar |
+
+O mesmo acontece com Fios (2ª carga), Arma de portais, Flash, Raio-X, Fumaça, Bombardeio e Teletransporte, porque o jogo só guarda "um item em uso" por jogador. Para o jogador isso parece que o botão 2 está quebrado, ou faz algo inesperado: voltar para a marca, teletransportar. Sugestão: cada botão cuidar só do seu próprio item.
+
+## Partida de Plante a Bomba contra bots (Véspera)
+- Em Equipamentos escolhi Arma de portais, Drone, Sapatos e Torreta. S.kit4 ficou exatamente esses 4, e na partida o me.kit também (iguais). A classe do jogador fica vazia e a tela de escolher classe não aparece.
+- Loja da preparação: a coluna **"Itens (0/2)"** mostra só os 4: Arma de portais $1500, Drone $1000, Sapatos $300, Torreta $500. Screenshot: `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/b_loja.png`
+- Comprei a Arma de portais ("Itens 1/2") e o Drone ("2/2"). **O 3º item (Sapatos) foi recusado** com "Você já tem 2 itens: use um antes" e o dinheiro não mudou. Vender a Arma de portais na preparação devolveu $1500, e recomprar funcionou.
+- Na preparação, os botões H e Y não usam Drone nem Sapatos (só itens de montar podem ser usados nessa hora). Certo.
+- **Depois da preparação**, a tecla **Y** (item 2) ligou o Drone e o Drone saiu do inventário (ficou só Sapatos). O botão do item 2 na tela se esconde quando só sobra 1 item.
+- **Portais de dois jogadores do mesmo time:** eu (atirando como jogador) e o Bot Rex abrimos cada um um par. Ficaram 2 pares no mapa ao mesmo tempo. Eu entrei no meu A e saí a 1,7 m do meu B. O bot entrou no A dele e saiu a 1,7 m do B dele. Os pares não se misturaram.
+- **Item que cai quando alguém morre:** quem já tinha 2 itens passou por cima e não pegou (o item ficou no chão). Um bot do **outro time**, sem itens, pegou na hora (inventário: Arma de portais).
+- Os bots recebem 4 itens aleatórios cada um e compram alguns.
+
+## Observações menores
+- `buyItem` aceita um item que **não** está nos 4 escolhidos: pelo código comprei Janela de raio-X sem ela estar no kit. Pela loja isso não acontece, porque só aparecem os 4. Só importa se outra parte do jogo (por exemplo, a rede) chamar essa compra.
+- Dá para comprar **2 do mesmo item** (por exemplo Sapatos + Sapatos). Pela regra nova ("compra à vontade") deve estar certo; só confirmando.
+
+Scripts do teste 3: `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/t_new.js`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/t_new2.js`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/pre2.js`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/bomb2.js`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/bomb3.js`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/bomb4.js`. Screenshots: `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/b_equip.png`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/b_loja.png`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/b_portais.png`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/n_portal_andando.png`, `/tmp/claude-0/s/882502477861/scratchpad/qa_itens/n_chip.png`.
+
+---
 
 # Reteste depois das correções (24/12/2026)
 

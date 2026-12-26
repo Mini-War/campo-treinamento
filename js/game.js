@@ -691,7 +691,8 @@ function steps(x,z,axis,dir,base,top0,n,rise,run,width,mat){
   for(let i=0;i<n;i++){const c=(i+.5)*run*dir,top=top0+(i+1)*rise;
     if(axis==='x')box(x+c,base,z,run,top-base,width,mat);else box(x,base,z+c,width,top-base,run,mat)}
 }
-function cylCol(x,y0,z,r,h,mat,seg){cyl(x,y0,z,r,h,mat,seg);boxes.push({minX:x-r*.85,maxX:x+r*.85,minY:y0,maxY:y0+h,minZ:z-r*.85,maxZ:z+r*.85})}
+// colisão de cilindro: cruz + quadrado (octógono por dentro do círculo; antes era um quadrado de .85·r com quinas para fora)
+function cylCol(x,y0,z,r,h,mat,seg){cyl(x,y0,z,r,h,mat,seg);for(const [a,b] of [[.92,.38],[.38,.92],[.7,.7]])boxes.push({minX:x-r*a,maxX:x+r*a,minY:y0,maxY:y0+h,minZ:z-r*b,maxZ:z+r*b})}
 const ctnEdge=new T.LineBasicMaterial({color:0x1a1a1a,transparent:true,opacity:.55});
 const CTN=[0xc0392b,0x2e86c1,0x27ae60,0xd68910,0x7d3c98,0x16a085,0xb9770e,0x34495e];
 let ctnI=0;
@@ -987,8 +988,17 @@ function buildMall(){
 
 /* ----- base lunar (mapa grande, feito para a bomba) ----- */
 function rock(x,z,s,mat,y){
-  const m=new T.Mesh(new T.DodecahedronGeometry(s,0),mat);m.position.set(x,(y||0)+s*.55,z);m.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));m.scale.y=.75;world.add(m);
-  boxes.push({minX:x-s*.75,maxX:x+s*.75,minY:y||0,maxY:(y||0)+s*1.05,minZ:z-s*.75,maxZ:z+s*.75});
+  const m=new T.Mesh(new T.DodecahedronGeometry(s,0),mat);m.position.set(x,(y||0)+s*.55,z);rnd(0,3);const ry=rnd(0,3)*2.09;rnd(0,3);m.rotation.set(0,ry,0);m.scale.y=.75;world.add(m);
+  convexCol(m,y||0,[0,.22,.45,.62,.78,.92],1);   // giro só em y; colisão em camadas medida no próprio modelo (camadas de baixo vão até o chão: a pedra não vira escada)
+}
+// colisão de um objeto convexo em camadas: em cada faixa de altura, um octógono (cruz + quadrado) do tamanho do corte mais estreito do modelo naquela faixa; faixas que começam a menos de .6 m do chão descem até o chão
+function convexCol(m,y0,fr,k,mt){k=k||1;m.updateMatrixWorld(true);const P=m.geometry.attributes.position,I=m.geometry.index,v=[],n=I?I.count:P.count;
+  for(let i=0;i<n;i++)v.push(new T.Vector3().fromBufferAttribute(P,I?I.getX(i):i).applyMatrix4(m.matrixWorld));
+  let top=-1e9;for(const p of v)top=Math.max(top,p.y);const H=top-y0;
+  const cut=ym=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<v.length;i+=3)for(let e=0;e<3;e++){const a=v[i+e],b=v[i+(e+1)%3];if((a.y-ym)*(b.y-ym)>0||a.y===b.y)continue;const u=(ym-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*u,pz=a.z+(b.z-a.z)*u;x0=Math.min(x0,px);x1=Math.max(x1,px);z0=Math.min(z0,pz);z1=Math.max(z1,pz)}return [x0,x1,z0,z1]};
+  for(let t=0;t+1<fr.length;t++){const ya=y0+H*fr[t],yb=y0+H*fr[t+1],A=cut(ya+(yb-ya)*.25),B_=cut(ya+(yb-ya)*.75);   // corte mais estreito da faixa: a caixa não sobra na ponta que afina
+    const x0=Math.max(A[0],B_[0]),x1=Math.min(A[1],B_[1]),z0=Math.max(A[2],B_[2]),z1=Math.min(A[3],B_[3]);if(x0>=x1||z0>=z1)continue;
+    const cx=(x0+x1)/2,cz=(z0+z1)/2,hx=(x1-x0)/2*k,hz=(z1-z0)/2*k;for(const [a,b] of [[.92,.38],[.38,.92],[.7,.7]])boxes.push({minX:cx-hx*a,maxX:cx+hx*a,minY:ya-y0<.6?y0:ya,maxY:yb,minZ:cz-hz*b,maxZ:cz+hz*b,mt})}
 }
 /* ----- Véspera: nave-mãe de 3 andares, feita a partir da planta do jogador (o visual vem do Blender: models/mapas/vespera.glb) ----- */
 const vFloor=y=>y<6?0:y<14?1:2;
@@ -1050,6 +1060,30 @@ function buildVespera(){
     dom:[Object.assign(site('A'),{n:'A'}),{n:'B',x:D.labels.find(q=>q[1]==='POÇO')[2],y:F[0],z:D.labels.find(q=>q[1]==='POÇO')[3]},Object.assign(site('B'),{n:'C'})]};
   bgDirty();buildNav();vespSnap();
 }
+// colisão medida no modelo (QA 26/12): caixas locais da peça [x0,x1,z0,z1,y0,y1] em metros (x = comprimento L, z = profundidade P, y a partir do chão da peça).
+// Peças sem entrada usam a caixa padrão (90% de L e P, altura cheia).
+const VCOLFIX={
+  A01:[[-2.49,2.46,-0.71,1.28,0,0.55],[-1.07,0.69,-2.49,2.46,0,0.55],[-1.78,1.59,-1.59,1.88,0,0.55],[-2.25,2.18,-0.7,1.17,0.55,0.95],[-0.94,0.65,-2.23,2.2,0.55,0.95],[-1.59,1.44,-1.44,1.71,0.55,0.95],[-1.75,1.79,-0.75,0.81,0.95,1.35],[-0.64,0.72,-1.82,1.91,0.95,1.35],[-1.28,1.27,-1.27,1.28,0.95,1.35],[-1.94,2.15,-0.73,1.03,1.35,2.35],[-0.99,0.8,-2.08,2.17,1.35,2.35],[-1.53,1.44,-1.44,1.59,1.35,2.35],[-1.73,1.76,-0.81,0.77,2.35,3.15],[-0.58,0.73,-1.88,1.92,2.35,3.15],[-1.25,1.3,-1.27,1.25,2.35,3.15],[-1.92,2.14,-0.74,1.06,3.15,3.95],[-0.88,0.79,-2.09,2.17,3.15,3.95],[-1.49,1.44,-1.44,1.52,3.15,3.95],[-1.58,1.91,-0.55,0.95,3.95,4.35],[-0.71,0.68,-1.79,1.84,3.95,4.35],[-1.28,1.23,-1.23,1.28,3.95,4.35],[-1.08,0.62,-0.5,0.5,4.35,4.7],[-0.37,0.03,-1.21,1.11,4.35,4.7],[-0.79,0.57,-0.74,0.57,4.35,4.7]],   // núcleo do alvo A: octógonos por faixa de altura, medidos no modelo
+  B01:[[-2.1,2.18,-0.66,0.84,0,0.75],[-0.66,0.71,-2.13,2.27,0,0.75],[-1.47,1.42,-1.42,1.47,0,0.75],[-1.85,1.95,-0.62,0.81,0.75,1.15],[-0.66,0.65,-1.91,2.01,0.75,1.15],[-1.33,1.28,-1.28,1.33,0.75,1.15],[-1.6,1.66,0,0.7,1.15,1.55],[-0.54,0.37,-1.22,1.77,1.15,1.55],[-1.15,0.79,-0.79,1.15,1.15,1.55],[-1.94,1.94,0,0.87,1.55,1.95],[-1.39,0.28,-1.14,1.83,1.55,1.95],[-1.36,0.71,-0.71,1.41,1.55,1.95],[-2.25,2.09,0,0.96,1.95,3.15],[-1.64,0.29,-1.2,2.08,1.95,3.15],[-1.46,0.74,-0.74,1.52,1.95,3.15],[-1.89,1.89,0,0.92,3.15,3.45],[-1.57,0.28,-1.09,1.53,3.15,3.45],[-1.33,0.69,-0.69,1.41,3.15,3.45],[-1.49,1.67,0,0,3.45,3.75],[-0.2,0.25,-0.95,0.97,3.45,3.75],[-0.59,0.6,-0.6,0.59,3.45,3.75],[-0.49,0.35,-0.2,0.28,3.75,4.0],[-0.16,0.09,-0.53,0.5,3.75,4.0],[-0.34,0.31,-0.31,0.34,3.75,4.0]],   // núcleo do alvo B: idem
+  B05:[[-.6,.6,-.6,.6,0,1.4]],
+  B03:[[-1.35,1.35,-.1,.45,0,.85]],
+  B04:[[-.405,.405,-.405,.405,0,1]],
+  E02:[[-1.35,1.35,-1.125,1.125,0,.85],[-.7,.7,-.5,.5,.85,1.2]],                       // monte de sucata
+  E06:[[-.9,.4,-.675,.675,0,2]],
+  E03:[[-.9,.9,-.9,.9,0,1]],
+  E01:[[-.4,2.7,-1.125,1.125,0,2.6],[-2.7,-.4,-1.125,.55,0,2.6]],                        // ponta sem modelo no lado de fora
+  E07:[[-1.125,1.125,-.54,.54,0,1]],
+  E08:[[-.99,.99,-.45,.45,0,1.05]],
+  C02:[[-.8,.8,-.45,.45,0,1.9]],
+  D08:[[-.55,.9,-.9,.5,0,3]],
+  D07:[[-.9,.9,-.45,.15,0,1.2]],
+  D06:[[-1.125,1.125,-.675,.675,0,1.5]],
+  D01:[[-.57,.57,-.57,.57,0,3]],
+  D02:[[-.48,.48,-.48,.48,0,3.5]],
+  A07:[[-1.125,1.125,-1.125,1.125,0,2.9]],
+  A02:[[-.675,.675,-.36,.36,0,.9]],
+  A03:[[-.72,.72,-.72,.72,0,1.5],[-.47,.47,-.47,.47,1.5,4.7]],
+  A08:[[-.54,.54,-.45,.45,0,1.3]]};
 function vPieces(D,F,B){
   const PC=window.VESPERA_PIECES||[],FI={A:31,B:32,C:33,D:34,E:30,F:35},SOL={'sólido':1,'escalada':1,'base V3':1,'parede':1,'selo':1,'núcleo':1},foot=[],obs=new Set(),byP={},w0=world;
   const MT=p=>/^(E0[367]|A0[1-3678]|D0[1-4]|F)/.test(p)?'metal':/^(B06)/.test(p)?'glass':'crate';
@@ -1060,9 +1094,9 @@ function vPieces(D,F,B){
       const lenX=lx1-lx0,lenZ=lz1-lz0,alongX=lenX>=lenZ,len=Math.max(lenX,lenZ),th=Math.min(lenX,lenZ),n=Math.max(1,Math.ceil(len/Math.max(.35,th))),h=th/2*.95;
       for(let k=0;k<n;k++){const t=(k+.5)/n,p=alongX?W_(lx0+lenX*t,(lz0+lz1)/2):W_((lx0+lx1)/2,lz0+lenZ*t),e=Math.max(h,len/n/2*.95);const hx=alongX?e:h,hz=alongX?h:e;
         const ex=Math.abs(c)*hx+Math.abs(s_)*hz,ez=Math.abs(s_)*hx+Math.abs(c)*hz,m=Math.min(ex,ez);B(p[0]-m,y0,p[1]-m,p[0]+m,y1,p[1]+m,mt);if(nb)boxes[boxes.length-1].nb=1}};
-    if(SOL[col]){const k=.9;if(col==='núcleo'){B(x-2.25,y,z-2.25,x+2.25,y+A_,z+2.25,mt);foot.push([f,x-2.5,x+2.5,z-2.5,z+2.5])}
-      else{rect(-L/2*k,L/2*k,-P_/2*k,P_/2*k,y,y+A_);const ex=Math.abs(c)*L/2+Math.abs(s_)*P_/2,ez=Math.abs(s_)*L/2+Math.abs(c)*P_/2;foot.push([f,x-ex,x+ex,z-ez,z+ez])}}
-    else if(col==='vão'&&pc!=='F06'){const t=Math.min(.45,L*.12);rect(-L/2,-L/2+t,-P_/2,P_/2,y,y+A_);rect(L/2-t,L/2,-P_/2,P_/2,y,y+A_);if(A_<4.6)rect(-L/2,L/2,-P_/2,P_/2,y+A_-.35,y+A_)}
+    if(SOL[col]){const k=.9,cf=VCOLFIX[pc];if(col==='núcleo'){if(cf)for(const [a,b,c_,d,y0,y1] of cf)rect(a,b,c_,d,y+y0,y+Math.min(y1,A_));else B(x-2.25,y,z-2.25,x+2.25,y+A_,z+2.25,mt);foot.push([f,x-2.5,x+2.5,z-2.5,z+2.5])}
+      else{if(cf)for(const [a,b,c_,d,y0,y1] of cf)rect(a,b,c_,d,y+y0,y+Math.min(y1,A_));else rect(-L/2*k,L/2*k,-P_/2*k,P_/2*k,y,y+A_);const ex=Math.abs(c)*L/2+Math.abs(s_)*P_/2,ez=Math.abs(s_)*L/2+Math.abs(c)*P_/2;foot.push([f,x-ex,x+ex,z-ez,z+ez])}}
+    else if(col==='vão'&&pc!=='F06'){const t=Math.min(.85,L*.17);rect(-L/2,-L/2+t,-P_/2,P_/2,y,y+A_);rect(L/2-t,L/2,-P_/2,P_/2,y,y+A_);rect(-L/2+t,L/2-t,-P_/2,P_/2,y+Math.min(3.3,A_-.35),y+A_)}
     else if(col==='guarda')rect(-L/2,L/2,-Math.max(.06,P_/2),Math.max(.06,P_/2),y,y+A_,1)}
   // desenho: uma InstancedMesh por peça
   const _m=new T.Matrix4(),_r=new T.Matrix4(),_s=new T.Matrix4(),_o=new T.Matrix4();
@@ -1464,11 +1498,11 @@ function buildMoon(){
    const c=new T.Mesh(new T.SphereGeometry(22.3,28,20,0,2.2,.6,1.4),new T.MeshBasicMaterial({color:0x5fbf5a,fog:false}));c.position.copy(e.position);world.add(c)}
   // bordas: paredões de rocha
   box(0,0,-32.4,93,5,.8,reg2);box(0,0,32.4,93,5,.8,reg2);box(-46.4,0,0,.8,5,65,reg2);box(46.4,0,0,.8,5,65,reg2);
-  for(let i=0;i<24;i++){const x=-45+i*3.9;for(const sd of [-1,1]){const m=new T.Mesh(new T.DodecahedronGeometry(rnd(1.5,3),0),reg2);m.position.set(x,rnd(2,4),sd*33.5);world.add(m)}}
-  for(let i=0;i<16;i++){const z=-30+i*4;for(const sd of [-1,1]){const m=new T.Mesh(new T.DodecahedronGeometry(rnd(1.5,3),0),reg2);m.position.set(sd*47.5,rnd(2,4),z);world.add(m)}}
+  for(let i=0;i<24;i++){const x=-45+i*3.9;for(const sd of [-1,1]){const m=new T.Mesh(new T.DodecahedronGeometry(Math.min(2.4,rnd(1.5,3)),0),reg2);m.position.set(x,rnd(2,4),sd*34.5);world.add(m)}}
+  for(let i=0;i<16;i++){const z=-30+i*4;for(const sd of [-1,1]){const m=new T.Mesh(new T.DodecahedronGeometry(Math.min(2.4,rnd(1.5,3)),0),reg2);m.position.set(sd*48.5,rnd(2,4),z);world.add(m)}}
   // crateras (bordas baixas) e pedras
   const crater=(cx,cz,R,gaps)=>{const d=new T.Mesh(new T.CircleGeometry(R,30),M(0x6a6b70,{roughness:1}));d.rotation.x=-Math.PI/2;d.position.set(cx,.02,cz);world.add(d);
-    for(let i=0;i<16;i++){const a=i/16*Math.PI*2;if(gaps.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<.5))continue;box(cx+Math.cos(a)*R,0,cz+Math.sin(a)*R,1.9,1,1.9,reg2,{ry:a})}};
+    for(let i=0;i<16;i++){const a=i/16*Math.PI*2;if(gaps.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<.5))continue;box(cx+Math.cos(a)*R,0,cz+Math.sin(a)*R,1.9,1,1.9,reg2,{ry:Math.round(a/(Math.PI/2))*(Math.PI/2)})}};
   crater(-14,-20,6.5,[0,Math.PI,Math.PI/2]);crater(4,-24,4,[Math.PI/2,-Math.PI/2]);crater(-26,6,3.5,[0,Math.PI]);
   for(const [x,z,s] of [[-30,-24,1.4],[-22,-12,1.1],[-4,-14,1.3],[8,-14,1],[14,-26,1.2],[-34,22,1.3],[-6,26,1.4],[6,14,1.1],[12,26,1.2],[-20,0,1],[16,8,1.1],[16,-8,1.1],[30,-4,1],[30,4,1],[-36,-18,1.2],[40,-26,1.3],[40,26,1.3]])rock(x,z,s,reg2);
   // pouso do ataque (oeste)
@@ -1489,22 +1523,23 @@ function buildMoon(){
   // plataforma de lançamento (local B, sudeste)
   box(25,0,21,14,.9,12,dark);
   for(const [o,h] of [[.45,.6],[1.35,.3]]){for(let x=18.5;x<32;x+=1.5)box(x,0,15-o,1.5,h,.9,dark);for(let z=15.5;z<27;z+=1.5){box(18-o,0,z,.9,h,1.5,dark);box(32+o,0,z,.9,h,1.5,dark)}}
-  box(27,.9,22.5,2.4,12,2.4,null,{nomesh:true});cyl(27,.9,22.5,1.3,9,hull,18);{const n=new T.Mesh(new T.ConeGeometry(1.3,3,18),orange);n.position.set(27,11.4,22.5);world.add(n)}
-  for(let i=0;i<4;i++){const a=i*Math.PI/2;box(27+Math.cos(a)*1.6,.9,22.5+Math.sin(a)*1.6,.2,2.2,1.2,orange,{nocol:true,ry:a})}
+  for(const [a,b] of [[.92,.38],[.38,.92],[.7,.7]])box(27,.9,22.5,2.6*a,9,2.6*b,null,{nomesh:true});for(const [y,w] of [[9.9,1.7],[10.9,1],[11.9,.4]])box(27,y,22.5,w,1,w,null,{nomesh:true});cyl(27,.9,22.5,1.3,9,hull,18);{const n=new T.Mesh(new T.ConeGeometry(1.3,3,18),orange);n.position.set(27,11.4,22.5);world.add(n)}
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;box(27+Math.cos(a)*1.6,.9,22.5+Math.sin(a)*1.6,.2,2.2,1.2,orange,{ry:a})}
   box(30.4,.9,22.5,1.2,10,1.2,dark);box(29.2,7,22.5,1.4,.2,.4,dark,{nocol:true});
   cylCol(20.5,.9,17.5,1,2.2,hullD,12);cylCol(21.5,.9,25,1,2.2,hullD,12);propBox(ENV+'Crate.gltf',24,.9,17,1.3,1.3,1.3);box(23,.9,25.5,2.4,1.1,1,dark);
   // corredor central (módulo)
   wallX(-8,14,-3.5,0,3.6,.3,hull,[[-2,0],[8,10]]);wallX(-8,14,3.5,0,3.6,.3,hull,[[2,4]]);wallZ(-3.5,3.5,-8,0,3.6,.3,hull,[[-1.5,1.5]]);wallZ(-3.5,3.5,14,0,3.6,.3,hull,[[-1.5,1.5]]);
-  box(3,3.6,0,22.6,.3,7.6,hullD);box(3,3.9,0,22.2,.5,3,hull,{nocol:true});
+  box(3,3.6,0,22.6,.3,7.6,hullD);box(3,3.9,0,22.2,.5,3,hull);
   for(const [x,z] of [[-4,-2.2],[5,2.2],[11,-2.2]])box(x,0,z,1.6,1.1,.9,dark);box(1,0,-2.6,.8,2.2,.6,hullD);
   for(let x=-6;x<14;x+=4)box(x,3.2,0,1.2,.08,.25,blue,{nocol:true});
   // garagem do jipe lunar (sul)
   wallX(-16,-4,12,0,3.6,.3,hull,[[-11,-8]]);wallX(-16,-4,24,0,3.6,.3,hull,[]);wallZ(12,24,-16,0,3.6,.3,hull,[[16,19]]);wallZ(12,24,-4,0,3.6,.3,hull,[[16,19]]);
   box(-10,3.6,18,12.6,.3,12.6,hullD);
   addVehicle('rover',-10,0,17.5,Math.PI/2);addVehicle('rover',30,0,-11,0);
+  if(G.mode==='bomba')for(const [x,z,ry] of [[-10,17.5,Math.PI/2],[30,-11,0]]){box(x,0,z,2.1,1.25,3.8,null,{nomesh:true,ry,mt:'metal'});const c=Math.abs(Math.sin(ry))>.7;box(x+(c?.2:0),1.25,z+(c?0:.2),1.9,.6,1.6,null,{nomesh:true,ry,mt:'glass'})}
   propBox(ENV+'Crate.gltf',-14,0,14,1.3,1.3,1.3);propBox(ENV+'Crate.gltf',-6,0,22,1.3,1.3,1.3);
   // painéis solares (sul-oeste)
-  for(let i=0;i<4;i++){const z=13+i*4.5;box(-27,0,z,7,1.1,.5,dark);const pn=new T.Mesh(boxGeo(7,.08,1.8),panel);pn.position.set(-27,1.6,z);pn.rotation.x=-.5;world.add(pn)}
+  for(let i=0;i<4;i++){const z=13+i*4.5;box(-27,0,z,7,1.1,.5,dark);const pn=new T.Mesh(boxGeo(7,.08,1.8),panel);pn.position.set(-27,1.6,z);pn.rotation.x=-.5;world.add(pn);for(let q=0;q<4;q++){const z0=-.79+q*.395,ya=1.6+z0*.546-.05;box(-27,ya,z+z0+.1975,7,.316,.395,null,{nomesh:true,mt:'metal'})}}
   // antena e cobertura no norte
   for(const [x,z] of [[-5,-28],[-3,-28],[-5,-26],[-3,-26]])box(x,0,z,.3,7,.3,hullD);{const d=new T.Mesh(new T.SphereGeometry(2.2,16,8,0,Math.PI*2,0,Math.PI/2.5),hull);d.position.set(-4,8.4,-27);d.rotation.x=-2.2;world.add(d)}
   box(-30,0,-14,4,1.2,1,dark);box(-12,0,-30,1,1.2,3,dark);box(10,0,-20,1,1.2,3,dark);box(34,0,-14,3,1.2,1,dark);box(34,0,14,3,1.2,1,dark);box(12,0,18,1,1.2,3,dark);

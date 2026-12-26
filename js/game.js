@@ -4969,7 +4969,9 @@ const ITEMS={
 const ITEM_IDS=Object.keys(ITEMS);
 const itemPrice=id=>RAR[ITEMS[id].r][1];
 const classItems=c=>ITEM_IDS.filter(k=>ITEMS[k].c===c);
-if(!Array.isArray(S.kit4)||S.kit4.length!==4||S.kit4.some(k=>!ITEMS[k]))S.kit4=['cura','barreira','sapatos','fios'];const MAXHOLD=2;
+// kit: exatamente 1 item de cada raridade (comum, raro, épico, lendário), na ordem da raridade
+function fixKit(k){const out=[null,null,null,null];for(const id of (Array.isArray(k)?k:[]))if(ITEMS[id]&&!out[ITEMS[id].r])out[ITEMS[id].r]=id;const D=['sapatos','barreira','drone','portal'];for(let r=0;r<4;r++)if(!out[r])out[r]=D[r];return out}
+S.kit4=fixKit(S.kit4);const MAXHOLD=2;
 const itemsOn=()=>(bombMode()||G.mode==='campo')&&mode==='local';
 const IOBJ=[],IDROPS=[],TEAMPACK=[[],[]],DRN={on:false};let TAB=null,PORTALS=null;const PAIRS=[];
 function portalsOf(f){return PAIRS.find(q=>q.owner===f)}
@@ -5199,15 +5201,15 @@ function itemHudT(){_ihT-=1/60;if(_ihT>0)return;_ihT=.5;itemHud()}
 
 /* ---- escolha de classe (1:30) e catálogo ---- */
 let CLS_T=0,clsTimer=null,clsAfter=null;
-function classUI(el){let h='<p class="whint">Escolha <b>4 itens</b> para levar ('+S.kit4.length+'/4). Na partida você compra esses à vontade e pode ter até '+MAXHOLD+' ao mesmo tempo (um em cada botão). Comum $300 · Raro $500 · Épico $1000 · Lendário $1500.</p>';
+function classUI(el){let h='<div class="kitrow">'+S.kit4.map((id,r)=>'<span style="--rc:'+RAR[r][2]+'"><em>'+RAR[r][0]+'</em><b>'+ITEMS[id].i+' '+ITEMS[id].n+'</b></span>').join('')+'</div><p class="whint">Você leva <b>1 item de cada raridade</b>: toque num item para trocar o da mesma raridade. Na partida você compra esses à vontade e pode ter até '+MAXHOLD+' ao mesmo tempo (um em cada botão). Comum $300 · Raro $500 · Épico $1000 · Lendário $1500.</p>';
   for(const c in CLASSES){const C=CLASSES[c];h+='<h4 style="color:'+C.c+';margin:10px 0 4px">'+C.n+' <span style="opacity:.6;font-weight:400;font-size:12px">'+C.d+'</span></h4><div class="itrow">';
     for(const id of classItems(c)){const it=ITEMS[id],R_=RAR[it.r],on=S.kit4.includes(id);h+='<button type="button" class="itb'+(on?' sel':'')+'" data-i="'+id+'" style="--rc:'+R_[2]+'"><i>'+it.i+'</i><b>'+it.n+'</b><em>'+R_[0]+' · $ '+R_[1]+'</em><span>'+it.d+'</span></button>'}h+='</div>'}
-  el.innerHTML=h;for(const b of el.querySelectorAll('.itb'))b.onclick=()=>{const id=b.dataset.i;if(S.kit4.includes(id)){S.kit4=S.kit4.filter(x=>x!==id)}else{S.kit4.push(id);if(S.kit4.length>4)S.kit4.shift()}save();classUI(el)}}
+  el.innerHTML=h;for(const b of el.querySelectorAll('.itb'))b.onclick=()=>{const id=b.dataset.i;S.kit4[ITEMS[id].r]=id;S.kit4=fixKit(S.kit4);save();classUI(el)}}
 function openEquip(){classUI($('equipBody'));show('pEquip')}
-function equipBack(){if(S.kit4.length!==4){const L=ITEM_IDS.filter(k=>!S.kit4.includes(k));while(S.kit4.length<4)S.kit4.push(L.shift());save()}show('menu')}
+function equipBack(){S.kit4=fixKit(S.kit4);save();show('menu')}
 function openClassPick(after){clsAfter=after;CLS_T=90;paused=true;unlock();classUI($('clsBody'));show('clsOv');clearInterval(clsTimer);
   const upd=()=>{$('clsTime').textContent=fmt(CLS_T);if(CLS_T<=0)clsDone();CLS_T--};upd();clsTimer=setInterval(upd,1000)}
-function itemsSetup(){me.kit=S.kit4.slice();me.inv=me.inv||[];for(const b of fighters)if(b.kind==='bot'){b.kit=ITEM_IDS.slice().sort(()=>Math.random()-.5).slice(0,4);b.inv=[];b.pack=[]}for(const b of fighters)if(b.kind==='bot')botBuyItem(b);itemHud()}
+function itemsSetup(){me.kit=S.kit4.slice();me.inv=me.inv||[];for(const b of fighters)if(b.kind==='bot'){b.kit=[0,1,2,3].map(r=>pick(ITEM_IDS.filter(k=>ITEMS[k].r===r)));b.inv=[];b.pack=[]}for(const b of fighters)if(b.kind==='bot')botBuyItem(b);itemHud()}
 function clsDone(){clearInterval(clsTimer);if(S.kitSel.length!==3){const L=classItems(S.cls);for(const id of L)if(S.kitSel.length<3&&!S.kitSel.includes(id))S.kitSel.push(id)}
   me.cls=S.cls;me.kit=S.kitSel.slice();me.inv=me.inv||[];
   // bots escolhem depois: primeiro o que falta no time

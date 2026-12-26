@@ -2473,11 +2473,11 @@ function recoilKick(W_){const pw=(W_.stats&&W_.stats[0])||.5,auto=!W_.semi&&!W_.
 function recoilTick(dt){if(RC.acc<=0)return;if(RC.t>0){RC.t-=dt;return}if(RC.auto&&press.fire)return;
   const d=Math.min(RC.acc,dt*(RC.auto?1.2:3.5)*Math.max(.12,RC.acc*6));me.pitch=clamp(me.pitch-d,-1.05,1.1);RC.acc-=d;if(RC.acc<.0005)RC.acc=0}
 function bombSpread(f,W_){const mv=Math.min(1,f.moveAmt||0),air=(!f.ground||f.flying),st=f.stance||0,still=mv<.15;
-  const dash=f.dashT>0||f.slide;
+  if(!f.ground||f.flying)f._airAt=time;const dash=f.dashT>0||f.slide||time-(f._airAt||-9)<.35;
   if(W_.scope){if(f.zoom){if(air||dash)return .45;if(still)return 0;return .12+.38*mv}
     let s_=.08*[1,.7,.5][st];if(air||dash)return .6;if(!still)s_*=5+3*mv;return s_}
   if(W_.pellets>1)return W_.spread*(air?2.6:1+1.2*mv);
-  const fz=W_.cat==='fuzil'?1.7:1.35;
+  const fz=W_.cat==='fuzil'?2.3:1.5;
   let m=air||dash?26*fz:still?(W_.stillM||.18):(3.5+13*mv)*fz*(W_.moveM||1);if(air&&W_.moveM)m*=W_.moveM*.6;if(!air)m*=[1,.75,.55][st];if(f.zoom&&W_.ads&&!air)m*=.75;
   let k=W_.sprayK||(W_.rate<.16?.42:.9);if(W_.x2&&f.zoom&&still)k*=.5;m+=Math.min(f.spray||0,9)*k*(still?.9:.5);
   return W_.spread*m*((f.fx&&f.fx.spr)||1)}
@@ -2684,7 +2684,7 @@ const bombOT=n=>n>BOMB_HALF*2;
 const BOMB={st:'none',by:'',x:0,y:0,z:0,site:'',t:0,pp:0,dp:0,dBy:'',m:null,beep:0};
 let SITES=[],bombNetT=0;
 const bombMode=()=>G.mode==='bomba';
-const bombStyle=()=>G.mode==='bomba'||G.mode==='mmb';
+const bombStyle=()=>G.mode==='bomba'||G.mode==='mmb'||G.mode==='campo';
 const noRespawn=()=>zmode()||bombMode();
 const atkTeam=()=>ZR.atk||0;
 const NADE_PRICE={gren:300,fire:500,smoke:300,flash:200,sticky:400};

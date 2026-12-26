@@ -16,7 +16,7 @@ const KEY='campoTreino.v1';
 const DEF_LAYOUT={item:[.83,.36],item2:[.83,.18],shop:[.25,.3],streak:[.5,.62],gswap:[.665,.36],stick:[.15,.72],fire:[.85,.70],scope:[.69,.72],jump:[.945,.88],skill:[.945,.5],grenade:[.73,.5],reload:[.75,.9],swap:[.945,.27],action:[.6,.5],crouch:[.865,.95],prone:[.635,.93]};
 const BASE={item:60,item2:56,streak:58,gswap:44,stick:150,fire:96,scope:62,jump:70,skill:64,grenade:62,shop:62,reload:58,swap:58,action:66,crouch:54,prone:50};
 const MODEN={bomba:'Plante a bomba',tdm:'Mata-mata em equipe',dm:'Todos contra todos',zombi:'Zumbis 3×3',ctf:'Capturar a bandeira',dom:'Domínio',rei:'Caça ao rei',infec:'Infecção',coop:'Sobrevivência',mmb:'Mata-mata estilo bomba'};
-const MODED={bomba:'Ataque leva a bomba até o local A ou B. Defesa impede ou desarma. Sem renascer na rodada. Compra de armas a cada rodada. 5 rodadas vencem.',tdm:'Dois times. Cada abate vale um ponto. Tem loja de armas.',dm:'Cada um por si. Tem loja de armas.',zombi:'Humanos contra zumbis em rodadas. Vence quem ganhar 3.',ctf:'Roube a bandeira do outro time e leve para a sua base. 3 capturas vencem.',dom:'Domine os pontos A, B e C. Cada ponto dá 1 ponto por segundo. 150 vencem.',rei:'Cada time tem um rei com mais vida. Derrube o rei inimigo para vencer a rodada.',infec:'Todos começam humanos. Um vira zumbi e quem ele pegar também vira.',coop:'Você e seus amigos contra ondas de zumbis e feras.'};
+const MODED={bomba:'Ataque leva a bomba até o local A ou B. Defesa impede ou desarma. Sem renascer na rodada. Compra de armas a cada rodada. 12 rodadas de cada lado; vence quem fizer 13. Em 12 a 12, prorrogação: uma rodada de cada lado até alguém abrir 2 de vantagem.',tdm:'Dois times. Cada abate vale um ponto. Tem loja de armas.',dm:'Cada um por si. Tem loja de armas.',zombi:'Humanos contra zumbis em rodadas. Vence quem ganhar 3.',ctf:'Roube a bandeira do outro time e leve para a sua base. 3 capturas vencem.',dom:'Domine os pontos A, B e C. Cada ponto dá 1 ponto por segundo. 150 vencem.',rei:'Cada time tem um rei com mais vida. Derrube o rei inimigo para vencer a rodada.',infec:'Todos começam humanos. Um vira zumbi e quem ele pegar também vira.',coop:'Você e seus amigos contra ondas de zumbis e feras.'};
 const MODES=['tdm','dm','bomba','mmb','zombi','ctf','dom','rei','infec','coop'];
 const MAPS=['praia','predio','navio','neve','shopping','lua','represa','fazenda','metro','castelo','kepler','vespera','custom'],BIGMAP={kepler:1,vespera:1,navio:1,neve:1,shopping:1,lua:1,represa:1,fazenda:1,metro:1,castelo:1};
 const MODEMAPS={mmb:['vespera','lua'],bomba:['kepler','vespera','lua','represa','metro','castelo','custom'],ctf:['praia','neve','fazenda','navio','custom'],dom:['shopping','predio','fazenda','navio','custom'],coop:['praia']};
@@ -2638,7 +2638,7 @@ function zTick(dt){
       else if(BOMB.st==='plant'){if(d===0)w=at}
       else if(a===0)w=df;else if(d===0)w=at;else if(matchT<=0)w=df}
     if(w!=null)endRound(w);
-  }else{ZR.t-=dt;if(ZR.t<=0&&isAuthority()){const need=bombMode()?BOMB_WIN:3;if(TS[0]>=need||TS[1]>=need||(bombMode()&&ZR.n>=BOMB_HALF*2+1))endMatch();else newRound()}}
+  }else{ZR.t-=dt;if(ZR.t<=0&&isAuthority()){if(bombMode()?bombOver():(TS[0]>=3||TS[1]>=3))endMatch();else newRound()}}
 }
 function endRound(w,remote){
   ZR.phase='wait';ZR.t=4;if(!remote&&w>=0)TS[w]++;
@@ -2658,13 +2658,14 @@ function newRound(remote){
   let swap=false;
   if(bombMode()){bombReset();
     for(const f of fighters)if(f.kind!=='remote')f.nadesKeep=f.alive&&f.nades?Object.assign({},f.nades):null;
-    if(ZR.n===BOMB_HALF+1){swap=true;ZR.atk=1-ZR.atk;ZR.ls=[0,0];for(const f of fighters)sideChar(f,f.team);for(const f of fighters)if(f.kind!=='remote'){f.money=MONEY0;f.owned=new Set(['pistol']);f.nadesKeep=null;f.armor=0;f.helmet=false;f.kit=false;f.launcher=false}}
+    if(bombOT(ZR.n)){swap=true;ZR.atk=1-ZR.atk;ZR.ls=[0,0];for(const f of fighters)sideChar(f,f.team);for(const f of fighters)if(f.kind!=='remote'){f.money=OT_MONEY;f.nadesKeep=null}}
+    else if(ZR.n===BOMB_HALF+1){swap=true;ZR.atk=1-ZR.atk;ZR.ls=[0,0];for(const f of fighters)sideChar(f,f.team);for(const f of fighters)if(f.kind!=='remote'){f.money=MONEY0;f.owned=new Set(['pistol']);f.nadesKeep=null;f.armor=0;f.helmet=false;f.kit=false;f.launcher=false}}
     if(!remote)for(const b of fighters)if(b.kind==='bot'){b.main=botGun(b);botNades(b)}}
   if(itemsOn())itemsNewRound(swap);
   if(!remote)for(const b of fighters)if(b.kind==='bot')spawnFighter(b,pickSpawn(b));
   if(me.joined){me.roundDead=false;spawnMe()}
   startPrep();
-  if(bombMode()){bombStart();banner(swap?'Troca de lado!':'Rodada '+ZR.n,'Você está na '+(me.team===atkTeam()?'equipe de ATAQUE':'equipe de DEFESA')+' · compre suas armas',3)}
+  if(bombMode()){bombStart();banner(bombOT(ZR.n)?'Prorrogação · rodada '+ZR.n+' · troca de lado':swap?'Troca de lado!':'Rodada '+ZR.n,'Você está na '+(me.team===atkTeam()?'equipe de ATAQUE':'equipe de DEFESA')+' · compre suas armas',3)}
   else banner('Rodada '+ZR.n,'Preparação: '+PREP_T+' segundos',2.5);
 }
 function roundText(){
@@ -2675,7 +2676,10 @@ function roundText(){
   return '';
 }
 /* ---------- plante a bomba ---------- */
-const BOMB_T=40,PLANT_T=3,DEFUSE_T=7,BOMB_WIN=5,BOMB_HALF=4;
+const BOMB_T=40,PLANT_T=3,DEFUSE_T=7,BOMB_WIN=13,BOMB_HALF=12,OT_MONEY=4000;
+// 12 rodadas na 1ª metade; vence quem fizer 13. Em 12 a 12: prorrogação, uma rodada de cada lado, até alguém abrir 2 de vantagem
+const bombOver=()=>Math.max(TS[0],TS[1])>=BOMB_WIN&&Math.abs(TS[0]-TS[1])>=2;
+const bombOT=n=>n>BOMB_HALF*2;
 const BOMB={st:'none',by:'',x:0,y:0,z:0,site:'',t:0,pp:0,dp:0,dBy:'',m:null,beep:0};
 let SITES=[],bombNetT=0;
 const bombMode=()=>G.mode==='bomba';
@@ -5392,5 +5396,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get RC(){return RC},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get RC(){return RC},bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
 }

@@ -508,3 +508,6 @@ select.kbtn{min-width:120px}
 
 #tabOv canvas{position:static!important;inset:auto!important;display:block;margin:0 auto}
 body.campo #tc{display:none}
+
+#warmBar{position:absolute;left:50%;top:92px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:6px 12px;border-radius:12px;background:#0b1020cc;border:1px solid #ffd34a88;color:#fff;font-size:14px;pointer-events:auto;z-index:4}
+#warmBar button{padding:6px 12px;border-radius:9px;border:none;background:#ffd34a;color:#111;font:inherit;font-weight:700;cursor:pointer}#warmBar button:disabled{background:#555;color:#ccc;cursor:default}

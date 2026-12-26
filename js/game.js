@@ -3401,6 +3401,7 @@ function update(dt){
   else if(isAuthority()&&G.time&&!matchOver){matchT-=dt;if(matchT<=0){matchT=0;endMatch()}}
   else if(mode==='mp'&&!NET.host&&G.time)matchT=Math.max(0,matchT-dt);
   updateLocal(dt);
+  if(mode==='mp'&&(time*2|0)!==(warmTick.k|0)){warmTick.k=time*2|0;warmTick()}
   itemsTick(dt);if(itemsOn()&&prepT<=0&&(TEAMPACK[0].length||TEAMPACK[1].length))packExpire();
   if(!me.alive)me.deadT+=dt;
   for(const f of fighters)if(f.kind==='bot')botTick(f,dt);
@@ -3451,7 +3452,7 @@ function netHost(cfg,tries){
   netClose();const code=genCode();mpStatus('Criando sala…');
   let peer;try{peer=new Peer(PEER_PREFIX+code,peerOpts())}catch(e){mpStatus('Não deu para iniciar a conexão neste navegador.');return}
   NET.peer=peer;NET.host=true;NET.code=code;NET.room=newRoom();
-  peer.on('open',id=>{if(NET.peer!==peer)return;NET.ok=true;me.id=id;startMatch('mp',cfg);roomBeat()});
+  peer.on('open',id=>{if(NET.peer!==peer)return;NET.ok=true;me.id=id;if(cfg.mode==='bomba'){NET.warm=true;NET.asg=null;startMatch('mp',Object.assign({},cfg,{mode:'mmb'}));warmBegin()}else{NET.warm=false;startMatch('mp',cfg)}roomBeat()});
   hostListen(peer);
   peer.on('error',e=>{if(NET.peer!==peer)return;if(e.type==='unavailable-id'&&(tries||0)<3){netHost(cfg,(tries||0)+1);return}netFail(e)});
   peer.on('disconnected',()=>{try{if(NET.peer===peer&&!peer.destroyed)peer.reconnect()}catch(_){}});
@@ -3459,7 +3460,7 @@ function netHost(cfg,tries){
 const NOREL=new Set(['pi']);
 function hostListen(peer){
   peer.on('connection',c=>{
-    c.on('open',()=>{if(NET.room&&NET.conns.size>=NET.room.max-1){try{c.send({t:'full'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500);return}NET.conns.set(c.peer,c);try{if(NET.oldId)c.send({t:'ren',from:NET.oldId,to:me.id});c.send({t:'cfg',room:NET.room,cfg:G,ts:TS,mt:matchT,over:matchOver?1:0,lob:LOBBY?1:0,pp:+prepT.toFixed(1),rn:ZR.n});if(bombMode())bombNet()}catch(e){}NET.rosT=0});
+    c.on('open',()=>{if(NET.room&&NET.conns.size>=NET.room.max-1){try{c.send({t:'full'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500);return}NET.conns.set(c.peer,c);try{if(NET.oldId)c.send({t:'ren',from:NET.oldId,to:me.id});c.send({t:'cfg',warm:NET.warm?1:0,room:NET.room,cfg:G,ts:TS,mt:matchT,over:matchOver?1:0,lob:LOBBY?1:0,pp:+prepT.toFixed(1),rn:ZR.n});if(bombMode())bombNet()}catch(e){}NET.rosT=0});
     c.on('data',d=>{if(!NET.conns.has(c.peer))return;onNet(d,c.peer);if(d&&!NOREL.has(d.t))relay(d,c.peer)});
     c.on('close',()=>{if(!NET.conns.delete(c.peer))return;dropRemote(c.peer);broadcast({t:'leave',id:c.peer});balanceBots();NET.rosT=0});
     c.on('error',()=>{});
@@ -3560,7 +3561,7 @@ function onNet(d,from){
   if(d.t==='cfg'){
     if(NET.host)return;
     const c=cleanCfg(d.cfg);
-    NET.room=cleanRoom(d.room);
+    NET.room=cleanRoom(d.room);NET.warm=!!d.warm;
     if(mode!=='mp'){lobbyJoin=!!d.lob;startMatch('mp',c);if(!d.lob&&d.pp)prepT=num(d.pp,0,PREP_T);if(d.rn)ZR.n=num(d.rn,1,99)|0}else{G=Object.assign(G,c)}
     if(Array.isArray(d.ts))TS=[num(d.ts[0],0,9999)|0,num(d.ts[1],0,9999)|0];matchT=num(d.mt,0,3600);
     return;
@@ -3634,12 +3635,13 @@ function onNet(d,from){
   else if(d.t==='bonus'){if(str(d.to,64)===me.id){me.money=(me.money||0)+(num(d.m,0,1000)|0)}}
   else if(d.t==='chat'){const f=fighterById(str(d.id,64));if(f&&f!==me)chatSay(num(d.m,0,CHATS.length-1)|0,f)}
   else if(d.t==='go'){if(!NET.host&&LOBBY)beginPlay()}
+  else if(d.t==='swm'){if(NET.host)return;const c=cleanCfg(d.cfg);NET.warm=false;lobbyJoin=true;startMatch('mp',c);const t=d.asg&&d.asg[me.id]!=null?num(d.asg[me.id],0,1)|0:0;setTeam(me,t);netSend({t:'side',tm:t});banner('Plante a Bomba!','Times sorteados: você está no time '+TEAMN[t],3)}
   else if(d.t==='side'){if(NET.host&&LOBBY&&sideMode()){const f=remoteOf(str(from,64));if(f){setTeam(f,num(d.tm,0,1)|0);broadcast({t:'team',id:f.id,tm:f.team})}}}
   else if(d.t==='use'){const it=INTER[num(d.i,0,999)|0];if(it)useInter(it,true)}
   }catch(e){console.warn(e)}
 }
 function humans(){return fighters.filter(f=>f.kind!=='bot'&&!(f.net&&f.net.bot))}
-function assignTeam(f){
+function assignTeam(f){if(NET.asg&&NET.asg[f.id]!=null&&sideMode()){setTeam(f,NET.asg[f.id]);if(f.kind==='remote')broadcast({t:'team',id:f.id,tm:f.team});return}
   if(!teamMode()){f.team=-1;return}
   if(!sideMode()){setTeam(f,0);if(f.kind==='remote')broadcast({t:'team',id:f.id,tm:0});return}
   const h=humans().filter(x=>x!==f),c=[h.filter(x=>x.team===0).length,h.filter(x=>x.team===1).length];if(zmode()&&f.kind==='remote'&&!f.zombie){}
@@ -4413,6 +4415,14 @@ function endPrep(){
   prepT=0;if(G.mode==='infec'&&ZR.phase==='play')infectStart();if($('load').classList.contains('show')&&loadKind==='prep'){hideAll();paused=false;last=performance.now();lockMouse()}
   banner('Valendo!','',1.2);sfx.zoom();say('Valendo!');
 }
+const WARM_MIN=8;
+function warmBegin(){LOBBY=false;hideAll();broadcast({t:'go'});beginPlay();banner('Aquecimento','Mata-mata até entrar '+WARM_MIN+' jogadores. Depois o anfitrião começa o Plante a Bomba.',4)}
+function warmTick(){const el=$('warmBar');if(!el)return;const on=mode==='mp'&&NET.warm&&!LOBBY;el.style.display=on?'':'none';if(!on)return;const n=humans().length;
+  $('warmTxt').textContent='Aquecimento · '+n+'/'+WARM_MIN+' jogadores'+(NET.host?'':' · esperando o anfitrião começar');const b=$('warmGo');b.style.display=NET.host?'':'none';b.disabled=n<WARM_MIN&&!WARMTEST;b.textContent=n<WARM_MIN&&!WARMTEST?'Plante a Bomba ('+n+'/'+WARM_MIN+')':'Começar Plante a Bomba'}
+let WARMTEST=false;
+function warmStart(){if(!NET.host||!NET.warm)return;const H=humans().slice().sort(()=>Math.random()-.5),asg={};H.forEach((f,i)=>asg[f.id]=i%2);
+  const c=Object.assign({},G,{mode:'bomba'});NET.warm=false;NET.asg=asg;broadcast({t:'swm',cfg:c,asg});startMatch('mp',c);setTeam(me,asg[me.id]||0);
+  banner('Plante a Bomba!','Sorteando os times…',2.5);setTimeout(()=>{if(mode!=='mp'||!NET.host||!LOBBY)return;for(const f of fighters)if(f.kind==='remote'&&asg[f.id]!=null){setTeam(f,asg[f.id]);broadcast({t:'team',id:f.id,tm:f.team})}LOBBY=false;hideAll();broadcast({t:'go'});beginPlay()},2500)}
 function goNow(){if(!NET.host||!LOBBY)return;const r=lobbyReady();if(!r.ok)return;broadcast({t:'go'});beginPlay()}
 function lobbyReady(){
   const h=humans();
@@ -4669,6 +4679,7 @@ $('specPrev').addEventListener('click',()=>specNext(-1));$('specNext').addEventL
 $('chatBtn').addEventListener('click',e=>{e.stopPropagation();openChat(!$('chatMenu').classList.contains('show'))});
 CHATS.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+m;b.addEventListener('click',e=>{e.stopPropagation();openChat(false);if(mode==='mp'){netSend({t:'chat',id:me.id,m:i});chatSay(i,me)}});$('chatMenu').append(b)});
 $('lobGo').addEventListener('click',()=>{initAudio();goNow()});
+$('warmGo').addEventListener('click',e=>{e.stopPropagation();warmStart()});$('warmGo').addEventListener('pointerdown',e=>e.stopPropagation());
 $('lobInvite').addEventListener('click',shareInvite);
 $('mpInvite').addEventListener('click',shareInvite);
 $('lobLeave').addEventListener('click',toMenu);
@@ -5295,5 +5306,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
 }

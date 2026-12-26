@@ -2474,11 +2474,13 @@ function recoilTick(dt){if(RC.acc<=0)return;if(RC.t>0){RC.t-=dt;return}if(RC.aut
   const d=Math.min(RC.acc,dt*(RC.auto?1.2:3.5)*Math.max(.12,RC.acc*6));me.pitch=clamp(me.pitch-d,-1.05,1.1);RC.acc-=d;if(RC.acc<.0005)RC.acc=0}
 function bombSpread(f,W_){const mv=Math.min(1,f.moveAmt||0),air=(!f.ground||f.flying),st=f.stance||0,still=mv<.15;
   if(!f.ground||f.flying)f._airAt=time;const dash=f.dashT>0||f.slide||time-(f._airAt||-9)<.35;
-  if(W_.scope){if(f.zoom){if(air||dash)return .45;if(still)return 0;return .12+.38*mv}
-    let s_=.08*[1,.7,.5][st];if(air||dash)return .6;if(!still)s_*=5+3*mv;return s_}
-  if(W_.pellets>1)return W_.spread*(air?2.6:1+1.2*mv);
+  // valores de movimento reduzidos 70% em relação à versão anterior (MV=.3)
+  const MV=.3;
+  if(W_.scope){if(f.zoom){if(air||dash)return .45*MV;if(still)return 0;return (.12+.38*mv)*MV}
+    let s_=.08*[1,.7,.5][st];if(air||dash)return Math.max(s_,.6*MV);if(!still)s_*=1+MV*(4+3*mv);return s_}
+  if(W_.pellets>1)return W_.spread*(air?1+MV*1.6:1+MV*1.2*mv);
   const fz=W_.cat==='fuzil'?2.3:1.5;
-  let m=air||dash?26*fz:still?(W_.stillM||.18):(3.5+13*mv)*fz*(W_.moveM||1);if(air&&W_.moveM)m*=W_.moveM*.6;if(!air)m*=[1,.75,.55][st];if(f.zoom&&W_.ads&&!air)m*=.75;
+  const m0=W_.stillM||.18;let m=air||dash?26*fz:still?m0:(3.5+13*mv)*fz*(W_.moveM||1);if(air&&W_.moveM)m*=W_.moveM*.6;if(!still||air||dash)m=m0+(m-m0)*MV;if(!air)m*=[1,.75,.55][st];if(f.zoom&&W_.ads&&!air)m*=.75;
   let k=W_.sprayK||(W_.rate<.16?.42:.9);if(W_.x2&&f.zoom&&still)k*=.5;m+=Math.min(f.spray||0,9)*k*(still?.9:.5);
   return W_.spread*m*((f.fx&&f.fx.spr)||1)}
 const PT_RANK={leg:0,arm:1,body:2,head:3};

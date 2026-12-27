@@ -214,7 +214,7 @@ const ROSTER={
   burst:{ads:true,dot:1,sprayK:.5},
   semi:{name:'Veredito',desc:'Calibre alto, red dot. Tiro na cabeça mata até 40 m, mesmo com capacete.',dmg:38,head:3,rate:.25,semi:1,mag:15,res:45,ads:true,dot:1,hsKill:40,hsLeft:5,hipM:3,stats:[.7,.45,.85]},
   rifle:{name:'Fúria',desc:'Automática e forte, mas difícil de controlar. Cabeça mata até 20 m.',dmg:30,head:4,rate:.1,mag:30,ads:true,dot:1,hsKill:20,hsLeft:5,sprayK:.6,stats:[.7,.85,.7]},
-  m4:{name:'Sombra',desc:'Silenciosa e fácil de controlar. 2 tiros na cabeça matam.',dmg:26,head:2.15,helmPen:1,rate:.08,mag:20,res:60,ads:true,dot:1,quiet:true,sprayK:.28,stats:[.55,.9,.75]},
+  m4:{name:'Sombra',desc:'Silenciosa e fácil de controlar. 2 tiros na cabeça matam.',dmg:26,head:2.15,helmPen:1,rate:.08,mag:20,res:60,ads:true,dot:1,quiet:true,sprayK:.28,rcM:.5,stats:[.55,.9,.75]},
   lmg:{name:'Titã',desc:'O melhor fuzil. Mira 2X, cabeça mata e atravessa mais a parede.',dmg:34,head:4,helmPen:1,rate:.11,mag:30,res:90,reload:2.4,ads:true,x2:1,sprayK:.42,stats:[.8,.8,.9]},
   hunt:{name:'Falcão',desc:'Sniper de 5 balas, mira 3X, recarrega bala por bala. Na cabeça mata. Andando com a mira erra.',dmg:75,head:2,helmPen:1,limb:.7,shell:.55,mag:5,res:10,zl1:1,rate:1,stats:[.8,.25,.9]},
   awm:{name:'Ceifadora',desc:'Mata com um tiro em qualquer parte. Varada no pé deixa com 5.',oneShot:1,stats:[1,.1,1]},
@@ -3634,7 +3634,7 @@ function spreadMul(f){let m=.45+1.75*Math.min(1,f.moveAmt||0);if(f.flying)m=2.6;
 // modo bomba (ranqueada): parado é certeiro, andando espalha muito, pulando mais ainda; rajada abre a cada tiro (recuo)
 const RC={acc:0,t:0,auto:false};
 function recoilKick(W_){if(RC.acc<=0)RC.mv=0;const pw=(W_.stats&&W_.stats[0])||.5,auto=!W_.semi&&!W_.burst&&W_.pellets===1&&!W_.scope;
-  let k=W_.scope?.075+.05*pw:W_.pellets>1?.05+.03*pw:auto?.006+.016*pw*pw:.014+.05*pw*pw;if(W_.burst)k*=.55;if(me.stance)k*=.8;
+  let k=W_.scope?.075+.05*pw:W_.pellets>1?.05+.03*pw:auto?.006+.016*pw*pw:.014+.05*pw*pw;if(W_.burst)k*=.55;if(me.stance)k*=.8;k*=W_.rcM||1;
   const yj=(Math.random()-.5)*k*(auto?.9:.35);me.pitch=clamp(me.pitch+k,-1.05,1.1);me.yaw+=yj;RC.acc+=k;RC.t=Math.max(W_.rate||.1,W_.burst?(W_.burstCd||.3):0);RC.auto=auto}
 function recoilTick(dt){if(RC.acc<=0)return;if(RC.t>0){RC.t-=dt;return}if(RC.auto&&press.fire)return;
   const d=Math.min(RC.acc,dt*(RC.auto?1.2:3.5)*Math.max(.12,RC.acc*6));me.pitch=clamp(me.pitch-d,-1.05,1.1);RC.acc-=d;if(RC.acc<.0005)RC.acc=0}

@@ -1,0 +1,129 @@
+{
+ "char": "sold1",
+ "src_tris": 7984,
+ "src_verts_gltf": 18461,
+ "front_check": {
+  "toe_front_m": 0.29,
+  "toe_back_m": 0.278
+ },
+ "merged_verts": 14623,
+ "joints_before": {
+  "LeftForeArm": {
+   "tris_crossing": 13,
+   "long_crossing": 11,
+   "max_edge_m": 0.155
+  },
+  "LeftLeg": {
+   "tris_crossing": 25,
+   "long_crossing": 12,
+   "max_edge_m": 0.15
+  },
+  "LeftArm": {
+   "tris_crossing": 46,
+   "long_crossing": 8,
+   "max_edge_m": 0.164
+  },
+  "LeftUpLeg": {
+   "tris_crossing": 29,
+   "long_crossing": 15,
+   "max_edge_m": 0.145
+  },
+  "RightForeArm": {
+   "tris_crossing": 13,
+   "long_crossing": 8,
+   "max_edge_m": 0.173
+  },
+  "RightLeg": {
+   "tris_crossing": 30,
+   "long_crossing": 8,
+   "max_edge_m": 0.139
+  },
+  "RightArm": {
+   "tris_crossing": 45,
+   "long_crossing": 6,
+   "max_edge_m": 0.153
+  },
+  "RightUpLeg": {
+   "tris_crossing": 30,
+   "long_crossing": 17,
+   "max_edge_m": 0.147
+  }
+ },
+ "joints_after": {
+  "LeftForeArm": {
+   "tris_crossing": 16,
+   "long_crossing": 7,
+   "max_edge_m": 0.155
+  },
+  "LeftLeg": {
+   "tris_crossing": 27,
+   "long_crossing": 11,
+   "max_edge_m": 0.15
+  },
+  "LeftArm": {
+   "tris_crossing": 54,
+   "long_crossing": 8,
+   "max_edge_m": 0.164
+  },
+  "LeftUpLeg": {
+   "tris_crossing": 34,
+   "long_crossing": 6,
+   "max_edge_m": 0.14
+  },
+  "RightForeArm": {
+   "tris_crossing": 19,
+   "long_crossing": 5,
+   "max_edge_m": 0.173
+  },
+  "RightLeg": {
+   "tris_crossing": 35,
+   "long_crossing": 5,
+   "max_edge_m": 0.139
+  },
+  "RightArm": {
+   "tris_crossing": 54,
+   "long_crossing": 6,
+   "max_edge_m": 0.153
+  },
+  "RightUpLeg": {
+   "tris_crossing": 38,
+   "long_crossing": 8,
+   "max_edge_m": 0.147
+  }
+ },
+ "tris": 8302,
+ "weights": {
+  "zero_weight_fixed": 0,
+  "head_rigid": 1033,
+  "boot_rigid": 210
+ },
+ "max_influences": 4,
+ "bones": 23,
+ "bone_names": [
+  "Hips",
+  "Spine",
+  "Spine1",
+  "Spine2",
+  "Neck",
+  "Head",
+  "LeftShoulder",
+  "LeftArm",
+  "LeftForeArm",
+  "LeftHand",
+  "RightShoulder",
+  "RightArm",
+  "RightForeArm",
+  "RightHand",
+  "RightHandWeapon",
+  "LeftUpLeg",
+  "LeftLeg",
+  "LeftFoot",
+  "LeftToeBase",
+  "RightUpLeg",
+  "RightLeg",
+  "RightFoot",
+  "RightToeBase"
+ ],
+ "out": "models/rig/sold1_rig.glb",
+ "size_bytes": 894684
+}

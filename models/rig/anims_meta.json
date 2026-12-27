@@ -1,0 +1,251 @@
+{
+ "Idle": {
+  "loop": true,
+  "layer": "full",
+  "dur": 2.5
+ },
+ "Walk_F": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.3333,
+  "speed": 0.483,
+  "ph0": 0.0
+ },
+ "Walk_B": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.3333,
+  "speed": 0.483,
+  "ph0": 0.4
+ },
+ "Walk_L": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.3333,
+  "speed": 0.498,
+  "ph0": 0.0
+ },
+ "Walk_R": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.3333,
+  "speed": 0.477,
+  "ph0": 0.0
+ },
+ "Jog_F": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 0.9333,
+  "speed": 1.317,
+  "ph0": 0.9286
+ },
+ "Jog_B": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 0.9333,
+  "speed": 1.317,
+  "ph0": 0.5
+ },
+ "Jog_L": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 0.9333,
+  "speed": 1.266,
+  "ph0": 0.9286
+ },
+ "Jog_R": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 0.9333,
+  "speed": 1.259,
+  "ph0": 0.9286
+ },
+ "Sprint_F": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 0.6667,
+  "speed": 2.183,
+  "ph0": 0.85
+ },
+ "Crouch_Idle": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 2.9333
+ },
+ "Crouch_F": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 2.0,
+  "speed": 0.448,
+  "ph0": 0.0
+ },
+ "Crouch_B": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 2.0,
+  "speed": 0.448,
+  "ph0": 0.3667
+ },
+ "Crouch_L": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 2.0,
+  "speed": 0.399,
+  "ph0": 0.0167
+ },
+ "Crouch_R": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 2.0,
+  "speed": 0.385,
+  "ph0": 0.0
+ },
+ "Jump_Start": {
+  "loop": false,
+  "layer": "lower",
+  "dur": 1.0
+ },
+ "Jump_Loop": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 2.5
+ },
+ "Jump_Land": {
+  "loop": false,
+  "layer": "lower",
+  "dur": 1.2667
+ },
+ "Slide_Start": {
+  "loop": false,
+  "layer": "lower",
+  "dur": 0.8333
+ },
+ "Slide": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 2.0
+ },
+ "Death": {
+  "loop": false,
+  "layer": "full",
+  "dur": 2.4
+ },
+ "Hit": {
+  "loop": false,
+  "layer": "upper",
+  "dur": 0.3333
+ },
+ "Roll": {
+  "loop": false,
+  "layer": "full",
+  "dur": 1.4667
+ },
+ "Jet_Idle": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.6
+ },
+ "Jet_F": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.6
+ },
+ "Jet_B": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.6
+ },
+ "Jet_L": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.6
+ },
+ "Jet_R": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.6
+ },
+ "Stop": {
+  "loop": false,
+  "layer": "lower",
+  "dur": 0.5
+ },
+ "Start": {
+  "loop": false,
+  "layer": "lower",
+  "dur": 0.3333
+ },
+ "Prone_Idle": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.0
+ },
+ "Prone_Crawl": {
+  "loop": true,
+  "layer": "lower",
+  "dur": 1.2,
+  "speed": 1.2,
+  "ph0": 0
+ },
+ "Rifle_Hold": {
+  "loop": true,
+  "layer": "upper",
+  "dur": 3.0
+ },
+ "Pistol_Hold": {
+  "loop": true,
+  "layer": "upper",
+  "dur": 3.0
+ },
+ "Rifle_Shoot": {
+  "loop": false,
+  "layer": "upper",
+  "dur": 0.2667
+ },
+ "Pistol_Shoot": {
+  "loop": false,
+  "layer": "upper",
+  "dur": 0.2667
+ },
+ "Rifle_Reload": {
+  "loop": false,
+  "layer": "upper",
+  "dur": 2.0
+ },
+ "Pistol_Reload": {
+  "loop": false,
+  "layer": "upper",
+  "dur": 1.6667
+ },
+ "Pistol_Idle": {
+  "loop": true,
+  "layer": "upper",
+  "dur": 1.6667
+ },
+ "Knife": {
+  "loop": false,
+  "layer": "upper",
+  "dur": 1.5333
+ },
+ "Throw": {
+  "loop": false,
+  "layer": "upper",
+  "dur": 1.3333
+ },
+ "Punch": {
+  "loop": false,
+  "layer": "upper",
+  "dur": 0.8667
+ },
+ "Zombie_Arms": {
+  "loop": true,
+  "layer": "upper",
+  "dur": 1.3333
+ },
+ "TPose": {
+  "loop": false,
+  "layer": "full",
+  "dur": 0.0333
+ },
+ "_hipsY": 0.627
+}

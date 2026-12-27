@@ -2726,7 +2726,7 @@ function sideChar(f,t){if(!charSideMode()||t<0||f.kind==='remote'||f.zombie)retu
   if(want&&f.char!==want){f.char=want;rebuildModel(f)}}
 const gltfLoader=T.GLTFLoader?new T.GLTFLoader():null;
 function ensureChar(id){
-  const C=CHARS[id];if(!C||(C.kind!=='gltf'&&C.kind!=='parts')||!gltfLoader||C.loading)return;C.loading=true;
+  const C=CHARS[id];if(C&&C.rig&&rigFor(id)){rigEnsure(id);return}if(!C||(C.kind!=='gltf'&&C.kind!=='parts')||!gltfLoader||C.loading)return;C.loading=true;
   gltfLoader.load(C.file,g=>{if(C.kind==='parts'){prepParts(C,g);for(const f of fighters)if(f.char===id&&f.model.type!=='parts')rebuildModel(f);return}C.src=g;const bb=new T.Box3().setFromObject(g.scene);C.scale=C.height/Math.max(.01,bb.max.y-bb.min.y);C.minY=bb.min.y;
     if(C.armDown){g.scene.updateMatrixWorld(true);C.axes={};const q=new T.Quaternion();for(const k in C.bones){const b=g.scene.getObjectByName(C.bones[k]);if(b){b.getWorldQuaternion(q);const wp=b.getWorldPosition(new T.Vector3());C.axes[k]=new T.Vector3(Math.sign(wp.x)||1,0,0).applyQuaternion(q.invert()).normalize()}}}
     if(C.hide)for(const n of C.hide){const o=g.scene.getObjectByName(n);if(o)o.visible=false}
@@ -2913,7 +2913,176 @@ function makeParts(C){
   const jet=new T.Mesh(new T.ConeGeometry(.13,.6,8),Basic(0x6fe6ff,Object.assign({opacity:.85},ADD)));jet.position.set(0,.6,.32);jet.rotation.x=Math.PI;jet.visible=false;body.add(jet);
   return Object.assign({type:'parts',g,body,legs,shins,arms,jet,armor:null,inner:vis,head,torso},W_);
 }
-function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;ensureChar(charId);const h=C.kind==='parts'&&C.parts?makeParts(C):C.kind==='gltf'&&C.src?makeGltf(C):makeProc(C.kind==='proc'?C:CHARS.ninja,false);h.side=sideOf(charId);return h}
+/* ---- personagens com esqueleto (rig fase 1: Soldado 1 e Alien 1) ----
+   Modelo com o esqueleto padrão (tools/rig, nomes Mixamo) + uma biblioteca de animações compartilhada
+   (models/rig/anims_padrao.glb, carregada uma vez). Um AnimationMixer por personagem, com duas camadas:
+   pernas (Hips, Spine e pernas: locomoção por direção e velocidade) e tronco (arma, mira, tiro, recarga, faca).
+   Por cima, ajustes por código: mira independente (coluna/pescoço/cabeça seguem a mira), inclinação nas curvas
+   e na aceleração, jetpack inclinando, reação ao tiro. S.rigAnim=false (Configurações) ou ?anim=velha na URL
+   volta para o sistema antigo por recortes. */
+const RIG={file:'models/rig/anims_padrao.glb',src:null,st:0,wait:[],
+  low:new Set(['Hips','Spine','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightUpLeg','RightLeg','RightFoot','RightToeBase']),
+  // [loop, camada (f=corpo todo, l=pernas, u=tronco), duração, velocidade sem escorregar (m/s), fase do pé esquerdo à frente]
+  meta:{"Idle":[1,"f",2.5,0,0],"Walk_F":[1,"l",1.3333,0.483,0.0],"Walk_B":[1,"l",1.3333,0.483,0.4],"Walk_L":[1,"l",1.3333,0.498,0.0],"Walk_R":[1,"l",1.3333,0.477,0.0],"Jog_F":[1,"l",0.9333,1.317,0.9286],"Jog_B":[1,"l",0.9333,1.317,0.5],"Jog_L":[1,"l",0.9333,1.266,0.9286],"Jog_R":[1,"l",0.9333,1.259,0.9286],"Sprint_F":[1,"l",0.6667,2.183,0.85],"Crouch_Idle":[1,"l",2.9333,0,0],"Crouch_F":[1,"l",2.0,0.448,0.0],"Crouch_B":[1,"l",2.0,0.448,0.3667],"Crouch_L":[1,"l",2.0,0.399,0.0167],"Crouch_R":[1,"l",2.0,0.385,0.0],"Jump_Start":[0,"l",1.0,0,0],"Jump_Loop":[1,"l",2.5,0,0],"Jump_Land":[0,"l",1.2667,0,0],"Slide_Start":[0,"l",0.8333,0,0],"Slide":[1,"l",2.0,0,0],"Death":[0,"f",2.4,0,0],"Hit":[0,"u",0.3333,0,0],"Roll":[0,"f",1.4667,0,0],"Jet_Idle":[1,"l",1.6,0,0],"Jet_F":[1,"l",1.6,0,0],"Jet_B":[1,"l",1.6,0,0],"Jet_L":[1,"l",1.6,0,0],"Jet_R":[1,"l",1.6,0,0],"Stop":[0,"l",0.5,0,0],"Start":[0,"l",0.3333,0,0],"Prone_Idle":[1,"l",1.0,0,0],"Prone_Crawl":[1,"l",1.2,1.2,0],"Rifle_Hold":[1,"u",3.0,0,0],"Pistol_Hold":[1,"u",3.0,0,0],"Rifle_Shoot":[0,"u",0.2667,0,0],"Pistol_Shoot":[0,"u",0.2667,0,0],"Rifle_Reload":[0,"u",2.0,0,0],"Pistol_Reload":[0,"u",1.6667,0,0],"Pistol_Idle":[1,"u",1.6667,0,0],"Knife":[0,"u",1.5333,0,0],"Throw":[0,"u",1.3333,0,0],"Punch":[0,"u",0.8667,0,0],"Zombie_Arms":[1,"u",1.3333,0,0],"TPose":[0,"f",0.0333,0,0]},
+  upAlso:['Idle','Walk_F','Jog_F','Sprint_F','Jump_Loop','Jump_Start','Crouch_Idle','Crouch_F','Slide'],
+  stat:{ms:0,n:0,frames:0,updates:0}};
+CHARS.sold1.rig='models/rig/sold1_rig.glb';CHARS.alien1.rig='models/rig/alien1_rig.glb';
+const rigOn=()=>S.rigAnim!==false&&!/[?&]anim=velha/.test(location.search);
+const rigFor=id=>{const C=CHARS[id];return !!(C&&C.rig&&!C.rigFail&&rigOn()&&gltfLoader)};
+function rigLoadAnims(cb){if(RIG.st>=2){cb();return}RIG.wait.push(cb);if(RIG.st)return;RIG.st=1;const t0=performance.now();
+  const fin=st=>{RIG.st=st;RIG.loadMs=Math.round(performance.now()-t0);const w=RIG.wait;RIG.wait=[];for(const f of w)f()};
+  gltfLoader.load(RIG.file,g=>{RIG.src=g;fin(2)},undefined,()=>fin(3))}
+function rigEnsure(id){const C=CHARS[id];if(C.rigSrc||C.rigLoading)return;C.rigLoading=true;const t0=performance.now();let g0=null,fail=false;
+  const back=()=>{C.rigFail=true;C.rigLoading=false;ensureChar(id);rigRebuild(id)};
+  const done=()=>{if(fail||!g0||RIG.st<2)return;if(RIG.st===3){fail=true;back();return}prepRig(C,g0);C.rigMs=Math.round(performance.now()-t0);C.rigLoading=false;rigRebuild(id)};
+  gltfLoader.load(C.rig,g=>{g0=g;done()},undefined,()=>{fail=true;back()});rigLoadAnims(done)}
+function rigRebuild(id){const L=new Set(fighters);if(typeof me!=='undefined')L.add(me);if(typeof twin!=='undefined')L.add(twin);for(const f of L)if(f.char===id)rebuildModel(f)}
+function prepRig(C,g){
+  const sc=g.scene;sc.updateMatrixWorld(true);
+  sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const m=o.material;if(m.map)m.map.encoding=T.sRGBEncoding;m.metalness=Math.min(m.metalness==null?0:m.metalness,.3);m.roughness=Math.max(m.roughness==null?1:m.roughness,.45)}});
+  const bb=new T.Box3().setFromObject(sc);C.rigScale=C.height/Math.max(.01,bb.max.y-bb.min.y);C.rigMinY=bb.min.y;
+  // trilhas compartilhadas: só a posição do quadril muda (escala pela altura da perna de cada personagem)
+  const A=RIG.src.scene;A.updateMatrixWorld(true);const hC=sc.getObjectByName('Hips'),hA=A.getObjectByName('Hips'),wy=o=>o.getWorldPosition(new T.Vector3()).y;
+  const k=wy(sc.getObjectByName('LeftUpLeg'))/Math.max(.01,wy(A.getObjectByName('LeftUpLeg'))),rc=hC.position,ra=hA.position;
+  const bones=new Set();sc.traverse(o=>{if(o.isBone)bones.add(o.name)});C.rigMissing=[];C.rigClips={};
+  for(const clip of RIG.src.animations){const all=[],lo=[],up=[];
+    for(const t of clip.tracks){const bn=t.name.split('.')[0];if(!bones.has(bn)){if(!C.rigMissing.includes(bn))C.rigMissing.push(bn);continue}let tt=t;
+      if(t.name==='Hips.position'){const v=t.values.slice();for(let i=0;i<v.length;i+=3){v[i]=rc.x+(v[i]-ra.x)*k;v[i+1]=rc.y+(v[i+1]-ra.y)*k;v[i+2]=rc.z+(v[i+2]-ra.z)*k}tt=new T.VectorKeyframeTrack(t.name,t.times,v)}
+      all.push(tt);(RIG.low.has(bn)?lo:up).push(tt)}
+    C.rigClips[clip.name]={lo:new T.AnimationClip(clip.name+'_lo',clip.duration,lo),up:new T.AnimationClip(clip.name+'_up',clip.duration,up)}}
+  if(C.rigMissing.length)console.warn('rig: ossos que faltam em',C.name,C.rigMissing);
+  C.rigSrc=g}
+function makeRig(C){
+  const g=new T.Group(),body=new T.Group();g.add(body);g.rotation.order='YXZ';
+  const inner=T.SkeletonUtils.clone(C.rigSrc.scene);inner.scale.setScalar(C.rigScale);inner.position.y=-C.rigMinY*C.rigScale;inner.rotation.y=Math.PI;body.add(inner);
+  const B={};inner.traverse(o=>{if(o.isBone)B[o.name]=o;if(o.isMesh)o.frustumCulled=false});
+  const mixer=new T.AnimationMixer(inner),L={},U={},M=RIG.meta;
+  const mk=(clip,n)=>{const a=mixer.clipAction(clip);a.setLoop(M[n][0]?T.LoopRepeat:T.LoopOnce,Infinity);a.clampWhenFinished=true;a.timeScale=0;a.w=0;a.enabled=false;a.setEffectiveWeight(0);a.play();return a};
+  for(const n in C.rigClips){const m=M[n];if(!m)continue;if(m[1]!=='u')L[n]=mk(C.rigClips[n].lo,n);if(m[1]!=='l'||RIG.upAlso.includes(n))U[n]=mk(C.rigClips[n].up,n)}
+  const arms=[0,1].map(()=>{const q=new T.Group();body.add(q);return q});
+  const dark=M_(0x22262d),trim=M_(0x707b8c,{metalness:.55,roughness:.4}),visor=Basic(0x39e6ff),wood=M_(0x6b4a2a);
+  const W_=weaponParts(arms[1],{trim,dark,visor,wood});
+  const jet=new T.Mesh(new T.ConeGeometry(.13,.6,8),Basic(0x6fe6ff,Object.assign({opacity:.85},ADD)));jet.position.set(0,.6,.32);jet.rotation.x=Math.PI;jet.visible=false;body.add(jet);
+  // pontos de encaixe presos aos ossos (chapéu na cabeça, asas nas costas), na mesma posição do sistema antigo
+  g.updateMatrixWorld(true);const sock=(bn,y,z)=>{const b=B[bn],s=new T.Object3D();if(!b)return null;b.add(s);const w=new T.Vector3(0,y,z);s.position.copy(b.worldToLocal(w));s.quaternion.copy(b.getWorldQuaternion(new T.Quaternion()).invert());return s};
+  const H=C.height;
+  const h=Object.assign({type:'rig',g,body,inner,mixer,L,U,B,arms,jet,armor:null,legs:null,
+    socks:{hat:sock('Head',H-.08,0),wing:sock('Spine2',H*.56,.3)},
+    rs:{ph:0,t:0,spd:0,vx:0,vz:0,lx:NaN,lz:0,air:0,airMax:0,landT:9,jumpT:9,stopT:9,startT:9,shotT:9,hitT:9,thrT:9,slT:9,deadT:0,peak:0,yaw:null,yawRate:0,acc:0,lean:0,leanX:0,hitAx:new T.Vector3(1,0,0),hitK:0,fcd:0,hp:100,thrN:0,acc_dt:0,skip:0,alive:true,ground:true}},W_);
+  return h}
+const M_=(c,o)=>M(c,o);
+function rigW(set,tg,dt,rate){let sum=0;const k=Math.min(1,dt*rate);for(const n in set){const a=set[n],t=tg[n]||0;a.w+=(t-a.w)*k;if(!t&&a.w<.003)a.w=0;sum+=a.w}
+  for(const n in set){const a=set[n],w=sum>1e-4?a.w/sum:0;a.enabled=w>.002;if(a.enabled)a.setEffectiveWeight(w)}}
+const _rq=new T.Quaternion(),_rq2=new T.Quaternion(),_rq3=new T.Quaternion(),_rv=new T.Vector3(),_rv2=new T.Vector3(),_rv3=new T.Vector3(),_rm=new T.Matrix4(),_rE=new T.Euler();
+// gira uma cadeia de ossos (cada um descendente do anterior) em torno de eixos do mundo, sem refazer as matrizes a cada osso
+function rigChain(B,list){const cum=_rq3.identity();for(const [bn,d] of list){const b=B[bn];if(!b||!d)continue;b.parent.getWorldQuaternion(_rq);_rq.premultiply(cum);_rq2.copy(_rq).invert().multiply(d).multiply(_rq);b.quaternion.premultiply(_rq2);cum.premultiply(d)}}
+function rigPose(f,h,dt){
+  const R=h.rs,M=RIG.meta,L=h.L,U=h.U;
+  // menos atualizações para quem está longe (a pose fica parada nos quadros pulados)
+  R.acc_dt+=dt;const dc=typeof camera!=='undefined'?camera.position.distanceTo(f.pos):0,every=f===me||dc<25?1:dc<45?2:4;
+  if(++R.skip<every&&R.alive===f.alive)return false;R.skip=0;dt=Math.min(R.acc_dt,.12);R.acc_dt=0;if(dt<=0)return false;
+  const t0=performance.now();
+  // velocidade real (pelo deslocamento), suavizada: arrancada e freada rápidas
+  if(isNaN(R.lx)){R.lx=f.pos.x;R.lz=f.pos.z}
+  let dx=f.pos.x-R.lx,dz=f.pos.z-R.lz;R.lx=f.pos.x;R.lz=f.pos.z;if(dx*dx+dz*dz>25*dt*dt*16){dx=dz=0}
+  const kv=Math.min(1,dt*9);R.vx+=(dx/dt-R.vx)*kv;R.vz+=(dz/dt-R.vz)*kv;const sp0=R.spd;R.spd=Math.hypot(R.vx,R.vz);const s=R.spd;
+  R.acc+=(((s-sp0)/dt)-R.acc)*Math.min(1,dt*6);
+  const sy=Math.sin(f.yaw),cy=Math.cos(f.yaw),vf=-R.vx*sy-R.vz*cy,vs=R.vx*cy-R.vz*sy;
+  if(R.yaw===null)R.yaw=f.yaw;let dy=f.yaw-R.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));R.yaw=f.yaw;R.yawRate+=(dy/dt-R.yawRate)*Math.min(1,dt*8);
+  // direção: 4 lóbulos (frente, trás, esquerda, direita) misturados pelos pesos = 8 direções e o meio-termo
+  const an=Math.atan2(vs,vf);let wF=Math.max(0,Math.cos(an)),wB=Math.max(0,-Math.cos(an)),wR=Math.max(0,Math.sin(an)),wL=Math.max(0,-Math.sin(an));
+  {const p=2;wF**=p;wB**=p;wR**=p;wL**=p;const sm=wF+wB+wR+wL||1;wF/=sm;wB/=sm;wR/=sm;wL/=sm}
+  // estados e eventos
+  if(f.alive&&!R.alive){R.deadT=0;R.landT=R.jumpT=R.stopT=R.startT=R.shotT=R.hitT=R.thrT=9;R.lx=NaN}
+  if(!f.alive&&R.alive)R.deadT=0;R.alive=f.alive;
+  const sl=f.alive&&f.slide&&f.slide.t>0;
+  if(!f.ground&&!f.flying){if(R.ground&&(f.vy||0)>2)R.jumpT=0;R.air+=dt}else{if(!R.ground&&R.air>.2&&!f.flying)R.landT=0;if(f.ground)R.air=0}
+  if(f.flying)R.air=0;const air=!f.ground&&!f.flying&&(R.jumpT<9||R.air>.18);R.ground=f.ground||f.flying;
+  if(sl&&R.slT>5)R.slT=0;if(!sl)R.slT=9;
+  R.peak=Math.max(R.peak*Math.exp(-dt*1.5),s);
+  if(f.ground&&!sl&&f.stance===0&&s<1.3&&R.peak>3.6&&R.stopT>.6){R.stopT=0;R.peak=0}
+  if(f.ground&&f.stance===0&&s>1.6&&sp0<=1.6&&R.stopT>.4&&R.startT>.6)R.startT=0;
+  if((f.fireCd||0)>R.fcd+.02&&f.cur==='prim')R.shotT=0;R.fcd=f.fireCd||0;
+  if(f.hp<R.hp-.5&&f.alive){R.hitT=0;R.hitK=1;R.hitAx.set(Math.random()-.5,0,Math.random()-.5).normalize()}R.hp=f.hp;
+  if((f.thrN||0)!==R.thrN){R.thrN=f.thrN||0;R.thrT=0}
+  for(const k of ['landT','jumpT','stopT','startT','shotT','hitT','thrT','slT'])R[k]+=dt;R.t+=dt;if(!f.alive)R.deadT+=dt;
+  const lt={},ut={},loc=[];const add=(o,n,w)=>{if(w>1e-3)o[n]=(o[n]||0)+w};
+  // ---- camada das pernas ----
+  const mode=!f.alive?'dead':f.flying?'jet':sl?'slide':air?'air':f.stance===2?'prone':f.stance===1?'crouch':'stand';
+  const loco=(pre,wMove,gaits)=>{for(const [g,w] of gaits){if(w<1e-3)continue;
+      if(g==='Sprint'){add(lt,'Sprint_F',w*wF*wMove);const r=w*(1-wF)*wMove;add(lt,'Jog_B',r*wB/(1-wF||1));add(lt,'Jog_L',r*wL/(1-wF||1));add(lt,'Jog_R',r*wR/(1-wF||1));continue}
+      add(lt,pre+g+'_F',w*wF*wMove);add(lt,pre+g+'_B',w*wB*wMove);add(lt,pre+g+'_L',w*wL*wMove);add(lt,pre+g+'_R',w*wR*wMove)}};
+  const ramp=(x,a,b)=>clamp((x-a)/(b-a),0,1);
+  let upLoco=0;
+  if(mode==='dead')add(lt,'Death',1);
+  else if(mode==='jet'){const m=ramp(s,.5,4);add(lt,'Jet_Idle',1-m);add(lt,'Jet_F',m*wF);add(lt,'Jet_B',m*wB);add(lt,'Jet_L',m*wL);add(lt,'Jet_R',m*wR)}
+  else if(mode==='slide'){const k=ramp(R.slT,.12,.3);add(lt,'Slide_Start',1-k);add(lt,'Slide',k)}
+  else if(mode==='air'){const k=ramp(R.jumpT,.35,.6);if(R.jumpT<.6)add(lt,'Jump_Start',1-k);add(lt,'Jump_Loop',R.jumpT<.6?k:1)}
+  else if(mode==='prone'){const m=ramp(s,.1,.6);add(lt,'Prone_Idle',1-m);add(lt,'Prone_Crawl',m)}
+  else if(mode==='crouch'){const m=ramp(s,.15,.9);add(lt,'Crouch_Idle',1-m);add(lt,'Crouch_F',m*wF);add(lt,'Crouch_B',m*wB);add(lt,'Crouch_L',m*wL);add(lt,'Crouch_R',m*wR)}
+  else{const m=ramp(s,.15,.8),wj=ramp(s,1.2,3.2),wsp=ramp(s,3.4,5.6);add(lt,'Idle',1-m);loco('',m,[['Walk',1-wj],['Jog',wj*(1-wsp)],['Sprint',wj*wsp]]);upLoco=1}
+  // pulsos por cima (aterrissagem, frear, arrancar)
+  let ov=null,ow=0,otime=0;
+  if(mode==='stand'||mode==='crouch'){
+    if(R.landT<.75){ov='Jump_Land';otime=.25+R.landT*1.3;ow=(1-ramp(R.landT,s>1?.18:.4,s>1?.35:.75))}
+    else if(R.stopT<.5&&mode==='stand'){ov='Stop';otime=R.stopT;ow=Math.sin(Math.min(1,R.stopT/.5)*Math.PI)*.9+(R.stopT<.25?.1:0)}
+    else if(R.startT<.33&&mode==='stand'){ov='Start';otime=R.startT;ow=Math.sin(R.startT/.33*Math.PI)*.75}}
+  if(ov&&ow>0){for(const n in lt)lt[n]*=1-ow;lt[ov]=(lt[ov]||0)+ow}
+  rigW(L,lt,dt,mode==='dead'||mode==='air'||mode==='slide'?14:10);
+  // cadência: as passadas acompanham a velocidade real (fase única para todos os clipes de passo)
+  let cyc=0,nat=0,wsum=0;for(const n in L){const a=L[n],m=M[n];if(a.w>0&&m[3]>0){cyc+=a.w*m[3]*m[2];nat+=a.w/m[2];wsum+=a.w}}
+  if(wsum>0){cyc/=wsum;nat/=wsum;let cad=s/Math.max(.05,cyc);cad=clamp(cad,nat*.6,3.0);R.ph=(R.ph+dt*cad)%1}
+  for(const n in L){const a=L[n];if(!a.enabled)continue;const m=M[n];
+    a.time=m[3]>0?((R.ph+m[4])%1)*m[2]:n==='Death'?Math.min(R.deadT,m[2]-.001):n==='Jump_Start'?Math.min(.12+R.jumpT*1.5,m[2]-.001):n==='Jump_Land'?Math.min(otime,m[2]-.001):n==='Stop'||n==='Start'?Math.min(otime,m[2]-.001):n==='Slide_Start'?Math.min(R.slT*1.6,m[2]-.001):(R.t*(n.startsWith('Jet')?1:1))%m[2]}
+  // ---- camada do tronco ----
+  const Wp=WEAP[f.prim]||{};let upClip=null,upTime=0;
+  if(mode==='dead')add(ut,'Death',1);
+  else if(f.zombie)add(ut,'Zombie_Arms',1);
+  else if(f.cur==='prim'&&!(f.use&&f.use.place)){const pist=Wp.cat==='pist'||Wp.dualSm||f.prim==='dual';add(ut,pist?'Pistol_Hold':'Rifle_Hold',1);
+    if(f.reload>0){const Rt=(Wp.shell&&f.shellRl?Wp.shell:Wp.reload||1)*((f.fx&&f.fx.rel)||1),k=clamp(1-f.reload/Rt,0,1);upClip=pist?'Pistol_Reload':'Rifle_Reload';upTime=k;ut[upClip]=6}
+    else if(R.shotT<.27){upClip=pist?'Pistol_Shoot':'Rifle_Shoot';upTime=R.shotT/.27;ut[upClip]=3}}
+  else{// faca/espada: braços balançam com a corrida
+    if(upLoco){const sum=p=>['_F','_B','_L','_R'].reduce((x,d)=>x+(lt[p+d]||0),0);add(ut,'Idle',lt.Idle||0);add(ut,'Walk_F',sum('Walk'));add(ut,'Jog_F',sum('Jog'));add(ut,'Sprint_F',lt.Sprint_F||0);if(!Object.keys(ut).length)add(ut,'Idle',1)}
+    else if(mode==='air')add(ut,'Jump_Loop',1);else if(mode==='slide')add(ut,'Slide',1);else add(ut,'Idle',1);
+    if(f.swing>0){upClip='Knife';upTime=.18+.55*clamp(1-f.swing/swingDur(f),0,1);ut.Knife=8}}
+  if(f.alive&&R.thrT<.7&&!upClip){upClip='Throw';upTime=.25+R.thrT/.7*.6;ut.Throw=6}
+  if(f.alive&&R.hitT<.33&&!upClip){upClip='Hit';upTime=R.hitT/.33;ut.Hit=.8}
+  rigW(U,ut,dt,upClip?20:12);
+  for(const n in U){const a=U[n];if(!a.enabled)continue;const m=M[n];
+    a.time=n===upClip?Math.min(upTime*m[2],m[2]-.001):n==='Death'?Math.min(R.deadT,m[2]-.001):m[3]>0?((R.ph+m[4])%1)*m[2]:R.t%m[2]}
+  h.mixer.update(dt);
+  // ---- ajustes por código ----
+  if(f.alive){
+    h.g.updateMatrixWorld(true);
+    // mira independente: coluna, pescoço e cabeça seguem a inclinação da mira; pernas seguem o movimento
+    const pr=f.stance===2,pitch=clamp(f.pitch||0,-1.3,1.3)*(pr?.35:sl?.6:1);
+    h.body.getWorldQuaternion(_rq);const right=_rv.set(1,0,0).applyQuaternion(_rq);
+    R.hitK=Math.max(0,R.hitK-dt*4);const hk=Math.sin(R.hitK*Math.PI)*.25,kick=R.shotT<.2?Math.sin(R.shotT/.2*Math.PI)*(Wp.cat==='pist'?.05:.08):0;
+    const hitAx=_rv2.copy(R.hitAx).applyQuaternion(_rq).cross(_rv3.set(0,1,0)).normalize();
+    const q=(sh,extra)=>{const a=new T.Quaternion().setFromAxisAngle(right,pitch*sh+extra);if(hk>0)a.premultiply(_rq2.setFromAxisAngle(hitAx,hk*sh));return a};
+    rigChain(h.B,[['Spine1',q(.25,0)],['Spine2',q(.3,kick)],['Neck',q(.2,-kick*.5)],['Head',q(.25,0)]]);
+  }
+  // inclinação do corpo: curvas (giro x velocidade) e aceleração/freada; no jetpack inclina para onde vai
+  const kk=Math.min(1,dt*7);let tz=0,tx=0,py=0;
+  if(f.alive){if(mode==='jet'){tx=-clamp(vf/7,-1,1)*.35;tz=-clamp(vs/7,-1,1)*.35}
+    else if(mode==='prone'){tx=-Math.PI/2;py=.32}
+    else if(mode==='stand'||mode==='crouch'){tz=clamp(-R.yawRate*s*.012,-.22,.22)-clamp(vs/7,-1,1)*.05;tx=clamp(-R.acc*.018,-.12,.1)}}
+  h.body.rotation.x+=(tx-h.body.rotation.x)*Math.min(1,dt*(mode==='prone'?7:6));h.body.rotation.z+=(tz-h.body.rotation.z)*kk;h.body.position.y+=(py-h.body.position.y)*Math.min(1,dt*9);
+  RIG.stat.ms+=performance.now()-t0;RIG.stat.updates++;
+  return true}
+// arma presa à mão direita (e esquerda para armas duplas): o encaixe segue a palma e aponta para a mira
+const _GO=new T.Vector3(0,-.5,-.05),_MO=new T.Vector3(0,-.48,0);
+function rigSockets(f,h){
+  const B=h.B;h.body.updateMatrixWorld(true);const pr=f.stance===2;
+  const palm=(hand,fore,out)=>{B[hand].getWorldPosition(out);B[fore].getWorldPosition(_rv3);_rv3.subVectors(out,_rv3).normalize();out.addScaledVector(_rv3,.07);return h.body.worldToLocal(out)};
+  for(const i of [1,0]){const s=h.arms[i],side=i?'Right':'Left';
+    const p=palm(side+'Hand',side+'ForeArm',_rv);
+    if(f.cur==='prim'||!f.alive||i===0){const up=(f.pitch||0)*(pr?.35:1)+(pr?Math.PI/2:0);s.quaternion.setFromEuler(_rE.set(Math.PI/2+up,0,0));s.position.copy(p).sub(_rv2.copy(_GO).applyQuaternion(s.quaternion))}
+    else{// faca: segue o antebraço
+      B[side+'ForeArm'].getWorldPosition(_rv2);B[side+'Hand'].getWorldPosition(_rv3);h.body.worldToLocal(_rv2);h.body.worldToLocal(_rv3);
+      const sw=f.swing>0?.35:1,y=_rv3.sub(_rv2).normalize().add(_rv2.set(0,.6*sw,-1.1*sw)).normalize().negate(),x=new T.Vector3(1,0,0);x.addScaledVector(y,-x.dot(y)).normalize();const z=new T.Vector3().crossVectors(x,y);
+      s.quaternion.setFromRotationMatrix(_rm.makeBasis(x,y,z));s.position.copy(p).sub(_rv2.copy(_MO).applyQuaternion(s.quaternion))}}}
+function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;ensureChar(charId);const h=rigFor(charId)&&C.rigSrc?makeRig(C):C.kind==='parts'&&C.parts?makeParts(C):C.kind==='gltf'&&C.src?makeGltf(C):makeProc(C.kind==='proc'?C:CHARS.ninja,false);h.side=sideOf(charId);return h}
 function ensureShield(h){
   if(h.shieldM)return h.shieldM;const g=new T.Group();
   const pl=new T.Mesh(boxGeo(.74,1.08,.06),M(0x2a3a48,{metalness:.55,roughness:.35,transparent:true,opacity:.9}));
@@ -3048,6 +3217,7 @@ function spawnFighter(f,sp){
   f.pos.set(sp.x,sp.y+.02,sp.z);f.vy=0;f.hp=100;f.alive=true;f.fuel=100;f.nades=!G.gren?{}:bombMode()?Object.assign({},f.nadesKeep||{}):Object.assign({},NADE_MAX);f.gRegen=0;f.blind=0;if(!f.nades[f.thr])f.thr='gren';f.cloneT=0;f.lastHurt=9;f.swing=0;f.deadT=0;f.protect=mode==='training'?0:5;f.stance=0;f.eye=1.6;f.bleed=0;f.infect=0;f.stun=0;f.act=0;f.dashT=0;f.dashCd=0;f.rockCd=0;f.roundDead=false;
   const cx=mapName==='praia'?0:0;f.yaw=Math.atan2(sp.x-cx,sp.z);f.pitch=-.08;equip(f);f.model.g.visible=true;f.model.g.scale.setScalar(1);f.model.g.rotation.x=0;f.shadow.visible=true;
   if(f.model.type==='gltf'){for(const k in f.model.acts)f.model.acts[k].stop();f.model.cur='';}
+  if(f.model.type==='rig'){const R=f.model.rs;R.lx=NaN;R.deadT=0;R.alive=false}
   if(zombieTeam(f.team)&&f.kind!=='remote')setZombie(f,true);else if(f.zombie)setZombie(f,false);
   if(f.bot){f.bot.path=null;f.bot.replan=0}
 }
@@ -3622,7 +3792,7 @@ function throwRock(f,dir){
 function throwGrenade(f,dir){
   if(prepT>0||LOBBY)return;
   if(f.zombie)return throwRock(f,dir);
-  if(nadeN(f)<=0||!f.alive||!G.gren||f.stun>0)return;const k=THROW[f.thr]?f.thr:'gren';f.nades[k]--;f.protect=0;
+  if(nadeN(f)<=0||!f.alive||!G.gren||f.stun>0)return;const k=THROW[f.thr]?f.thr:'gren';f.nades[k]--;f.thrN=(f.thrN||0)+1;f.protect=0;
   const p=new T.Vector3(f.pos.x,f.pos.y+f.eye-.2,f.pos.z),ad=dir||fighterAim(f,new T.Vector3()),v=f.launcher?ad.clone().multiplyScalar(30).add(new T.Vector3(0,3,0)):grenadeVel(ad);
   if(f.launcher){if(AC&&S.sound){const g=f===me?OUT():spot(f.pos,{max:40});if(g){tn(g,180,60,.18,.5,'sine');nz(g,.12,.4,'lowpass',700)}}flash.position.copy(p);}
   if(f===me)missionEvent('gren');addGrenade(p,v,f,k);if(mode==='mp')netSend({t:'gren',id:f.id,p:v3(p),v:v3(v),k});
@@ -4499,8 +4669,9 @@ function poseHero(f,dt){
     if(h.cur==='duck'&&h.acts.duck){const a=h.acts.duck;if(f.moveAmt>.04)a.timeScale=1;else{a.timeScale=0;if(a.time<.3)a.time=.3}}
     h.mixer.update(dt);
   }
+  if(h.type==='rig')h.rigFresh=rigPose(f,h,dt);
   const sl=f.alive&&f.slide&&f.slide.t>0?1:0;
-  if(h.body){const pr=f.alive&&f.stance===2?1:0,cr=f.alive&&f.stance===1&&(h.type==='proc'||h.type==='parts')?1:0,kk=Math.min(1,dt*7);
+  if(h.body&&h.type!=='rig'){const pr=f.alive&&f.stance===2?1:0,cr=f.alive&&f.stance===1&&(h.type==='proc'||h.type==='parts')?1:0,kk=Math.min(1,dt*7);
     const mv=Math.min(1,f.moveAmt||0),run=f.ground&&!cr&&!pr&&!sl?mv:0,land=f.landT>0?Math.sin(f.landT/.22*Math.PI):0;if(f.landT>0)f.landT-=dt;
     const bob=f.ground&&!pr&&!sl?-Math.abs(Math.sin(f.phase))*(cr?.03:.07)*mv:0;
     const rx=pr?-Math.PI/2:sl?.5:cr?.1:run*.16*Math.max(0,f.vf||0)+(f.ground?0:-.06),py=(pr?.32:sl?-.62:cr?-.36:0)+bob-land*.12;
@@ -4545,6 +4716,7 @@ function poseHero(f,dt){
       aimBone(h.bones[bn],_v,h.axes[bn]);if(h.bones[bn])h.bones[bn].updateMatrixWorld(true);aimBone(h.bones[lb],_v,h.axes[lb]);
     }
   }
+  if(h.type==='rig')rigSockets(f,h);
   if(h.shieldM&&h.shieldM.visible){const fr=f.stance>=1,k=Math.min(1,dt*12),sm=h.shieldM;
     const si=f.shieldItem;const tx=fr||si?0:-.52,ty=f.stance===2?.42:si?(fr?.66:1.05):fr?.66:1,tz=f.stance===2?-1.15:fr||si?-.62:-.05,ry=fr||si?0:Math.PI/2;
     sm.position.x+=(tx-sm.position.x)*k;sm.position.y+=(ty-sm.position.y)*k;sm.position.z+=(tz-sm.position.z)*k;sm.rotation.y+=(ry-sm.rotation.y)*k}
@@ -4628,13 +4800,14 @@ function aimTrajectory(){
 }
 function visuals(dt,t){
   for(const f of fighters){
-    if(!f.alive&&f.model.g.visible&&f.kind!=='remote'&&f.model.type!=='gltf'){const k=f.model.g.scale.x-dt*3;if(k<=.05){f.model.g.visible=false;f.shadow.visible=false}else{f.model.g.scale.setScalar(k);f.model.g.rotation.x=-(1-k)*1.2}}
-    if(!f.alive&&f.model.type==='gltf'&&f.model.g.visible){f.deadT+=dt*(f===me?0:1);if(f.deadT>1.6&&f.kind!=='remote'){f.model.g.visible=false;f.shadow.visible=false}}
+    if(!f.alive&&f.model.g.visible&&f.kind!=='remote'&&f.model.type!=='gltf'&&f.model.type!=='rig'){const k=f.model.g.scale.x-dt*3;if(k<=.05){f.model.g.visible=false;f.shadow.visible=false}else{f.model.g.scale.setScalar(k);f.model.g.rotation.x=-(1-k)*1.2}}
+    if(!f.alive&&(f.model.type==='gltf'||f.model.type==='rig')&&f.model.g.visible){f.deadT+=dt*(f===me?0:1);if(f.deadT>(f.model.type==='rig'?2.2:1.6)&&f.kind!=='remote'){f.model.g.visible=false;f.shadow.visible=false}}
     poseHero(f,dt);
   }
   const fp=!!(mode&&(S.fpv||bombStyle()||mode==='editor')&&me.alive&&!RP.on);fpvTick(dt,fp&&mode!=='editor');
-  if(mode){const h_=me.model,legsOnly=fp&&me.alive&&h_.type==="parts"&&me.stance!==2&&!(me.zoom&&WEAP[me.prim].scope);
-    me.model.g.visible=((me.alive||(me.model.type==='gltf'&&me.deadT<1.6))&&!(me.zoom&&WEAP[me.prim].scope&&fov<40)&&!fp)||legsOnly;
+  if(mode){const h_=me.model,legsOnly=fp&&me.alive&&(h_.type==="parts"||h_.type==='rig')&&me.stance!==2&&!(me.zoom&&WEAP[me.prim].scope);
+    me.model.g.visible=((me.alive||((me.model.type==='gltf'||me.model.type==='rig')&&me.deadT<1.6))&&!(me.zoom&&WEAP[me.prim].scope&&fov<40)&&!fp)||legsOnly;
+    if(h_.type==='rig'){const sp=h_.B.Spine1;if(sp)sp.scale.setScalar(legsOnly?.001:1);for(const a of h_.arms)a.visible=!legsOnly;h_.inner.position.z=legsOnly?.22:0}
     if(h_.type==='parts'){if(h_.torso)h_.torso.visible=!legsOnly;for(const a of h_.arms)a.visible=!legsOnly;if(h_.legs&&legsOnly){const b=-.22;for(const l of h_.legs)l.position.z=b}else if(h_.legs)for(const l of h_.legs)l.position.z=0}}
   else{me.model.g.visible=true;me.pos.set(-1.45,.42,0);me.yaw=Math.PI-.25+Math.sin(t*.5)*.3;me.pitch=0;me.alive=true;me.ground=true;me.moveAmt=0}
   twin.model.g.visible=twin.shadow.visible=!mode;
@@ -4659,6 +4832,7 @@ function visuals(dt,t){
     camera.position.copy(camPos);
     if(shake>0){camera.position.x+=rnd(-1,1)*shake*.3;camera.position.y+=rnd(-1,1)*shake*.3;shake=Math.max(0,shake-dt*1.6)}
     camera.lookAt(pivot.x+camDir.x*20,pivot.y+camDir.y*20,pivot.z+camDir.z*20);
+    if(window.__camOv)window.__camOv(camera,me);   // só para testes (gravação da comparação)
     camDir.set(pivot.x+camDir.x*20-camPos.x,pivot.y+camDir.y*20-camPos.y,pivot.z+camDir.z*20-camPos.z).normalize();
     if(!me.alive&&KCAM.t>0&&KCAM.f){
       // câmera da morte: mostra quem te eliminou
@@ -4921,9 +5095,10 @@ function cosHat(k){
 }
 function cosKey(f){return (f.wing||'')+'|'+(f.hat||'')+'|'+(f.swordC||'')}
 function applyCos(f){
-  const h=f.model;if(!h)return;if(h.cos){h.cos.parent&&h.cos.parent.remove(h.cos);h.cos=null}
+  const h=f.model;if(!h)return;if(h.cos){h.cos.parent&&h.cos.parent.remove(h.cos);h.cos=null}if(h.cosX){for(const o of h.cosX)o.parent&&o.parent.remove(o);h.cosX=null}
   const C=CHARS[f.char]||{},H=C.height||2.02;const g=new T.Group();
-  if(!f.zombie){const w=cosWing(f.wing);w.position.set(0,H*.56,.3);g.add(w);const hat=cosHat(f.hat);hat.position.y=H-.08;g.add(hat)}
+  if(!f.zombie){const w=cosWing(f.wing);w.position.set(0,H*.56,.3);g.add(w);const hat=cosHat(f.hat);hat.position.y=H-.08;g.add(hat);
+    if(h.type==='rig'&&h.socks){if(h.socks.hat){hat.position.set(0,0,0);h.socks.hat.add(hat)}if(h.socks.wing){w.position.set(0,0,0);h.socks.wing.add(w)}h.cosX=[hat,w]}}
   (h.body||h.g).add(g);h.cos=g;
   const sw=SWORDS[f.swordC]||SWORDS.ciano;if(h.blade){h.blade.material.color.setHex(sw.c);h.blade.userData.rainbow=!!sw.rainbow}
 }
@@ -5588,7 +5763,7 @@ function edTick(dt){
   $('edMExit').addEventListener('click',()=>{edSave();$('edMenu').classList.remove('show');toMenu()});
 }
 function syncCfg(){
-  $('sSens').value=S.sens;$('sSize').value=S.size;$('sAlpha').value=S.alpha;$('sInv').checked=S.invert;$('sSnd').checked=S.sound;$('sQ').value=S.quality;$('sMap').value=S.mmRot?'girar':'norte';$('sFull').checked=S.autoFull!==false;$('sMusic').checked=!!S.music;$('sVoice').checked=!!S.voice;$('sAssist').checked=!!S.assist;$('sFpv').checked=!!S.fpv;
+  $('sSens').value=S.sens;$('sSize').value=S.size;$('sAlpha').value=S.alpha;$('sInv').checked=S.invert;$('sSnd').checked=S.sound;$('sQ').value=S.quality;$('sMap').value=S.mmRot?'girar':'norte';$('sFull').checked=S.autoFull!==false;$('sMusic').checked=!!S.music;$('sVoice').checked=!!S.voice;$('sAssist').checked=!!S.assist;$('sFpv').checked=!!S.fpv;if($('sRig'))$('sRig').checked=S.rigAnim!==false;
   $('sMSens').value=S.msens||1;$('sMSensA').value=S.msensAim||1;$('oMSens').textContent=(+(S.msens||1)).toFixed(2);$('oMSensA').textContent=(+(S.msensAim||1)).toFixed(2);
   $('oSens').textContent=(+S.sens).toFixed(2);$('oSize2').textContent=Math.round(S.size*100)+'%';$('oAlpha').textContent=Math.round(S.alpha*100)+'%';
 }
@@ -5602,6 +5777,7 @@ $('sMusic').addEventListener('change',e=>{S.music=e.target.checked;save();musicO
 $('sVoice').addEventListener('change',e=>{S.voice=e.target.checked;save();if(S.voice)say('Narrador ligado')});
 $('sAssist').addEventListener('change',e=>{S.assist=e.target.checked;save()});
 $('sFpv').addEventListener('change',e=>{S.fpv=e.target.checked;save()});
+$('sRig').addEventListener('change',e=>{S.rigAnim=e.target.checked;save();for(const id in CHARS)if(CHARS[id].rig){ensureChar(id);rigRebuild(id)}});
 $('camBtn').addEventListener('click',e=>{e.stopPropagation();S.fpv=!S.fpv;save();sub(S.fpv?'Primeira pessoa':'Terceira pessoa',1)});
 // minimapa: tocar = mais perto/mais longe na bolinha; segurar = mapa inteiro; tocar no mapa inteiro = fechar
 $('mm').addEventListener('pointerdown',e=>{if(editing||!mode)return;e.preventDefault();e.stopPropagation();try{$('mm').setPointerCapture(e.pointerId)}catch(_){}
@@ -6140,5 +6316,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS},RIG,twin,rebuildModel,rigRebuild,rigPose,rigSockets,poseHero};
 }

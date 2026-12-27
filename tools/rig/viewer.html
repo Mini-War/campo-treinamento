@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Rig viewer</title>
+<style>body{margin:0;background:#556;overflow:hidden}canvas{display:block}#info{position:fixed;left:6px;top:4px;color:#fff;font:12px monospace}</style></head>
+<body><div id="info"></div>
+<script src="../../js/three.min.js"></script>
+<script src="../../js/GLTFLoader.js"></script>
+<script src="../../js/SkeletonUtils.js"></script>
+<script>
+// Visualizador de conferência do rig (uso: ?m=a.glb,b.glb&anim=anims.glb&clip=Run_F&t=0.3&view=front|side|back|top&bones=1)
+// Também expõe window.V para scripts de teste (Playwright).
+const Q=new URLSearchParams(location.search),T=THREE;
+const W=+(Q.get('w')||600),H=+(Q.get('h')||800);
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.outputEncoding=T.sRGBEncoding;document.body.appendChild(R.domElement);
+const scene=new T.Scene();scene.background=new T.Color(0x667080);
+scene.add(new T.HemisphereLight(0xffffff,0x445566,1.0));const dl=new T.DirectionalLight(0xffffff,.8);dl.position.set(2,4,3);scene.add(dl);
+const grid=new T.GridHelper(4,8,0x223344,0x334455);scene.add(grid);
+const os=+(Q.get('os')||2.2),cy=+(Q.get('cy')||.95);const cam=new T.OrthographicCamera(-os*W/H/2,os*W/H/2,os/2,-os/2,.01,50);
+function view(v){const d=5;cam.position.set(v==='side'?d:v==='lside'?-d:0,v==='top'?d:cy,v==='front'?d:v==='back'?-d:v==='q'?d*.7:0);if(v==='q')cam.position.x=d*.7;cam.lookAt(0,cy,0);if(v==='top')cam.up.set(0,0,-1)}
+view(Q.get('view')||'front');
+const L=new T.GLTFLoader(),V={objs:[],mixers:[],clips:[],ready:false};window.V=V;
+const files=(Q.get('m')||'').split(',').filter(Boolean),animF=Q.get('anim');
+const load=f=>new Promise((ok,no)=>L.load(f,ok,undefined,no));
+(async()=>{
+  const gs=await Promise.all(files.map(load));const A=animF?await load(animF):null;V.clips=A?A.animations:[];
+  gs.forEach((g,i)=>{const o=T.SkeletonUtils.clone(g.scene);const n=gs.length;o.position.x=(i-(n-1)/2)*(+(Q.get('gap')||0.9));scene.add(o);V.objs.push(o);o.traverse(b=>{if(b.isBone)b.userData.q0=b.quaternion.clone()});
+    o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;if(m.material.map)m.material.map.encoding=T.sRGBEncoding}});
+    if(Q.get('bones')){const sh=new T.SkeletonHelper(o);sh.material.depthTest=false;sh.material.linewidth=2;scene.add(sh)}
+    const mx=new T.AnimationMixer(o);V.mixers.push(mx);
+    const c=V.clips.find(c=>c.name===Q.get('clip'))||g.animations[0];if(c){const a=mx.clipAction(c);a.play();mx.setTime(+(Q.get('t')||0)*c.duration)}});
+  V.ready=true;render()})().catch(e=>{document.getElementById('info').textContent='ERRO '+e;V.err=String(e)});
+function render(){R.render(scene,cam)}
+V.render=render;V.view=v=>{view(v);render()};
+V.pose=(clip,t)=>{V.mixers.forEach(mx=>{mx.stopAllAction();const c=V.clips.find(c=>c.name===clip);if(c){const a=mx.clipAction(c);a.play();mx.setTime(t*c.duration)}});render()};
+V.rotW=(name,ax,ang)=>{V.objs.forEach(o=>{o.updateMatrixWorld(true);const b=o.getObjectByName(name);if(!b)return;const pq=new T.Quaternion();b.parent.getWorldQuaternion(pq);const wq=new T.Quaternion();b.getWorldQuaternion(wq);
+  const d=new T.Quaternion().setFromAxisAngle(new T.Vector3(...ax).normalize(),ang);wq.premultiply(d);b.quaternion.copy(pq.invert().multiply(wq));o.updateMatrixWorld(true)});render()};
+V.reset=()=>{V.objs.forEach(o=>o.traverse(b=>{if(b.isBone&&b.userData.q0)b.quaternion.copy(b.userData.q0)}));render()};
+V.label=s=>{document.getElementById('info').textContent=s};
+</script></body></html>

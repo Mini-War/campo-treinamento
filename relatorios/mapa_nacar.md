@@ -2,10 +2,24 @@
 
 Base: planta V4 e `montagem.json` (V4 • montagem 1.0), mais `Nacar_V4_Texturas.json` e a folha do Tripo com as 16 peças.
 
+## Atualização — paredes diagonais inteiras, salas dos portais livres, consoles maiores e lados trocados
+
+**O que mudou**
+- **Parede girada de verdade no motor.** Antes a colisão só tinha caixas alinhadas a X/Z, então toda parede diagonal virava uma "escadinha" de blocos de 0,25 m. Agora existe a caixa girada (centro, comprimento, espessura, altura, ângulo). Ela vale em tudo: andar e deslizar ao longo da parede, chão/teto (`groundAt`/`ceilAt`/`blockedAt`), tiro e penetração com material e espessura (`rayWorld`/`castPen`, furo de bala com a normal certa), visão dos bots e marcações (`los`/`seeLos`), granada (quica na normal da parede), drone, navegação dos bots e minimapa. Usa a mesma grade espacial das caixas (não pesa no celular).
+- **Nácar: 76 paredes diagonais inteiras** no lugar das escadinhas (cada aresta diagonal da planta V4 vira **uma** parede, com a textura da parede correndo ao longo do comprimento). As 11 bordas diagonais das lajes das varandas e os corrimãos diagonais também ficaram lisos (uma peça só, sem degraus).
+- **Salas de chegada dos portais (P1, P2, P3):** tiradas as duas divisórias em zigue-zague (era o "monte de parede inútil"). Agora sai da plataforma e anda reto até a porta (vão de 2,2 m). Continua: um sentido só, a porta só abre por dentro (chegando perto dela) e fecha depois de passar; quem está no corredor não entra. Teste andando reto do destino até a saída: P1 4,6 s, P2 2,7 s, P3 3,0 s (antes: ficava preso na divisória). No `montagem.json` cada portal ganhou a nota `paredes_removidas_no_jogo`.
+- **Bomb A (cabine):** os 3 consoles A01 cresceram para **2,4 × 2,0 × 1,6 m** (largura × profundidade × altura) para dar para se esconder atrás; colisão acompanha; sobra 1,7 m de passagem entre eles.
+- **Lados no Nácar:** aqui quem **ataca são os soldados** e quem **defende são os alienígenas** (nos outros mapas continua atacante alien). Soldado atacante começa com a Sussurro; alien defensor com a Faísca.
+
+**Modelos de parede que valeria fazer (opcional — hoje está resolvido com geometria + as texturas de img/nacar):**
+- `Nacar_W01_Diagonal` — painel de parede reto, 4 m de comprimento × 9 m de altura × 0,3 m de espessura, mesma pintura da T02_Parede, com as bordas das pontas chanfradas a 45° para encaixar em canto diagonal sem fresta. Seria esticado no comprimento de cada diagonal.
+- `Nacar_W02_Quina45` — coluna de quina para cantos de 135° (onde uma parede reta encontra uma diagonal), 0,6 × 0,6 × 9 m, com friso verde como as lâmpadas da textura; esconde a emenda da textura nos cantos.
+- `Nacar_W03_BordaLaje` — perfil da borda das varandas (0,3 m de altura, 0,5 m de fundo, 2 m de comprimento) com a faixa luminosa, para as bordas retas e diagonais das lajes.
+
 ## Como jogar
 - No menu: modo **Plante a Bomba** (ou Treino mata-mata estilo bomba) → mapa **Nácar**.
 - É o primeiro mapa com **3 bombs**: **A Cabine**, **B Motor**, **C Hangar**. Os outros mapas continuam com A e B.
-- Ataque (soldados) nasce na **Brecha lateral**; defesa (alienígenas) nasce na **Sala de estratégia**.
+- Ataque (soldados) nasce na **Brecha lateral**; defesa (alienígenas) nasce na **Sala de estratégia**. No Nácar é o contrário dos outros mapas: soldado ataca, alien defende.
 
 ## O que foi montado
 - **Pisos e paredes**: o contorno do piso térreo e os 6 furos da V4 viraram paredes até o teto (9 m). As paredes usam uma grade de 0,25 m. **O desenho e a colisão são as mesmas caixas**, então não existe parede invisível nem chão mais alto que o desenho.

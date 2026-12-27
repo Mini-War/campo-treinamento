@@ -82,6 +82,118 @@ for j in range(NZ):
         else:
             key[j][i] = ('wall', 0.0, TETO)
 
+# ---------- paredes diagonais inteiras ----------
+# Toda aresta da planta que não é alinhada a X/Z vira UMA parede girada (o jogo tem caixa girada: colisão, tiro, granada e visão).
+# As células da grade que encostam na aresta (até DCLR do lado de fora) saem; a parede girada cobre o buraco com a face exatamente na linha.
+DCLR = 0.22
+DTH = 0.6
+
+def solid_kind(x, z):
+    i = int((x - X0) // CELL); j = int((z - Z0) // CELL)
+    if not (0 <= i < NX and 0 <= j < NZ): return 'wall'
+    k = key[j][i]
+    return k[0] if k else None
+
+def classify(x, z):
+    """o que tem no ponto (sem grade): None = andável no térreo"""
+    if any(in_any(x, z, r['projecao_xz']) for r in rampas): return 'ramp'
+    vb = next((v for v in varandas if in_any(x, z, v['plataforma_xz'])), None)
+    W = in_any(x, z, piso1)
+    if vb: return 'balc' if not W else 'slab'
+    if W: return None
+    if shield_cell(x, z): return 'shield'
+    return 'wall'
+
+diags = []
+def diag_edges(ring):
+    n = len(ring)
+    for i in range(n):
+        a, b = ring[i], ring[(i + 1) % n]
+        if abs(a[0] - b[0]) > 1e-3 and abs(a[1] - b[1]) > 1e-3: yield a, b
+
+for sh in piso1:
+    for ring in [sh['exterior']] + sh.get('furos', []):
+        for a, b in diag_edges(ring):
+            L = math.hypot(b[0] - a[0], b[1] - a[1]); ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+            nx, nz = -uz, ux
+            mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            if in_any(mx + nx * .05, mz + nz * .05, piso1): nx, nz = -nx, -nz   # normal para fora (lado sólido)
+            # trechos com o mesmo tipo do lado de fora (parede até o teto ou varanda sobre parede)
+            n = max(2, int(round(L / .1))); runs = []; cur = None
+            for k in range(n + 1):
+                t = k / n; x = a[0] + (b[0] - a[0]) * t; z = a[1] + (b[1] - a[1]) * t
+                c = classify(x + nx * .3, z + nz * .3)
+                c = c if c in ('wall', 'balc') else None
+                if cur and cur[0] == c: cur[2] = t
+                else:
+                    if cur: runs.append(cur)
+                    cur = [c, t, t]
+            runs.append(cur)
+            for c, t0, t1 in runs:
+                if not c or (t1 - t0) * L < .1: continue
+                pa = (a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0); pb = (a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1)
+                # espessura: até achar o próximo lugar andável do outro lado (parede fina entre duas salas)
+                th = DTH; m = max(2, int((t1 - t0) * L / .25))
+                for k in range(m + 1):
+                    x = pa[0] + (pb[0] - pa[0]) * k / m; z = pa[1] + (pb[1] - pa[1]) * k / m; d = .05
+                    while d < th and classify(x + nx * d, z + nz * d) == c: d += .05
+                    th = min(th, d)
+                th = max(.12, th)
+                # pontas: estica um pouco quando o canto é "para dentro da parede" (o prolongamento é sólido)
+                ext = []
+                for (px, pz), sgn in ((pa, -1), (pb, 1)):
+                    e = 0.
+                    if classify(px + ux * sgn * .25 - nx * .04, pz + uz * sgn * .25 - nz * .04) == c and classify(px + ux * sgn * .25 + nx * th * .5, pz + uz * sgn * .25 + nz * th * .5) == c: e = .25
+                    ext.append(e)
+                diags.append({'a': pa, 'b': pb, 'u': (ux, uz), 'n': (nx, nz), 'th': th, 'k': c, 'ext': ext, 'L': (t1 - t0) * L})
+
+# tira as células da escadinha (dentro da faixa da aresta, do lado de fora, até DCLR)
+cleared = 0
+for dg in diags:
+    (ax, az), (bx, bz), (ux, uz), (nx, nz), L = dg['a'], dg['b'], dg['u'], dg['n'], dg['L']
+    xs_ = [ax, bx, ax + nx * .6, bx + nx * .6]; zs_ = [az, bz, az + nz * .6, bz + nz * .6]
+    i0 = max(0, int((min(xs_) - X0) // CELL) - 1); i1 = min(NX - 1, int((max(xs_) - X0) // CELL) + 1)
+    j0 = max(0, int((min(zs_) - Z0) // CELL) - 1); j1 = min(NZ - 1, int((max(zs_) - Z0) // CELL) + 1)
+    for j in range(j0, j1 + 1):
+        z = Z0 + (j + .5) * CELL
+        for i in range(i0, i1 + 1):
+            x = X0 + (i + .5) * CELL
+            k = key[j][i]
+            if not k or k[0] != dg['k']: continue
+            t = (x - ax) * ux + (z - az) * uz; d = (x - ax) * nx + (z - az) * nz
+            if -.02 <= t <= L + .02 and -.01 <= d < DCLR:
+                key[j][i] = None; cleared += 1
+
+diag_out = []
+for dg in diags:
+    (ax, az), (bx, bz), (ux, uz), (nx, nz) = dg['a'], dg['b'], dg['u'], dg['n']
+    e0, e1 = dg['ext']
+    ax -= ux * e0; az -= uz * e0; bx += ux * e1; bz += uz * e1
+    y1 = TETO if dg['k'] == 'wall' else PISO2
+    diag_out.append([r2(ax - OX), r2(az - OZ), r2(bx - OX), r2(bz - OZ), r2(nx), r2(nz), r2(dg['th']), 0.0, y1, dg['k']])
+
+# varandas: as bordas diagonais da laje viram uma laje girada (a grade some até DCLR para dentro)
+slab_out = []
+for v in varandas:
+    for sh in v['plataforma_xz']:
+        for a, b in diag_edges(sh['exterior']):
+            L = math.hypot(b[0] - a[0], b[1] - a[1]); ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+            nx, nz = -uz, ux                       # normal para dentro da varanda
+            mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            if not in_shape(mx + nx * .05, mz + nz * .05, sh): nx, nz = -nx, -nz
+            if not in_any(mx - nx * .3, mz - nz * .3, piso1): continue   # só quando embaixo é térreo (laje solta)
+            th = .5
+            for j in range(NZ):
+                z = Z0 + (j + .5) * CELL
+                if z < min(a[1], b[1]) - 1 or z > max(a[1], b[1]) + 1: continue
+                for i in range(NX):
+                    x = X0 + (i + .5) * CELL
+                    k = key[j][i]
+                    if not k or k[0] != 'balc' or k[1] < .1: continue
+                    t = (x - a[0]) * ux + (z - a[1]) * uz; d = (x - a[0]) * nx + (z - a[1]) * nz
+                    if -.02 <= t <= L + .02 and -.01 <= d < DCLR: key[j][i] = None; cleared += 1
+            slab_out.append([r2(a[0] - OX), r2(a[1] - OZ), r2(b[0] - OX), r2(b[1] - OZ), r2(nx), r2(nz), th, PISO2 - LAJE, PISO2])
+
 # fusão gulosa: corridas em X por linha, depois junta linhas iguais em Z
 boxes = []
 open_runs = {}
@@ -163,7 +275,7 @@ for p in G['portais']:
 data = {
     'fonte': D['versao'], 'off': [OX, 0, OZ], 'teto': TETO, 'piso2': PISO2, 'cell': CELL,
     'bounds': [70, 37],
-    'boxes': boxes, 'rails': rails,
+    'boxes': boxes, 'rails': rails, 'diag': diag_out, 'diagLaje': slab_out,
     'piso': SH(piso1), 'varandas': [{'id': v['id'], 'bomb': v['bomb'], 'lado': v['lado'], 'sh': SH(v['plataforma_xz']), 'queda': V(v['queda']['borda_xyz']), 'qw': v['queda']['largura_m']} for v in varandas],
     'rampas': [{'id': r['id'], 'b': V(r['base_xyz']), 't': V(r['topo_xyz']), 'w': r['largura_m'], 'sh': SH(r['projecao_xz'])} for r in rampas],
     'escadas': [{'id': k, 'b': V(e['base_xyz']), 't': V(e['topo_xyz']), 'ap': V(e['aproximacao_xyz']), 'w': e['largura_m']} for k, e in esc.items()],
@@ -178,4 +290,4 @@ out = os.path.join(RAIZ, 'js', 'nacar_data.js')
 with open(out, 'w', encoding='utf-8') as f:
     f.write('/* gerado por tools/nacar/gerar_nacar.py a partir de tools/nacar/montagem.json (' + D['versao'] + '). Não editar à mão. */\n')
     f.write('window.NACAR_DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
-print('caixas', len(boxes), 'corrimaos', len(rails), 'grade', NX, NZ, 'bytes', os.path.getsize(out))
+print('diagonais', len(diag_out), 'lajes', len(slab_out), 'celulas tiradas', cleared, 'caixas', len(boxes), 'corrimaos', len(rails), 'grade', NX, NZ, 'bytes', os.path.getsize(out))

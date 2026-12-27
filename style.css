@@ -533,3 +533,5 @@ body.placing .ctl[data-id=fire] span{font-size:0}body.placing .ctl[data-id=fire]
 .ctl[data-id=freelook]{display:none!important}body.campo .ctl[data-id=freelook]{display:flex!important}
 
 body.flview #cross,body.flview #crossc{visibility:hidden}
+/* rig fase 2: mirando pela óptica em primeira pessoa, a marca de mira some (o ponto luminoso fica dentro da lente) */
+body.adsfp #cross{display:none}

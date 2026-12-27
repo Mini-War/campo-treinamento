@@ -212,7 +212,7 @@ const ROSTER={
   thompson:{name:'Tambor',desc:'80 balas. Espalha muito, até parado.',dmg:17,head:1.8,mag:80,res:160,spread:.022,stillM:1,sprayK:.5,stats:[.4,.95,.35]},
   minigun:{sub:'Supermetralhadora',name:'Moedor',desc:'Parado é bem precisa; andando ou pulando espalha demais.',spread:.02,stillM:.18,sprayK:.1,stats:[.35,1,.45]},
   burst:{ads:true,dot:1,sprayK:.5},
-  semi:{name:'Veredito',desc:'Calibre alto, red dot. Tiro na cabeça mata até 40 m, mesmo com capacete.',dmg:38,head:3,rate:.25,semi:1,mag:15,res:45,ads:true,dot:1,hsKill:40,hsLeft:5,stats:[.7,.45,.85]},
+  semi:{name:'Veredito',desc:'Calibre alto, red dot. Tiro na cabeça mata até 40 m, mesmo com capacete.',dmg:38,head:3,rate:.25,semi:1,mag:15,res:45,ads:true,dot:1,hsKill:40,hsLeft:5,hipM:3,stats:[.7,.45,.85]},
   rifle:{name:'Fúria',desc:'Automática e forte, mas difícil de controlar. Cabeça mata até 20 m.',dmg:30,head:4,rate:.1,mag:30,ads:true,dot:1,hsKill:20,hsLeft:5,sprayK:.6,stats:[.7,.85,.7]},
   m4:{name:'Sombra',desc:'Silenciosa e fácil de controlar. 2 tiros na cabeça matam.',dmg:26,head:2.15,helmPen:1,rate:.08,mag:20,res:60,ads:true,dot:1,quiet:true,sprayK:.28,stats:[.55,.9,.75]},
   lmg:{name:'Titã',desc:'O melhor fuzil. Mira 2X, cabeça mata e atravessa mais a parede.',dmg:34,head:4,helmPen:1,rate:.11,mag:30,res:90,reload:2.4,ads:true,x2:1,sprayK:.42,stats:[.8,.8,.9]},
@@ -3299,7 +3299,7 @@ function vmTick(dt){const W_=WEAP[me.prim],an=FPV.sm,V=FPV.arms,piv=FPV.piv,st=F
   _vq.setFromEuler(_ve.set(.03,.065,-.04));_vq2.identity();
   let ads=_vv[1].set(0,0,-VM.eye);if(gs){const r=gs.sight.rear;ads.sub(_vv[2].set(-r.z,r.y,r.x))}else ads.set(0,-.08,-.3);
   piv.position.lerpVectors(hip,ads,ae);piv.position.y-=Math.sin(ae*Math.PI)*.012;piv.quaternion.slerpQuaternions(_vq,_vq2,ae);
-  piv.position.x+=st.ox*calm+bx-tilt*.08*(1-ae);piv.position.y+=st.oy*calm+by+tilt*.07-me.crouchK*.01;piv.position.z+=st.oz*calm+FPV.kick*(.022-.008*ae)+wl*.1+tilt*.07;
+  piv.position.x+=st.ox*calm+bx-tilt*.08*(1-ae);piv.position.y+=st.oy*calm+by+tilt*.07-me.crouchK*.01*(1-ae);piv.position.z+=st.oz*calm+FPV.kick*(.022-.008*ae)+wl*.1+tilt*.07;
   const big=D.rl==='heavy'||D.rl==='rev'?Math.min(1,Math.abs(tilt)):0;if(big){piv.position.z-=big*(D.rl==='heavy'?.2:.12);piv.position.x-=big*.03;piv.position.y-=big*.02}   // Moedor/Trovão: afasta a arma para a troca aparecer inteira
   _vq3.setFromEuler(_ve.set(st.orx*calm+FPV.kick*.035*(1-ae)+wl*.6+tiltP*.5+tilt*.18,st.ory*calm+wl*.25+tilt*.3+(D.rl==='heavy'?big*.7:0),st.orz*calm+br-tilt*(D.rl==='heavy'?.15:D.mag&&D.mag.at[1]>0?-.45:.62)));piv.quaternion.multiply(_vq3);
   // pump/ferrolho entre os tiros
@@ -3646,7 +3646,8 @@ function bombSpread(f,W_){const mv=Math.min(1,f.moveAmt||0),air=(!f.ground||f.fl
     let s_=.08*[1,.7,.5][st];if(air||dash)return Math.max(s_,.6*MV);if(!still)s_*=1+MV*(4+3*mv);return s_}
   if(W_.pellets>1)return W_.spread*(air?1+MV*1.6:1+MV*1.2*mv);
   const fz=W_.cat==='fuzil'?2.3:1.5;
-  const m0=W_.stillM||.18;let m=air||dash?26*fz:still?m0:(3.5+13*mv)*fz*(W_.moveM||1);if(air&&W_.moveM)m*=W_.moveM*.6;if(!still||air||dash)m=m0+(m-m0)*MV;if(!air)m*=[1,.75,.55][st];if(f.zoom&&W_.ads&&!air)m*=.75;
+  const m0=W_.stillM||.18;let m=air||dash?26*fz:still?m0:(3.5+13*mv)*fz*(W_.moveM||1);if(air&&W_.moveM)m*=W_.moveM*.6;if(!still||air||dash)m=m0+(m-m0)*MV;if(!air)m*=[1,.75,.55][st];if(f.zoom&&W_.ads&&!air)m*=.75;if(!f.zoom&&W_.hipM&&!air&&!dash)m*=W_.hipM;   // armas de precisão: sem mirar, espalham mais (parado também)
+  
   let k=W_.sprayK||(W_.rate<.16?.42:.5);if(W_.x2&&f.zoom&&still)k*=.5;m+=Math.min(f.spray||0,9)*k*(still?.9:.5);
   return W_.spread*m*((f.fx&&f.fx.spr)||1)}
 const PT_RANK={leg:0,arm:1,body:2,head:3};
@@ -5108,7 +5109,7 @@ function fpvTick(dt,on){
      arm.position.set(wx,wy,wz);arm.scale.set(1,1,L);arm.quaternion.setFromUnitVectors(_zAx,_v.set(dx/L,dy/L,dz/L))});
    if(me.shellRl&&me.reload>0)rz+=.3}
   if(me.crouchK==null)me.crouchK=0;me.crouchK+=((me.stance===1?1:0)-me.crouchK)*Math.min(1,dt*8);
-  FPV.g.position.set(.26-.17*a,-.27-.07*a+bob+dy-me.crouchK*.015,-.5+FPV.kick*.06*(1-a*.5)-.04*a);FPV.g.rotation.set(FPV.kick*.08+rx,0,rz);
+  FPV.g.position.set(.26-.17*a,-.27-.07*a+bob+dy-me.crouchK*.015*(1-a),-.5+FPV.kick*.06*(1-a*.5)-.04*a);FPV.g.rotation.set(FPV.kick*.08+rx,0,rz);
 }
 const _zAx=new T.Vector3(0,0,1);
 function aimTrajectory(){

@@ -349,7 +349,7 @@ function rayBoxR(o,d,b){if(b.o){b=obbRay(o,d,b);o=_ro;d=_rd}let tmin=-1e9,tmax=1
   for(let i=0;i<3;i++){if(Math.abs(dd[i])<1e-8){if(oo[i]<mn[i]||oo[i]>mx[i])return null}else{let t1=(mn[i]-oo[i])/dd[i],t2=(mx[i]-oo[i])/dd[i];if(t1>t2){const k=t1;t1=t2;t2=k}if(t1>tmin)tmin=t1;if(t2<tmax)tmax=t2;if(tmin>tmax)return null}}
   return tmax>0?[tmin,tmax]:null}
 // resistência de cada material (por metro): vidro quase nada, caixa pouco, parede mais, metal grosso mais ainda
-const MATRES={barreira:1e6,glass:.08,crate:.45,wall:1,metal:1.35,rock:3};
+const MATRES={barreira:1e6,vidro:1e6,glass:.08,crate:.45,wall:1,metal:1.35,rock:3};
 // normal da face de uma caixa no ponto p
 function boxNormal(b,p){if(b.o){const dx=p.x-b.cx,dz=p.z-b.cz,lx=dx*b.ux+dz*b.uz,lz=dz*b.ux-dx*b.uz,q=[[b.hl+lx,-1,0,0],[b.hl-lx,1,0,0],[p.y-b.minY,0,-1,0],[b.maxY-p.y,0,1,0],[b.ht+lz,0,0,-1],[b.ht-lz,0,0,1]];let m=q[0];for(const k of q)if(k[0]<m[0])m=k;return new T.Vector3(m[1]*b.ux-m[3]*b.uz,m[2],m[1]*b.uz+m[3]*b.ux)}const d=[[p.x-b.minX,-1,0,0],[b.maxX-p.x,1,0,0],[p.y-b.minY,0,-1,0],[b.maxY-p.y,0,1,0],[p.z-b.minZ,0,0,-1],[b.maxZ-p.z,0,0,1]];let m=d[0];for(const q of d)if(q[0]<m[0])m=q;return new T.Vector3(m[1],m[2],m[3])}
 function terrNormal(p){const e=.3;return new T.Vector3(terrH(p.x-e,p.z)-terrH(p.x+e,p.z),2*e,terrH(p.x,p.z-e)-terrH(p.x,p.z+e)).normalize()}
@@ -1041,7 +1041,12 @@ function spaceSky(o){o=o||{};const R=95,objs=[],follow=m=>{m.frustumCulled=false
     const pm=new T.Mesh(new T.SphereGeometry(r,32,20),new T.MeshLambertMaterial({map:new T.CanvasTexture(c),fog:false,depthWrite:false}));pm.position.copy(d).multiplyScalar(R*.8);pm.renderOrder=-27;
     pm.material.emissive=new T.Color(col).multiplyScalar(.18);follow(pm);
     if(ring){const rm=new T.Mesh(new T.RingGeometry(r*1.35,r*2,48),new T.MeshBasicMaterial({color:ring,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,fog:false,opacity:.55}));rm.position.copy(pm.position);rm.rotation.set(1.2,.25,.3);rm.renderOrder=-28;follow(rm)}}
+  // Lua grande: disco desenhado (crateras e terminador) sempre de frente para a câmera, com halo
+  if(o.moon){const [dx,dy,dz,r]=o.moon,d=new T.Vector3(dx,dy,dz).normalize();
+    const h=new T.Mesh(new T.PlaneGeometry(r*2.9,r*2.9),new T.MeshBasicMaterial({map:glowTex(),color:0xbfd8ff,transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false,fog:false}));h.position.copy(d).multiplyScalar(R*.82);h.lookAt(0,0,0);h.renderOrder=-28;follow(h);
+    const m=new T.Mesh(new T.PlaneGeometry(r*2.17,r*2.17),new T.MeshBasicMaterial({map:moonTex(),transparent:true,depthWrite:false,fog:false}));m.position.copy(d).multiplyScalar(R*.8);m.lookAt(0,0,0);m.renderOrder=-27;follow(m)}
   return objs}
+function glowTex(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,20,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new T.CanvasTexture(c)}
 /* ----- Véspera: nave-mãe de 3 andares, feita a partir da planta do jogador (o visual vem do Blender: models/mapas/vespera.glb) ----- */
 const vFloor=y=>y<6?0:y<14?1:2;
 function buildVespera(){
@@ -1207,6 +1212,12 @@ function vBreach(D){const q=(window.VESPERA_PIECES||[]).find(p=>p[1]==='C01');if
   const fill=new T.Mesh(new T.PlaneGeometry(PW*2,H+.2),new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}));fill.position.copy(shield.position);fill.position.z+=.01;world.add(fill);
   shield.onBeforeRender=()=>{const t=performance.now()/1000;shield.material.opacity=.35+.15*Math.sin(t*3);ht.offset.y=(t*.05)%1};
   const l=new T.PointLight(0xff3a2a,1.4,16);l.position.set(cx,cy+2.2,sz-1.5);world.add(l);
+  // nave alienígena encostada lá fora com a rampa aberta até o rombo (depois Vespera_N02_Nave_Alien.glb).
+  // Desenhada antes da máscara do rombo (renderOrder −11): aparece pelo furo, com paralaxe, e o casco atrás continua escondido.
+  {const off=6.6,ag=new T.Group();ag.position.set(cx,cy,wz+off);world.add(ag);const sh=dropShip('alien',[off-3.1,.25],-11);ag.add(...sh.children);opcGlb('vesN02',ag,14,6.5,8,{long:1,dy:-2,ro:-11});VB.ship=ag}
+  // rachaduras em volta do rombo (depois Vespera_T05_Rachaduras.png)
+  {const ck=new T.MeshBasicMaterial({map:crackTex('#2a3040',5),transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}),w=hw*2*1.7,hh=H*1.75,cm=new T.Mesh(new T.PlaneGeometry(w,hh),ck);
+   cm.position.set(cx,cy+H/2+.1,wz-.4);world.add(cm);opcTex('vesT05',ck);VB.cracks=cm}
 }
 /* ----- Campo de treino: sala aberta com parede no meio, bonecos imortais que mostram o dano ----- */
 function buildCampo(){
@@ -1277,7 +1288,7 @@ const NACAR_MAPGLB='models/mapas/nacar.glb',NACAR_MAPGLB_OFF=[-90,0,-39];
 // colisão medida na malha do Tripo (faixas por altura, caixas locais [x0,x1,z0,z1,y0,y1] já na escala do lpa_m)
 const NACAR_COL={A04:[[-2.42,-2.24,-3.4,-2.55,0,1],[-2.74,-.4,-2.55,-1.7,0,1],[-1.45,.61,-1.7,-.85,0,1],[-1.41,1.16,-.85,0,0,1],[-1.55,2.24,0,.85,0,1],[-1.78,2.49,.85,1.7,0,1],[-2.13,2.13,1.7,2.55,0,1],[-2.47,-1.67,2.55,3.4,0,1],[-2.23,1.63,-3.4,-2.55,1,2.1],[-2.11,1.71,-2.55,-1.7,1,2.1],[-1.32,2.33,-1.7,-.85,1,2.1],[-1.25,2.57,-.85,0,1,2.1],[-1.37,2.62,0,.85,1,2.1],[-1.42,1.3,.85,1.7,1,2.1]]};
 const NAC={doors:[],portals:[],shell:[],mm:[],cd:0};
-const glbExists=(url,cb)=>{if(!gltfLoader||!window.fetch)return;fetch(url,{method:'HEAD'}).then(r=>{if(r.ok)cb()}).catch(()=>{})};
+const glbExists=(url,cb)=>{if(!gltfLoader)return;opcHas(url,()=>cb())};
 function nacPip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,zi]=pts[i],[xj,zj]=pts[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins}return ins}
 // muitas caixas num desenho só (uv no mundo: a textura de painel não estica)
 function nacBoxGeo(L,bottom){const pos=[],nor=[],uv=[],idx=[[],[],[]];let v=0;
@@ -1303,10 +1314,386 @@ function nacObb(q,mt,nb){const [ax,az,bx,bz,nx,nz,th,y0,y1]=q,L=Math.hypot(bx-ax
 const NACTEX={};function nacTex(n,ws,wt){const k=n+ws+wt;if(NACTEX[k])return NACTEX[k];const t=new T.TextureLoader().load('img/nacar/Nacar_'+n+'.jpg');t.encoding=T.sRGBEncoding;t.flipY=false;t.wrapS=ws;t.wrapT=wt;t.anisotropy=4;return NACTEX[k]=t}
 function nacPanelTex(base,line,glow){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);g.strokeStyle=line;g.lineWidth=3;g.strokeRect(2,2,124,124);g.lineWidth=1.5;g.beginPath();g.moveTo(0,64);g.lineTo(128,64);g.moveTo(64,0);g.lineTo(64,64);g.stroke();
   if(glow){g.fillStyle=glow;g.fillRect(8,96,112,4)}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;return t}
+/* ----- artes opcionais (o dono manda depois): lista central, procura sem 404 e troca automática -----
+   models/opcionais.json lista os arquivos que existem nas pastas de arte (gerado por tools/opcionais.py).
+   Sem o manifesto, cai para um HEAD por arquivo (uma vez só). Até o arquivo chegar, fica o substituto procedural. */
+const ARTE_OPC={
+  nacT06:['img/nacar/Nacar_T06_Tela_Holografica.jpg','img/nacar/Nacar_T06_Tela_Holografica.png'],
+  nacT07:['img/nacar/Nacar_T07_Navegacao.jpg','img/nacar/Nacar_T07_Navegacao.png'],
+  nacT08:['img/nacar/Nacar_T08_Armas_Frota.jpg','img/nacar/Nacar_T08_Armas_Frota.png'],
+  nacT09:['img/nacar/Nacar_T09_Rachaduras.png'],
+  nacT10:['img/nacar/Nacar_T10_Janela_Vidro.png'],
+  vesT05:['img/vespera/Vespera_T05_Rachaduras.png'],
+  nacN01:['models/nacar/Nacar_N01_Nave_Soldados.glb'],
+  vesN02:['models/vespera/Vespera_N02_Nave_Alien.glb'],
+  nacJ01:['models/nacar/Nacar_J01_Janela.glb'],
+  nacJ02:['models/nacar/Nacar_J02_Bico.glb'],
+  nacJ03:['models/nacar/Nacar_J03_Telao.glb'],
+  nacJ04:['models/nacar/Nacar_J04_Barreira.glb']};
+// giro extra (graus em Y) de cada modelo, se a rampa/frente vier do lado errado
+const ARTE_GIRO={nacN01:0,vesN02:0,nacJ01:0,nacJ02:0,nacJ03:0,nacJ04:0};
+const OPC={st:0,set:null,cb:[],head:{}};
+function opcLoad(cb){if(OPC.st===2){cb();return}OPC.cb.push(cb);if(OPC.st)return;OPC.st=1;
+  const done=s=>{OPC.set=s;OPC.st=2;for(const f of OPC.cb)f();OPC.cb=[]};
+  if(!window.fetch){done(new Set());return}
+  fetch('models/opcionais.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>done(j&&Array.isArray(j.arquivos)?new Set(j.arquivos):null)).catch(()=>done(null))}
+// cb(url) se o arquivo existir (manifesto; sem manifesto, HEAD uma vez por arquivo)
+function opcHas(url,cb){opcLoad(()=>{if(OPC.set){if(OPC.set.has(url))cb(url);return}
+  let p=OPC.head[url];if(!p)p=OPC.head[url]=fetch(url,{method:'HEAD'}).then(r=>r.ok).catch(()=>false);p.then(ok=>{if(ok)cb(url)})})}
+// primeiro arquivo da lista que existir
+function opcFirst(key,cb){const L=ARTE_OPC[key]||[];opcLoad(()=>{if(OPC.set){const u=L.find(u=>OPC.set.has(u));if(u)cb(u);return}
+  let i=0;const next=()=>{if(i>=L.length)return;const u=L[i++];let p=OPC.head[u];if(!p)p=OPC.head[u]=fetch(u,{method:'HEAD'}).then(r=>r.ok).catch(()=>false);p.then(ok=>ok?cb(u):next())};next()})}
+// textura opcional: troca o .map (ou outro campo) do material quando o arquivo existir
+function opcTex(key,mat,o){o=o||{};const w0=world;opcFirst(key,url=>new T.TextureLoader().load(url,t=>{if(world!==w0&&!o.keep)return;t.encoding=T.sRGBEncoding;const old=mat[o.prop||'map'];
+  if(old){t.wrapS=old.wrapS;t.wrapT=old.wrapT;t.repeat.copy(old.repeat);t.offset.copy(old.offset);t.flipY=old.flipY}t.anisotropy=4;mat[o.prop||'map']=t;mat.needsUpdate=true;if(o.onload)o.onload(t)}))}
+// modelo opcional: encaixa na caixa (comprimento L em x, altura H, largura W em z), base no y 0 do grupo; esconde o substituto (userData.proc)
+function opcGlb(key,g,L,H,W,o){o=o||{};const w0=world;if(!gltfLoader)return;opcFirst(key,url=>gltfLoader.load(url,gl=>{if(world!==w0)return;const m=gl.scene;m.traverse(q=>{if(q.isMesh&&q.material){if(q.material.map)q.material.map.encoding=T.sRGBEncoding;q.material.side=T.DoubleSide}});
+  const piv=new T.Group();piv.add(m);piv.rotation.y=(ARTE_GIRO[key]||0)*Math.PI/180;let bb=new T.Box3().setFromObject(piv),sz=bb.getSize(new T.Vector3());if(o.long&&sz.z>sz.x){piv.rotation.y+=Math.PI/2;bb=new T.Box3().setFromObject(piv);sz=bb.getSize(new T.Vector3())}
+  const k=o.stretch?null:Math.min(L/Math.max(sz.x,1e-3),H/Math.max(sz.y,1e-3),W/Math.max(sz.z,1e-3)),sx=k||L/sz.x,sy=k||H/sz.y,sz_=k||W/sz.z,c=bb.getCenter(new T.Vector3()),w=new T.Group();
+  w.add(piv);piv.position.set(-c.x,-bb.min.y,-c.z);w.scale.set(sx,sy,sz_);w.position.y=o.dy||0;if(o.ro!=null)m.traverse(q=>{if(q.isMesh)q.renderOrder=o.ro});g.add(w);for(const q of g.children)if(q.userData.proc)q.visible=false;if(o.onload)o.onload(w)},undefined,()=>{}))}
+// junta várias geometrias (cada uma com sua matriz) numa só: [[geo, matrix?], ...]
+function mergeGeos(list){const pos=[],nor=[],uv=[];for(const [g0,mx] of list){let g=g0.index?g0.toNonIndexed():g0.clone();if(mx)g.applyMatrix4(mx);if(!g.attributes.normal)g.computeVertexNormals();
+    const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));uv.push(u?u.getX(i):0,u?u.getY(i):0)}g.dispose()}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeBoundingSphere();return g}
+// "kit" para montar objetos por material e no fim fazer um desenho por material
+function kitNew(){const K={L:new Map(),add(mat,geo,x,y,z,rx,ry,rz,sx,sy,sz){const o=new T.Object3D();o.position.set(x||0,y||0,z||0);o.rotation.set(rx||0,ry||0,rz||0);o.scale.set(sx||1,sy==null?(sx||1):sy,sz==null?(sx||1):sz);o.updateMatrix();
+    let l=K.L.get(mat);if(!l){l=[];K.L.set(mat,l)}l.push([geo,o.matrix.clone()]);return K},
+  box(mat,w,h,d,x,y,z,rx,ry,rz){return K.add(mat,boxGeo(w,h,d),x,y,z,rx,ry,rz)},
+  build(parent,proc){const out=[];for(const [mat,l] of K.L){const m=new T.Mesh(mergeGeos(l),mat);if(proc)m.userData.proc=1;parent.add(m);out.push(m)}return out}};return K}
+/* ----- Nácar por fora: casco em bico, janelas, telão da cabine e brecha dos soldados -----
+   Casco = fecho convexo da planta (afastado NAC_T da borda do piso) + ponta do bico (proa em −X). As paredes cheias da planta são cortadas no casco;
+   como o casco é convexo, uma janela nunca enxerga outra por fora (a reta entre dois pontos do casco passa por dentro, pelas paredes cheias). */
+const NAC_T=.9,NAC_NOSE=-58.9,NAC_CANOPY=-50.4,NAC_TIP=[-79,0],NAC_Y=[-.5,9.3],NAC_RIDGE=[15.5,-7.5];
+// p: ponto da parede do lado de dentro (na linha do piso); n: direção para fora; w: largura; y: [peitoril, topo]
+const NAC_JANELAS=[
+  {id:'Cabine (panorâmica, frente)',p:[-58.3,.3],n:[-1,0],w:7.4,y:[.45,8.4],pan:1},
+  {id:'Cabine (panorâmica, diagonal de cima)',p:[-54.55,-6.65],n:[-.655,-.756],w:8.6,y:[.45,8.4],pan:1},
+  {id:'Cabine (panorâmica, diagonal de baixo)',p:[-55.3,6.33],n:[-.615,.789],w:6.6,y:[.45,8.4],pan:1},
+  {id:'Estratégia 1',p:[-9.2,-34.3],n:[0,-1],w:3.6,y:[.9,4.4]},
+  {id:'Estratégia 2',p:[.6,-34.3],n:[0,-1],w:3.6,y:[.9,4.4]},
+  {id:'Sala de chegada P1',p:[-36.9,-29.7],n:[0,-1],w:2.8,y:[.9,4.2]},
+  {id:'Sala do portal P2',p:[-27.4,-32],n:[0,-1],w:2.8,y:[.9,4.2]},
+  {id:'Sala de chegada P2',p:[25.5,-33.7],n:[0,-1],w:2.8,y:[.9,4.2]},
+  {id:'Corredor da Pista (diagonal)',p:[63.44,11.74],n:[.7071,.7071],w:3.4,y:[.9,4.4]},
+  {id:'Corredor da Brecha',p:[-24.5,29.5],n:[0,1],w:3.4,y:[.9,4.4]},
+  {id:'Long A (diagonal)',p:[-35.6,25.1],n:[-.6911,.7227],w:3.2,y:[.9,4.4]}];
+const NACP={hull:[],tip:0};
+function pHull(pts){pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
+  for(const p of pts){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+  for(let i=pts.length-1;i>=0;i--){const p=pts[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}return lo.slice(0,-1).concat(up.slice(0,-1))}
+function pCen(P){let x=0,z=0;for(const p of P){x+=p[0];z+=p[1]}return [x/P.length,z/P.length]}
+// normal para fora da aresta i (polígono convexo)
+function pNrm(P,i){const a=P[i],b=P[(i+1)%P.length],c=pCen(P);let nx=b[1]-a[1],nz=-(b[0]-a[0]);const L=Math.hypot(nx,nz)||1;nx/=L;nz/=L;if(nx*((a[0]+b[0])/2-c[0])+nz*((a[1]+b[1])/2-c[1])<0){nx=-nx;nz=-nz}return [nx,nz]}
+function pOffset(P,d){const N=P.length,L=[];for(let i=0;i<N;i++){const n=pNrm(P,i);L.push([n[0],n[1],n[0]*P[i][0]+n[1]*P[i][1]+d])}
+  const out=[];for(let i=0;i<N;i++){const A=L[(i-1+N)%N],B=L[i],det=A[0]*B[1]-A[1]*B[0];if(Math.abs(det)<1e-9){const n=pNrm(P,i);out.push([P[i][0]+n[0]*d,P[i][1]+n[1]*d]);continue}
+    out.push([(A[2]*B[1]-A[1]*B[2])/det,(A[0]*B[2]-A[2]*B[0])/det])}return out}
+function pSimplify(P){P=P.slice();let ch=true;while(ch&&P.length>3){ch=false;for(let i=0;i<P.length;i++){const a=P[(i-1+P.length)%P.length],b=P[i],c=P[(i+1)%P.length];
+    const a1=Math.atan2(b[1]-a[1],b[0]-a[0]),a2=Math.atan2(c[1]-b[1],c[0]-b[0]);let t=Math.abs(a2-a1);if(t>Math.PI)t=2*Math.PI-t;
+    if(t<.035||Math.hypot(c[0]-b[0],c[1]-b[1])<.35){P.splice(i,1);ch=true;break}}}return P}
+// recorta o polígono convexo pelo semiplano a·x + b·z + c ≥ 0
+function pClip(P,a,b,c){const out=[],f=p=>a*p[0]+b*p[1]+c;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],fp=f(p),fq=f(q);if(fp>=0)out.push(p);if((fp>=0)!==(fq>=0)){const t=fp/(fp-fq);out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}return out}
+// faixa de x do polígono numa linha z (ou numa faixa z0..z1)
+function pLineX(P,z){let lo=1e9,hi=-1e9;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[1]-z)*(b[1]-z)>0)continue;if(a[1]===b[1]){lo=Math.min(lo,a[0],b[0]);hi=Math.max(hi,a[0],b[0]);continue}const x=a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]);lo=Math.min(lo,x);hi=Math.max(hi,x)}return lo<=hi?[lo,hi]:null}
+function pBandX(P,z0,z1){const Q=pClip(pClip(P,0,1,-z0),0,-1,z1);if(Q.length<3)return null;let lo=1e9,hi=-1e9;for(const p of Q){lo=Math.min(lo,p[0]);hi=Math.max(hi,p[0])}return [lo,hi]}
+// distância do ponto (dentro) até sair do polígono convexo na direção d
+function pRayOut(P,o,d){let t=1e9;for(let i=0;i<P.length;i++){const n=pNrm(P,i),nd=n[0]*d[0]+n[1]*d[1];if(nd<=1e-9)continue;const k=(n[0]*(P[i][0]-o[0])+n[1]*(P[i][1]-o[1]))/nd;if(k<t)t=k}return t}
+// trecho (t0..t1) do segmento a→b dentro do polígono convexo
+function pSegIn(P,a,b){let t0=0,t1=1;const dx=b[0]-a[0],dz=b[1]-a[1];for(let i=0;i<P.length;i++){const n=pNrm(P,i),num=n[0]*(P[i][0]-a[0])+n[1]*(P[i][1]-a[1]),den=n[0]*dx+n[1]*dz;
+    if(Math.abs(den)<1e-9){if(num<0)return null;continue}const t=num/den;if(den>0)t1=Math.min(t1,t);else t0=Math.max(t0,t);if(t0>t1)return null}return [t0,t1]}
+function pIn(P,x,z){for(let i=0;i<P.length;i++){const n=pNrm(P,i);if(n[0]*(x-P[i][0])+n[1]*(z-P[i][1])>1e-6)return false}return true}
+// prepara casco, janelas e as paredes já cortadas (chamado no começo do buildNacar)
+function nacCasco(D){
+  const H=pSimplify(pOffset(pHull(D.piso[0].e.concat([NAC_TIP])),NAC_T));NACP.hull=H;
+  // face de dentro de cada janela: raio do piso para fora contra as paredes da planta
+  const walls=D.boxes.filter(b=>b[6]==='wall').map(b=>({minX:b[0],minY:b[1],minZ:b[2],maxX:b[3],maxY:b[4],maxZ:b[5]})).concat((D.diag||[]).filter(q=>q[9]!=='balc').map(q=>nacObb(q.slice(0,9),'wall')));
+  const wins=[];
+  for(const J of NAC_JANELAS){const [nx,nz]=J.n,ax=-nz,az=nx,ym=(J.y[0]+J.y[1])/2,o={x:J.p[0]-nx*.6,y:ym,z:J.p[1]-nz*.6},d={x:nx,y:0,z:nz};let t=3;
+    for(const b of walls){const k=rayBox(o,d,b);if(k>0&&k<t)t=k}const f=[o.x+nx*t,o.z+nz*t],dep=Math.max(.3,pRayOut(H,f,J.n)),e=J.pan?1.7:dep+.35,hw=J.w/2;
+    const Q=[[f[0]+ax*hw-nx*.03,f[1]+az*hw-nz*.03],[f[0]-ax*hw-nx*.03,f[1]-az*hw-nz*.03],[f[0]-ax*hw+nx*e,f[1]-az*hw+nz*e],[f[0]+ax*hw+nx*e,f[1]+az*hw+nz*e]];
+    wins.push({J,f,n:J.n,a:[ax,az],w:J.w,y0:J.y[0],y1:J.y[1],dep,Q,pan:J.pan})}
+  // furos do casco que não são janela: saída da pista (popa) e o rombo da brecha (tapado pela chapa rasgada)
+  const br=D.brecha,bx0=Math.min(br[0][0],br[1][0])-.05,bx1=Math.max(br[0][0],br[1][0])-.1,bz=br[0][1];
+  const holes=wins.filter(w=>!w.pan).map(w=>({Q:w.Q,y0:w.y0,y1:w.y1})).concat([{Q:[[66,-4],[74,-4],[74,4],[66,4]],y0:0,y1:D.teto},{Q:[[-7.75,bz-1],[4.5,bz-1],[4.5,bz+3],[-7.75,bz+3]],y0:NAC_Y[0],y1:NAC_Y[1],brecha:1}]);
+  // paredes cheias: em fatias de 0,25 m, cortadas no casco (−5 cm), no bico e nas janelas; depois junta as fatias iguais de novo
+  // baias do bico: tudo que fica à frente de x = NAC_CANOPY e a mais de 0,65 m do piso sai (atrás dos vidros da cabine só fica o espaço até o bico de vidro)
+  const FP=D.piso[0].e,floorX=z=>{const xs=[];for(let i=0,j=FP.length-1;i<FP.length;j=i++){const a=FP[j],b=FP[i];if((a[1]>z)!==(b[1]>z))xs.push(a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]))}xs.sort((a,b)=>a-b);const out=[];for(let i=0;i+1<xs.length;i+=2)out.push([xs[i],xs[i+1]]);return out};
+  const nbCut=(za,zb)=>{const keep=[];for(let zz=za-.65;zz<=zb+.65+1e-6;zz+=.1)for(const [a,b] of floorX(zz))keep.push([a-.65,b+.65]);keep.sort((p,q)=>p[0]-q[0]);
+    let cut=[[-1e9,NAC_CANOPY]];for(const [a,b] of keep){const nc=[];for(const [c,d] of cut){if(b<=c||a>=d){nc.push([c,d]);continue}if(a>c)nc.push([c,a]);if(b<d)nc.push([b,d])}cut=nc}return cut};
+  const rows=[];
+  for(const b of D.boxes){if(b[6]!=='wall'){rows.push(b);continue}const [x0,y0,z0,x1,y1,z1]=b;
+    for(let z=z0;z<z1-1e-6;z+=.25){const za=z,zb=Math.min(z1,z+.25),A=pLineX(H,za),B_=pLineX(H,zb);if(!A||!B_)continue;let lo=Math.max(x0,A[0]+.05,B_[0]+.05),hi=Math.min(x1,A[1]-.05,B_[1]-.05);if(hi-lo<.02)continue;
+      let parts=[[lo,y0,hi,y1]];
+      if(lo<NAC_CANOPY)for(const [c,d] of nbCut(za,zb)){const np=[];for(const p of parts){const [a,ya,cc,yc]=p;if(d<=a||c>=cc){np.push(p);continue}if(c>a+.02)np.push([a,ya,c,yc]);if(d<cc-.02)np.push([d,ya,cc,yc])}parts=np}
+      for(const w of wins){const r=pBandX(w.Q,za,zb);if(!r)continue;const np=[];for(const p of parts){const [a,ya,c,yc]=p;if(r[1]<=a||r[0]>=c||yc<=w.y0||ya>=w.y1){np.push(p);continue}
+          if(ya<w.y0)np.push([a,ya,c,w.y0]);if(yc>w.y1)np.push([a,w.y1,c,yc]);const m0=Math.max(ya,w.y0),m1=Math.min(yc,w.y1);if(r[0]>a+.02)np.push([a,m0,r[0],m1]);if(r[1]<c-.02)np.push([r[1],m0,c,m1])}parts=np}
+      for(const [a,ya,c,yc] of parts)rows.push([a,ya,za,c,yc,zb,'wall'])}}
+  rows.sort((p,q)=>p[6]<q[6]?-1:p[6]>q[6]?1:p[0]-q[0]||p[3]-q[3]||p[1]-q[1]||p[4]-q[4]||p[2]-q[2]);
+  const boxesOut=[];let cur=null;for(const r of rows){if(cur&&r[6]==='wall'&&cur[6]==='wall'&&r[0]===cur[0]&&r[3]===cur[3]&&r[1]===cur[1]&&r[4]===cur[4]&&Math.abs(r[2]-cur[5])<1e-6){cur[5]=r[5];continue}cur=r.slice();boxesOut.push(cur)}
+  // paredes diagonais: abre o vão da janela (janela na diagonal)
+  const diag=[];for(const q of D.diag||[]){let parts=[q];
+    for(const w of wins){const np=[];for(const p of parts){const [ax_,az_,bx_,bz_,nx,nz,th,y0,y1,k]=p,c=[(ax_+nx*th/2),(az_+nz*th/2)],e=[(bx_+nx*th/2),(bz_+nz*th/2)],s=k==='balc'?null:pSegIn(w.Q,c,e);
+        if(!s||s[1]-s[0]<1e-3||y1<=w.y0||y0>=w.y1){np.push(p);continue}const P_=t=>[ax_+(bx_-ax_)*t,az_+(bz_-az_)*t],A=P_(s[0]),B_=P_(s[1]);
+        if(s[0]>.002)np.push([ax_,az_,A[0],A[1],nx,nz,th,y0,y1,k]);if(s[1]<.998)np.push([B_[0],B_[1],bx_,bz_,nx,nz,th,y0,y1,k]);
+        if(y0<w.y0)np.push([A[0],A[1],B_[0],B_[1],nx,nz,th,y0,w.y0,k]);if(y1>w.y1)np.push([A[0],A[1],B_[0],B_[1],nx,nz,th,w.y1,y1,k])}parts=np}
+    for(const p of parts)diag.push(p)}
+  NACP.wins=wins;NACP.holes=holes;
+  return {H,wins,holes,boxes:boxesOut,diag}}
+// textura do casco por fora (chapas roxas, rebites, friso verde)
+function nacHullTex(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#3a2a52';g.fillRect(0,0,256,256);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const v=(i*7+j*13)%5;g.fillStyle=['#3f2d5a','#36284c','#43315f','#3a2b55','#31243f'][v];g.fillRect(i*64+2,j*64+2,60,60)}
+  g.strokeStyle='rgba(15,8,24,.9)';g.lineWidth=3;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,256);g.moveTo(0,i*64);g.lineTo(256,i*64);g.stroke()}
+  g.strokeStyle='rgba(170,140,230,.35)';g.lineWidth=1.5;for(let i=0;i<4;i++){g.beginPath();g.moveTo(i*64+3,3);g.lineTo(i*64+61,3);g.stroke()}
+  g.fillStyle='rgba(200,180,255,.5)';for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(const [a,b] of [[8,8],[56,8],[8,56],[56,56]]){g.beginPath();g.arc(i*64+a,j*64+b,1.6,0,7);g.fill()}
+  g.strokeStyle='rgba(90,240,255,.5)';g.lineWidth=2;g.beginPath();g.moveTo(140,30);g.lineTo(180,30);g.lineTo(196,46);g.stroke();
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=4;return t}
+// vidro procedural (depois Nacar_T10_Janela_Vidro.png): quase transparente, reflexos diagonais e borda brilhante
+function nacGlassTex(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='rgba(150,225,255,.10)';g.fillRect(0,0,256,256);
+  const e=g.createLinearGradient(0,0,0,256);e.addColorStop(0,'rgba(190,240,255,.32)');e.addColorStop(.08,'rgba(190,240,255,0)');e.addColorStop(.92,'rgba(190,240,255,0)');e.addColorStop(1,'rgba(190,240,255,.32)');g.fillStyle=e;g.fillRect(0,0,256,256);
+  g.save();g.translate(128,128);g.rotate(-.7);for(const [x,w,a] of [[-90,26,.22],[-55,9,.16],[40,18,.12],[70,6,.14]]){g.fillStyle=`rgba(235,250,255,${a})`;g.fillRect(x,-200,w,400)}g.restore();
+  g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;for(const [x0,y0,x1,y1] of [[30,200,80,170],[180,60,215,40],[150,210,170,200]]){g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+// casco: paredes verticais com os furos, chanfros em cima e embaixo; o bico (x < NAC_NOSE) é de vidro com nervuras
+function nacHullBuild(C,TT){const H=C.H,xs=H.map(p=>p[0]),cx=(Math.min(...xs)+Math.max(...xs))/2,
+    // bico: perto da ponta o casco abaixa (o topo desce de 9,3 para ~6,4 m), como uma ponta de flecha
+    nf=x=>Math.pow(Math.min(1,Math.max(0,(NAC_NOSE-x)/(NAC_NOSE-NAC_TIP[0]))),1.2),ring=(p,y,kx,kz)=>{const f=nf(p[0]),yy=y>4.4?4.4+(y-4.4)*(1-.6*f):y<NAC_Y[0]?NAC_Y[0]+(y-NAC_Y[0])*(1-.7*f):y;return [cx+(p[0]-cx)*kx,yy,p[1]*kz]};
+  const Y0=NAC_Y[0],Y1=NAC_Y[1],TOP=[11.2,.975,.84],BOT=[-3.4,.95,.72];
+  const A=pClip(H,1,0,-NAC_CANOPY),Bn=pClip(H,-1,0,NAC_CANOPY);NACP.nose=Bn;
+  const mk=()=>({pos:[],uv:[]}),G={hull:mk(),glass:mk()};
+  const quad=(gg,a,b,c,d,ua,ub,va,vb)=>{gg.pos.push(...a,...b,...c,...a,...c,...d);gg.uv.push(ua,va,ub,va,ub,vb,ua,va,ub,vb,ua,vb)};
+  const cut=(p,q)=>Math.abs(p[0]-NAC_CANOPY)<1e-4&&Math.abs(q[0]-NAC_CANOPY)<1e-4;
+  const poly=(P,gg,glass)=>{let per=0;
+    for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<1e-4||cut(p,q)){per+=L;continue}
+      // furos nesta aresta
+      const hs=[];if(!glass)for(const h of C.holes){const s=pSegIn(h.Q,p,q);if(s&&s[1]-s[0]>1e-4)hs.push({u0:s[0]*L,u1:s[1]*L,y0:h.y0,y1:h.y1})}
+      const br=[0,L];for(const h of hs)br.push(h.u0,h.u1);br.sort((a,b)=>a-b);
+      const at=u=>[p[0]+(q[0]-p[0])*u/L,p[1]+(q[1]-p[1])*u/L];
+      for(let k=0;k+1<br.length;k++){const ua=br[k],ub=br[k+1];if(ub-ua<1e-4)continue;const um=(ua+ub)/2;let segs=[[Y0,Y1]];
+        for(const h of hs)if(h.u0<=um&&h.u1>=um){const ns=[];for(const [s0,s1] of segs){if(h.y1<=s0||h.y0>=s1){ns.push([s0,s1]);continue}if(h.y0>s0)ns.push([s0,h.y0]);if(h.y1<s1)ns.push([h.y1,s1])}segs=ns}
+        const pa=at(ua),pb=at(ub);for(const [s0,s1] of segs)quad(gg,ring(pa,s0,1,1),ring(pb,s0,1,1),ring(pb,s1,1,1),ring(pa,s1,1,1),(per+ua)/9,(per+ub)/9,s0/9,s1/9)}
+      // chanfros
+      const t0=ring(p,Y1,1,1),t1=ring(q,Y1,1,1),t2=ring(q,TOP[0],TOP[1],TOP[2]),t3=ring(p,TOP[0],TOP[1],TOP[2]);quad(gg,t0,t1,t2,t3,per/9,(per+L)/9,Y1/9,(Y1+2)/9);
+      const b0=ring(p,BOT[0],BOT[1],BOT[2]),b1=ring(q,BOT[0],BOT[1],BOT[2]);quad(glass?G.hull:gg,b0,b1,ring(q,Y0,1,1),ring(p,Y0,1,1),per/9,(per+L)/9,-.4,Y0/9);per+=L}
+    // tampas (leque: convexo)
+    const c=pCen(Bn.length>=3&&P===Bn?P:H),ct=ring(c,P===Bn?TOP[0]+1.5:NAC_RIDGE[0],TOP[1],TOP[2]),cb=ring(c,P===Bn?BOT[0]-1:NAC_RIDGE[1],BOT[1],BOT[2]);
+    for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],a=ring(p,TOP[0],TOP[1],TOP[2]),b=ring(q,TOP[0],TOP[1],TOP[2]);gg.pos.push(...ct,...a,...b);gg.uv.push(ct[0]/12,ct[2]/12,a[0]/12,a[2]/12,b[0]/12,b[2]/12);
+      const a2=ring(p,BOT[0],BOT[1],BOT[2]),b2=ring(q,BOT[0],BOT[1],BOT[2]);G.hull.pos.push(...cb,...b2,...a2);G.hull.uv.push(cb[0]/12,cb[2]/12,b2[0]/12,b2[2]/12,a2[0]/12,a2[2]/12)}};
+  poly(A,G.hull,false);if(Bn.length>=3)poly(Bn,G.glass,true);
+  const geo=gg=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(gg.pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(gg.uv,2));g.computeVertexNormals();g.computeBoundingSphere();return g};
+  const hullM=new T.MeshStandardMaterial({map:nacHullTex(),roughness:.5,metalness:.35,side:T.DoubleSide,emissive:0x1a1030,emissiveIntensity:.6});
+  const out={hullM,cx,ring,A,Bn,TOP,BOT};
+  const hm=new T.Mesh(geo(G.hull),hullM);hm.userData.casco=1;world.add(hm);NAC.shell.push(hm);out.hull=hm;
+  const gm=new T.MeshBasicMaterial({color:0xa8ecff,map:nacGlassTex(),transparent:true,opacity:.55,side:T.DoubleSide,depthWrite:false});gm.map.wrapS=gm.map.wrapT=T.RepeatWrapping;gm.map.repeat.set(1/3,1/3);
+  const glm=new T.Mesh(geo(G.glass),gm);glm.renderOrder=2;world.add(glm);out.canopy=glm;opcTex('nacT10',gm);
+  // nervuras do bico, friso de luz em volta, motores, asas e barbatana (um desenho por material)
+  const K=kitNew(),lime=new T.MeshBasicMaterial({color:0x9cff4a}),cyan=new T.MeshBasicMaterial({color:0x5af0ff}),glowM=new T.MeshBasicMaterial(Object.assign({color:0x7cf0ff,opacity:.55,side:T.DoubleSide},ADD));
+  const bar=(mat,a,b,r)=>{const d=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();if(L<.01)return;const o=new T.Object3D();o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());o.scale.set(r,L,r);o.updateMatrix();
+    let l=K.L.get(mat);if(!l){l=[];K.L.set(mat,l)}l.push([NAC_BARGEO,o.matrix.clone()])};
+  const rib=new T.MeshStandardMaterial({color:0x5a3f86,roughness:.4,metalness:.5});
+  if(Bn.length>=3)for(let i=0;i<Bn.length;i++){const p=Bn[i],q=Bn[(i+1)%Bn.length];if(!cut(p,q)){bar(rib,ring(p,Y1,1,1),ring(q,Y1,1,1),.16);bar(rib,ring(p,Y0+.3,1,1),ring(q,Y0+.3,1,1),.16);bar(rib,ring(p,TOP[0],TOP[1],TOP[2]),ring(q,TOP[0],TOP[1],TOP[2]),.14);
+      for(const f of [.33,.66]){const m=[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];bar(rib,ring(m,Y0,1,1),ring(m,Y1,1,1),.1);bar(rib,ring(m,Y1,1,1),ring(m,TOP[0],TOP[1],TOP[2]),.1)}}
+    bar(rib,ring(p,Y0,1,1),ring(p,Y1,1,1),.2);bar(rib,ring(p,Y1,1,1),ring(p,TOP[0],TOP[1],TOP[2]),.18)}
+  // friso verde em volta (por fora, a 4,6 m), com falhas nos furos
+  for(let i=0;i<A.length;i++){const p=A[i],q=A[(i+1)%A.length];if(cut(p,q))continue;const n=pNrm(A,i),L=Math.hypot(q[0]-p[0],q[1]-p[1]);let s=[[0,1]];
+    for(const h of C.holes){if(h.y0>4.7||h.y1<4.5)continue;const r=pSegIn(h.Q,p,q);if(!r)continue;const ns=[];for(const [a,b] of s){if(r[1]<=a||r[0]>=b){ns.push([a,b]);continue}if(r[0]>a)ns.push([a,r[0]]);if(r[1]<b)ns.push([r[1],b])}s=ns}
+    for(const [a,b] of s){if((b-a)*L<.2)continue;const P_=t=>[p[0]+(q[0]-p[0])*t+n[0]*.06,4.6,p[1]+(q[1]-p[1])*t+n[1]*.06];bar(lime,P_(a),P_(b),.07)}}
+  // motores da popa (gôndolas presas no casco por pilares) e asas em lâmina
+  const xmax=Math.max(...xs),body=new T.MeshStandardMaterial({color:0x4a3570,roughness:.45,metalness:.45,map:hullM.map});
+  for(const s of [-1,1]){const zc=s*21,ln=30,x0=xmax-ln+9,R_=4.4;K.add(body,NAC_CYL,x0+ln/2,4.2,zc,0,0,Math.PI/2,R_,ln,R_);K.add(body,NAC_CONE,x0-2.8,4.2,zc,0,0,Math.PI/2,R_,5.6,R_);
+    K.add(rib,NAC_CYL,x0+ln+.4,4.2,zc,0,0,Math.PI/2,R_*1.12,1.4,R_*1.12);K.add(glowM,NAC_DISC,x0+ln+1.15,4.2,zc,0,Math.PI/2,0,R_*.92,R_*.92,1);K.add(cyan,NAC_DISC,x0+ln+1.1,4.2,zc,0,Math.PI/2,0,R_*.5,R_*.5,1);
+    for(const k of [0,1,2,3])K.box(lime,ln*.6,.16,.16,x0+ln*.5,4.2+R_*1.01*Math.cos(k*1.57+.78),zc+R_*1.01*Math.sin(k*1.57+.78));
+    // asa: lâmina afiada para trás (como no telão), com a raiz 0,6 m para dentro da borda do casco (não entra em sala nenhuma)
+    {const zh=x=>s*(pRayOut(H,[x,0],[0,s])-.6),xa=30,xb=52,R1=[xa,zh(xa)],R2=[xb,zh(xb)],T1=[xb+22,R2[1]+s*19],T2=[xb+10,R2[1]+s*17],yw=4.2,th=.25,P_=[R1,T1,T2,R2];
+     const pos=[],tri=(a,b,c,y)=>pos.push(a[0],y,a[1],b[0],y,b[1],c[0],y,c[1]);for(const y of [yw-th,yw+th]){tri(P_[0],P_[1],P_[2],y);tri(P_[0],P_[2],P_[3],y)}
+     for(let k=0;k<4;k++){const a=P_[k],b=P_[(k+1)%4];pos.push(a[0],yw-th,a[1],b[0],yw-th,b[1],b[0],yw+th,b[1],a[0],yw-th,a[1],b[0],yw+th,b[1],a[0],yw+th,a[1])}
+     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(pos.filter((_,i)=>i%3!==1).map(v=>v/10),2));g.computeVertexNormals();K.L.get(body).push([g,null]);
+     bar(lime,[T1[0],yw+th+.05,T1[1]],[R1[0],yw+th+.05,R1[1]],.13);bar(lime,[T1[0],yw+th+.05,T1[1]],[T2[0],yw+th+.05,T2[1]],.13)}}
+  // barbatana nas costas e antena
+  {const sh=new T.Shape([new T.Vector2(0,0),new T.Vector2(26,0),new T.Vector2(30,7),new T.Vector2(20,6.2)]);const g=new T.ExtrudeGeometry(sh,{depth:.7,bevelEnabled:false});const o=new T.Object3D();o.position.set(28,TOP[0]-.2,-.35);o.updateMatrix();K.L.get(body).push([g,o.matrix.clone()]);
+   K.box(lime,22,.14,.8,42,TOP[0]+.1,0)}
+  // ponta do bico: espinho e luz
+  K.add(rib,NAC_CONE,NAC_TIP[0]-2.6,4.4,0,0,0,Math.PI/2,.5,4,.5);K.add(lime,NAC_SPH,NAC_TIP[0]-1,4.4,0,0,0,0,.35,.35,.35);
+  out.kit=K.build(world);for(const m of out.kit)NAC.shell.push(m);
+  return out}
+const NAC_BARGEO=new T.CylinderGeometry(1,1,1,6,1),NAC_CYL=new T.CylinderGeometry(1,.82,1,18,1),NAC_CONE=new T.ConeGeometry(1,1,18),NAC_DISC=new T.CircleGeometry(1,20),NAC_SPH=new T.SphereGeometry(1,10,8);
+// janelas: vidro (bloqueia gente e bala), batentes no vão até o casco e moldura procedural (depois Nacar_J01_Janela.glb)
+function nacJanelas(C,wallMats){const gl=[],jamb=[],K=kitNew(),fr=new T.MeshStandardMaterial({color:0x6b4f8a,roughness:.45,metalness:.35}),lime=new T.MeshBasicMaterial({color:0x9cff4a}),cr=new T.MeshStandardMaterial({color:0x9cff4a,emissive:0x4ac01a,emissiveIntensity:1,roughness:.3});
+  for(const w of C.wins){const [nx,nz]=w.n,[ax,az]=w.a,hw=w.w/2,h=w.y1-w.y0,dd=w.pan?.7:w.dep+.12,ry=Math.atan2(-nx,-nz),f=w.f,ym=(w.y0+w.y1)/2;
+    const g=new T.PlaneGeometry(w.w,h),o=new T.Object3D();o.position.set(f[0]+nx*.04,ym,f[1]+nz*.04);o.rotation.y=ry;o.updateMatrix();gl.push([g,o.matrix.clone()]);
+    boxes.push(obb(f[0]+nx*dd/2,f[1]+nz*dd/2,Math.atan2(az,ax),hw+.04,dd/2,w.y0,w.y1,'vidro'));
+    if(!w.pan)for(const s of [1,-1]){const a=[f[0]+ax*hw*s,f[1]+az*hw*s];jamb.push([a[0],a[1],a[0]+nx*dd,a[1]+nz*dd,ax*s,az*s,.14,w.y0-.02,w.y1+.02])}
+    // moldura (um pouco para dentro do corredor, sem colisão)
+    const bx=(W,H_,D_,lx,ly,lz,mat)=>K.add(mat||fr,boxGeo(W,H_,D_),f[0]+ax*lx-nx*lz,ly,f[1]+az*lx-nz*lz,0,ry,0);
+    const t=w.pan?.32:.22;bx(w.w+2*t,t,.22,0,w.y1+t/2,.04);bx(w.w+2*t,t*.8,.3,0,w.y0-t*.4,.08);for(const s of [1,-1])bx(t,h,.22,s*(hw+t/2),ym,.04);
+    bx(w.w*.7,.06,.05,0,w.y0+.02-t*.8,.24,lime);K.add(cr,NAC_SPH,f[0]-nx*.12,w.y1+t*.55,f[1]-nz*.12,0,0,0,.16,.24,.16);
+    if(w.pan)for(const k of [-1,1])bx(.16,h,.16,k*w.w/6,ym,.02)}
+  const gm=new T.MeshBasicMaterial({color:0xa8ecff,map:nacGlassTex(),transparent:true,opacity:.6,side:T.DoubleSide,depthWrite:false}),glm=new T.Mesh(mergeGeos(gl),gm);glm.renderOrder=3;world.add(glm);opcTex('nacT10',gm);
+  if(jamb.length){world.add(new T.Mesh(nacObbGeo(jamb),wallMats))}
+  const frames=K.build(world,1),w0=world;
+  opcFirst('nacJ01',url=>gltfLoader&&gltfLoader.load(url,g=>{if(world!==w0)return;const bb=new T.Box3().setFromObject(g.scene),sz=bb.getSize(new T.Vector3()),c=bb.getCenter(new T.Vector3());
+    for(const m of frames)m.visible=false;
+    for(const w of C.wins){const [nx,nz]=w.n,h=w.y1-w.y0,m=g.scene.clone(),wr=new T.Group(),piv=new T.Group();piv.add(m);m.position.set(-c.x,-c.y,-c.z);piv.rotation.y=(ARTE_GIRO.nacJ01||0)*Math.PI/180;
+      piv.scale.set((w.w+.6)/sz.x,(h+.6)/sz.y,Math.min(.6,sz.z*(w.w+.6)/sz.x)/sz.z);wr.add(piv);wr.position.set(w.f[0]-nx*.05,(w.y0+w.y1)/2,w.f[1]-nz*.05);wr.rotation.y=Math.atan2(-nx,-nz);world.add(wr)}},undefined,()=>{}));
+  return glm}
+// telas do telão: canvas no estilo da tela holográfica (fundo azul-escuro, linhas ciano, verde-limão e roxo, símbolos sem texto)
+function holoBase(g,W,H){const bg=g.createRadialGradient(W/2,H/2,40,W/2,H/2,W*.7);bg.addColorStop(0,'#0d2256');bg.addColorStop(1,'#061335');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(56,232,255,.08)';g.lineWidth=1;for(let x=0;x<W;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+  g.shadowColor='#38e8ff';g.shadowBlur=14;g.strokeStyle='#38e8ff';g.lineWidth=5;rr(10,10,W-20,H-20,26);g.stroke();g.shadowBlur=0;g.lineWidth=2;g.strokeStyle='rgba(56,232,255,.6)';rr(22,22,W-44,H-44,20);g.stroke();return rr}
+function holoEnd(g,W,H){g.fillStyle='rgba(0,0,0,.13)';for(let y=0;y<H;y+=4)g.fillRect(0,y,W,1.6)}
+function glyphs(g,x,y,n,s,col){g.fillStyle=col;for(let i=0;i<n;i++){const k=(i*7+3)%4,cx=x+i*s*1.25;g.beginPath();if(k===0){g.moveTo(cx,y-s/2);g.lineTo(cx+s/2,y);g.lineTo(cx,y+s/2);g.lineTo(cx-s/2,y)}else if(k===1){g.moveTo(cx-s/2,y-s/2);g.lineTo(cx+s/2,y-s/2);g.lineTo(cx,y+s/2)}else if(k===2){g.moveTo(cx-s/2,y+s/2);g.lineTo(cx+s/2,y+s/2);g.lineTo(cx,y-s/2)}else{g.rect(cx-s/2,y-s/6,s,s/3)}g.closePath();g.fill()}}
+function shipIcon(g,x,y,s,a,col){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=col;g.beginPath();g.moveTo(s,0);g.lineTo(-s*.7,-s*.62);g.lineTo(-s*.35,0);g.lineTo(-s*.7,s*.62);g.closePath();g.fill();g.restore()}
+function telaNav(){const W=1024,H=576,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');holoBase(g,W,H);
+  // Lua com crateras
+  const mx=650,my=280,mr=150,mg=g.createRadialGradient(mx-50,my-50,20,mx,my,mr);mg.addColorStop(0,'#d8dce4');mg.addColorStop(.7,'#9aa0ac');mg.addColorStop(1,'#5d6270');g.fillStyle=mg;g.beginPath();g.arc(mx,my,mr,0,7);g.fill();
+  for(const [x,y,r] of [[-60,-40,26],[40,-70,18],[55,30,34],[-30,60,20],[-90,20,12],[90,-10,14],[10,10,10],[-10,-95,9]]){g.fillStyle='rgba(70,74,86,.55)';g.beginPath();g.arc(mx+x,my+y,r,0,7);g.fill();g.strokeStyle='rgba(230,235,245,.45)';g.lineWidth=2;g.beginPath();g.arc(mx+x+1,my+y+1,r,3.6,5.6);g.stroke()}
+  g.strokeStyle='rgba(56,232,255,.7)';g.setLineDash([10,8]);g.lineWidth=2.5;g.beginPath();g.ellipse(mx,my,mr+55,mr*.42,-.25,0,7);g.stroke();g.setLineDash([]);
+  // rota pontilhada da nave-mãe até a Lua
+  g.strokeStyle='#b6ff3a';g.fillStyle='#b6ff3a';g.lineWidth=4;g.setLineDash([3,14]);g.lineCap='round';g.beginPath();g.moveTo(190,430);g.bezierCurveTo(320,470,420,300,mx-mr-8,my+20);g.stroke();g.setLineDash([]);
+  for(const [x,y] of [[300,420],[420,345]]){g.beginPath();g.arc(x,y,7,0,7);g.fill()}
+  shipIcon(g,175,428,34,-.25,'#9b6bff');g.strokeStyle='#d8c8ff';g.lineWidth=2;g.beginPath();g.arc(175,428,46,0,7);g.stroke();
+  for(const [x,y] of [[120,380],[130,480],[230,370],[245,495],[90,430]])shipIcon(g,x,y,13,-.25,'#8a5cff');
+  // bússola, barra de velocidade, distância e seta
+  g.strokeStyle='#38e8ff';g.lineWidth=3;g.beginPath();g.arc(130,130,62,0,7);g.stroke();for(let k=0;k<24;k++){const a=k/24*Math.PI*2,r0=k%6?54:46;g.beginPath();g.moveTo(130+Math.cos(a)*r0,130+Math.sin(a)*r0);g.lineTo(130+Math.cos(a)*62,130+Math.sin(a)*62);g.stroke()}
+  g.fillStyle='#b6ff3a';g.beginPath();g.moveTo(130,78);g.lineTo(142,130);g.lineTo(130,120);g.lineTo(118,130);g.closePath();g.fill();
+  for(let k=0;k<12;k++){g.fillStyle=k<9?'#b6ff3a':'rgba(182,255,58,.18)';g.fillRect(920,470-k*30,56,20)}g.strokeStyle='#38e8ff';g.strokeRect(912,128,72,368);
+  glyphs(g,250,520,7,22,'#38e8ff');glyphs(g,700,520,5,22,'#b6ff3a');glyphs(g,240,70,6,24,'#b6ff3a');
+  g.strokeStyle='#b6ff3a';g.lineWidth=5;g.beginPath();g.moveTo(840,90);g.lineTo(880,90);g.lineTo(870,78);g.moveTo(880,90);g.lineTo(870,102);g.stroke();
+  holoEnd(g,W,H);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+function telaArmas(){const W=1024,H=576,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');holoBase(g,W,H);
+  // 4 canhões com barra de carga (2 cheios, 1 carregando, 1 sem energia)
+  for(let i=0;i<4;i++){const x=60+i*175,y=60;g.fillStyle='#8a5cff';g.beginPath();g.moveTo(x,y+40);g.lineTo(x+40,y+20);g.lineTo(x+120,y+24);g.lineTo(x+130,y+34);g.lineTo(x+120,y+44);g.lineTo(x+40,y+52);g.closePath();g.fill();g.fillStyle='#b6ff3a';g.fillRect(x+118,y+30,14,8);
+    const k=[1,1,.55,.15][i],col=i===3?'#ff3a4a':'#b6ff3a';g.strokeStyle='#38e8ff';g.lineWidth=2;g.strokeRect(x,y+72,140,18);g.fillStyle=col;g.fillRect(x+3,y+75,134*k,12);if(i===2){g.fillStyle='rgba(6,19,53,.6)';for(let s=0;s<6;s++)g.fillRect(x+10+s*22,y+75,6,12)}}
+  // mísseis
+  for(let i=0;i<8;i++){g.fillStyle=i<5?'#b6ff3a':'rgba(182,255,58,.2)';const x=780+(i%4)*48,y=62+Math.floor(i/4)*44;g.beginPath();g.moveTo(x,y);g.lineTo(x+10,y+8);g.lineTo(x+10,y+30);g.lineTo(x-10,y+30);g.lineTo(x-10,y+8);g.closePath();g.fill()}
+  // hangar: 6 caças, 2 prontos
+  g.strokeStyle='rgba(56,232,255,.6)';g.lineWidth=2;g.strokeRect(40,190,944,120);for(let i=0;i<6;i++){const x=110+i*155,y=250,on=i<2;shipIcon(g,x,y,40,-Math.PI/2,on?'#9b6bff':'rgba(120,120,150,.35)');if(on){g.strokeStyle='#b6ff3a';g.lineWidth=3;g.beginPath();g.arc(x,y,46,0,7);g.stroke()}}
+  // radar largo: verdes (aliados) e vermelhos (inimigos chegando)
+  const rx=512,ry=540;g.strokeStyle='rgba(56,232,255,.7)';g.lineWidth=2;for(const r of [70,140,210])g.beginPath(),g.ellipse(rx,ry,r*2.1,r,0,Math.PI,2*Math.PI),g.stroke();
+  for(const a of [-2.6,-2,-1.57,-1.1,-.5]){g.beginPath();g.moveTo(rx,ry);g.lineTo(rx+Math.cos(a)*450,ry+Math.sin(a)*215);g.stroke()}
+  const sw=g.createLinearGradient(rx,ry,rx+300,ry-180);sw.addColorStop(0,'rgba(182,255,58,.45)');sw.addColorStop(1,'rgba(182,255,58,0)');g.fillStyle=sw;g.beginPath();g.moveTo(rx,ry);g.ellipse(rx,ry,440,210,0,-1.0,-.55);g.closePath();g.fill();
+  for(const [x,y] of [[430,470],[560,455],[600,500],[470,420],[380,500]]){g.fillStyle='#b6ff3a';g.beginPath();g.arc(x,y,8,0,7);g.fill()}
+  for(const [x,y,a] of [[820,400,2.6],[860,450,2.9],[200,410,.4]]){g.fillStyle='#ff3a4a';g.beginPath();g.arc(x,y,9,0,7);g.fill();g.strokeStyle='#ff3a4a';g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*40,y+Math.sin(a)*30);g.stroke()}
+  g.strokeStyle='#ff3a4a';g.lineWidth=3;g.beginPath();g.arc(820,400,24,0,7);g.stroke();for(let k=0;k<4;k++){const a=k*Math.PI/2;g.beginPath();g.moveTo(820+Math.cos(a)*16,400+Math.sin(a)*16);g.lineTo(820+Math.cos(a)*34,400+Math.sin(a)*34);g.stroke()}
+  glyphs(g,60,165,6,18,'#38e8ff');glyphs(g,780,165,4,18,'#b6ff3a');
+  holoEnd(g,W,H);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+function telaPerigo(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.strokeStyle='#ff2a2a';g.lineWidth=6;g.beginPath();g.arc(64,64,56,0,7);g.stroke();
+  g.fillStyle='#ff3030';g.beginPath();g.moveTo(64,22);g.lineTo(104,94);g.lineTo(24,94);g.closePath();g.fill();g.fillStyle='#200';g.fillRect(60,44,8,30);g.fillRect(60,80,8,8);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+// telão do Bomb A: 3 telas curvas flutuando lado a lado (sem colisão). Direita = T06 com o aviso de perigo na brecha; meio = T07; esquerda = T08.
+function nacTelao(){const C0=[-44.5,6.3,.3],R=10,h=1.7,sp=.31,half=.15,grp=new T.Group();world.add(grp);
+  const scr=(a0,a1)=>{const N=12,pos=[],uv=[],idx=[];for(let i=0;i<=N;i++){const a=a0+(a1-a0)*i/N,x=C0[0]-R*Math.cos(a),z=C0[2]+R*Math.sin(a),u=1-i/N;pos.push(x,C0[1]-h/2,z,x,C0[1]+h/2,z);uv.push(u,0,u,1);if(i<N){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g};
+  const mat=t=>new T.MeshBasicMaterial({map:t,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+  const rightT=new T.TextureLoader().load('img/nacar/Nacar_T06_Tela_Holografica.jpg');rightT.encoding=T.sRGBEncoding;
+  const L=[[-sp,rightT,'nacT06'],[0,telaNav(),'nacT07'],[sp,telaArmas(),'nacT08']],ms=[];
+  for(const [a,t,key] of L){const m=new T.Mesh(scr(a-half,a+half),mat(t));m.renderOrder=4;grp.add(m);ms.push(m);if(key!=='nacT06')opcTex(key,m.material)}
+  // aviso de perigo piscando em cima da brecha lateral (na imagem: u 0,474, v 0,185)
+  const au=.474,av=.185,ang=(-sp-half)+(1-au)*(2*half),pw=new T.Mesh(new T.PlaneGeometry(.42,.42),new T.MeshBasicMaterial({map:telaPerigo(),transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
+  const rad=R-.06;pw.position.set(C0[0]-rad*Math.cos(ang),C0[1]-h/2+av*h,C0[2]+rad*Math.sin(ang));pw.lookAt(C0[0],pw.position.y,C0[2]);pw.renderOrder=5;grp.add(pw);
+  const ring=new T.Mesh(new T.RingGeometry(.26,.31,32),new T.MeshBasicMaterial({color:0xff2a2a,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));ring.position.copy(pw.position);ring.quaternion.copy(pw.quaternion);ring.renderOrder=5;grp.add(ring);
+  // suporte procedural (depois Nacar_J03_Telao.glb): molduras finas, barra flutuante com cristais e brilho ciano embaixo
+  const K=kitNew(),fr=new T.MeshStandardMaterial({color:0x6b4f8a,roughness:.4,metalness:.4,emissive:0x1a0f2a}),lime=new T.MeshStandardMaterial({color:0x9cff4a,emissive:0x4ac01a,emissiveIntensity:1.1}),cy=new T.MeshBasicMaterial(Object.assign({color:0x5af0ff,opacity:.3,side:T.DoubleSide},ADD));
+  const P=(a,dy,dr)=>[C0[0]-(R+(dr||0))*Math.cos(a),C0[1]+dy,C0[2]+(R+(dr||0))*Math.sin(a)];
+  for(const [a] of L){for(const s of [-1,1]){const p=P(a+s*half,0,.04);K.add(fr,boxGeo(.08,h+.12,.08),p[0],p[1],p[2])}for(const s of [-1,1]){for(let i=0;i<6;i++){const q=P(a-half+(i+.5)/6*2*half,s*(h/2+.04),.04);K.add(fr,boxGeo(.06,.06,2*half*R/6+.02),q[0],q[1],q[2],0,a,0)}}}
+  for(let i=0;i<14;i++){const a=-sp-half+(i+.5)/14*(2*sp+2*half),p=P(a,-h/2-.42,.25);K.add(fr,boxGeo(.5,.22,(2*sp+2*half)*R/14+.03),p[0],p[1],p[2],0,a,0);if(i%3===1){K.add(lime,NAC_CONE,p[0],p[1]-.3,p[2],Math.PI,0,0,.13,.38,.13)}}
+  for(const a of [-sp,0,sp]){const p=P(a,-h/2-.56,.25);K.add(cy,NAC_DISC,p[0],p[1],p[2],Math.PI/2,0,0,.4,.4,1)}
+  K.build(grp,1);
+  const sup=new T.Group();sup.position.copy(new T.Vector3(...P(0,-h/2-.55,.2)));sup.rotation.y=Math.PI/2;grp.add(sup);
+  const supProc=grp.children.filter(o=>o.userData.proc);sup.userData.proc=0;opcGlb('nacJ03',sup,2*(sp+half)*R+.6,h+1.3,1.4,{long:1,onload:()=>{for(const o of supProc)o.visible=false}});
+  const t0=performance.now();ms[0].onBeforeRender=()=>{const t=(performance.now()-t0)/1000;grp.position.y=Math.sin(t*1.1)*.07;const on=(t*2.2)%1<.6;pw.material.opacity=on?1:.15;ring.scale.setScalar(1+((t*1.4)%1)*.9);ring.material.opacity=1-((t*1.4)%1)};
+  return grp}
+// rachaduras procedurais com o meio transparente (depois Nacar_T09_Rachaduras.png / Vespera_T05_Rachaduras.png)
+function crackTex(base,seed){const S=512,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),r=n=>{const x=Math.sin(n*12.9898+seed*78.233)*43758.5453;return x-Math.floor(x)};
+  const N=40,pts=[];for(let i=0;i<N;i++){const a=i/N*Math.PI*2,k=.62+r(i)*.16;pts.push([S/2+Math.cos(a)*S*.36*k,S/2+Math.sin(a)*S*.36*k])}
+  // chapa queimada em volta do rasgo
+  const gr=g.createRadialGradient(S/2,S/2,S*.2,S/2,S/2,S*.5);gr.addColorStop(0,base+'ee');gr.addColorStop(.75,base+'66');gr.addColorStop(1,base+'00');g.fillStyle=gr;g.fillRect(0,0,S,S);
+  // rachaduras finas espalhando
+  g.lineCap='round';for(let i=0;i<26;i++){const a=r(i+50)*Math.PI*2,x0=S/2+Math.cos(a)*S*.24,y0=S/2+Math.sin(a)*S*.24;let x=x0,y=y0,aa=a;g.beginPath();g.moveTo(x,y);
+    for(let k=0;k<6;k++){aa+=(r(i*9+k)-.5)*.9;const L=14+r(i*7+k)*26;x+=Math.cos(aa)*L;y+=Math.sin(aa)*L;g.lineTo(x,y)}g.strokeStyle='rgba(10,4,16,.9)';g.lineWidth=3.2;g.stroke();g.strokeStyle='rgba(255,140,50,.55)';g.lineWidth=1.2;g.stroke()}
+  // borda derretida laranja
+  g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.closePath();g.shadowColor='#ff7a1a';g.shadowBlur=22;g.strokeStyle='#ffb04a';g.lineWidth=9;g.stroke();g.shadowBlur=0;g.strokeStyle='#fff1b0';g.lineWidth=3;g.stroke();
+  // meio vazado
+  g.globalCompositeOperation='destination-out';g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.closePath();g.fill();g.globalCompositeOperation='source-over';
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+function hexTexCol(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.strokeStyle='#ffffff';g.lineWidth=3;
+  for(let yy=0;yy<160;yy+=22)for(let xx=0;xx<160;xx+=26){const ox=xx+((yy/22)%2)*13;g.beginPath();for(let s_=0;s_<6;s_++){const a=s_/6*Math.PI*2;g.lineTo(ox+Math.cos(a)*11,yy+Math.sin(a)*11)}g.closePath();g.stroke()}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+// nave de desembarque procedural com rampa aberta do lado −z (frente em −x). st:'sold' (cinza-azulado/branco/amarelo) ou 'alien' (roxa, luzes verde-limão)
+// rampTo: [comprimento em z até a borda do buraco, altura da borda relativa ao piso da nave]
+function dropShip(st,rampTo,ro){const g=new T.Group(),K=kitNew(),al=st==='alien';
+  const hull=new T.MeshStandardMaterial({color:al?0x2e1446:0x3a475b,roughness:al?.4:.6,metalness:al?.55:.5,emissive:al?0x0c0414:0x0a0e14}),pan=new T.MeshStandardMaterial({color:al?0x55288a:0xa9b4c2,roughness:.55,metalness:al?.4:.3,emissive:al?0x10061c:0x0a0d12}),
+    dark=new T.MeshStandardMaterial({color:al?0x22102e:0x2b3442,roughness:.6,metalness:.4}),stripe=new T.MeshStandardMaterial({color:al?0x9cff4a:0xf2c230,roughness:.5,emissive:al?0x3a8a10:0x000000}),
+    light=new T.MeshBasicMaterial({color:al?0xa8ff5a:0x5ac8ff}),inner=new T.MeshBasicMaterial({color:al?0x7cff6a:0xcfe8ff}),glass=new T.MeshBasicMaterial({color:al?0x9cff4a:0x7fd8ff,transparent:true,opacity:.75}),
+    glow=ro!=null?new T.MeshBasicMaterial({color:al?0x6acf3a:0x4a98df,side:T.DoubleSide}):new T.MeshBasicMaterial(Object.assign({color:al?0x9cff4a:0x5ab8ff,opacity:.6,side:T.DoubleSide},ADD));if(ro!=null)glass.transparent=false;
+  const W=5.6,L=14,y0=-1.3,y1=3.9;
+  const dw=4.4,dh=2.9,fl=.6,dd_=1.3;
+  if(!al){const xa=-L/2+1.5,xb=L/2-.5;K.box(hull,xb-xa,y1-y0,W-dd_,(xa+xb)/2,(y0+y1)/2,dd_/2);for(const [a,b] of [[xa,-dw/2],[dw/2,xb]])K.box(hull,b-a,y1-y0,dd_,(a+b)/2,(y0+y1)/2,-W/2+dd_/2);
+    K.box(hull,dw,fl-y0,dd_,0,(y0+fl)/2,-W/2+dd_/2);K.box(hull,dw,y1-fl-dh,dd_,0,(fl+dh+y1)/2,-W/2+dd_/2);K.box(pan,L-4,.5,W+.1,0,y1-.2,0);K.add(hull,new T.CylinderGeometry(1.1,3.3,3.6,4,1),-L/2-.3,1.4,0,Math.PI/4,0,Math.PI/2,1,1,1.18);K.add(pan,boxGeo(10.5,.08,W+.12),.5,y1+.02,0);
+    K.add(glass,boxGeo(2.2,1.0,W-1.6),-L/2+.1,2.55,0,0,0,.62);K.box(stripe,L-3.2,.28,.06,.5,.2,-W/2-.03);K.box(stripe,L-3.2,.28,.06,.5,.2,W/2+.03);
+    for(const s of [-1,1]){K.add(hull,NAC_CYL,L/2+.2,1.6,s*1.6,0,0,Math.PI/2,1,3.4,1);K.add(glow,NAC_DISC,L/2+1.95,1.6,s*1.6,0,Math.PI/2,0,.85,.85,1);K.add(light,NAC_DISC,L/2+1.92,1.6,s*1.6,0,Math.PI/2,0,.45,.45,1)}
+    K.box(hull,3,.3,2.6,1.5,2.4,W/2+1.2);K.box(hull,3,.3,2.6,1.5,2.4,-W/2-1.2-0);for(const [x,z] of [[-4,-2],[-4,2],[4,-2],[4,2]])K.box(dark,.25,1.4,.25,x,y0-1.2,z);
+    for(const x of [-5.2,-1,3,6])K.add(light,NAC_SPH,x,y1+.05,W/2-.2,0,0,0,.12,.12,.12)}
+  else{const body=new T.SphereGeometry(1,20,12);K.add(hull,body,0,1.3,0,0,0,0,L/2,2.6,W/2);K.add(pan,body,-1,2.2,0,0,0,0,L/2.6,1.6,W/2.6);
+    for(const s of [-1,1])for(let k=0;k<4;k++)K.add(hull,NAC_CONE,-4+k*2.8,1.4,s*(W/2+.6),s*1.9,0,0,.45,2.8,.45);
+    K.add(new T.MeshStandardMaterial({color:0x7cff6a,emissive:0x3acf2a,emissiveIntensity:1.2,roughness:.2}),new T.OctahedronGeometry(1),0,4.6,0,0,.4,0,.7,1.3,.7);
+    K.add(glass,body,-L/2+1.3,1.9,0,0,0,0,1.4,.8,1.4);for(let k=0;k<7;k++)K.add(light,NAC_SPH,-5.5+k*1.8,1.25,-W/2-.05,0,0,0,.16,.16,.16);
+    for(const s of [-1,1]){K.add(glow,NAC_DISC,L/2-.4,1.3,s*1.3,0,Math.PI/2,0,.9,.9,1)}}
+  // porta lateral (−z) com o interior aceso e a rampa até o casco
+  K.box(dark,dw+.6,.3,.4,0,fl+dh+.15,-W/2-.1);for(const s of [-1,1])K.box(stripe,.18,dh+.3,.2,s*(dw/2+.15),fl+dh/2,-W/2-.05);
+  if(al){K.box(inner,dw,dh,.05,0,fl+dh/2,-W/2-.12)}else{K.box(inner,dw,dh,.05,0,fl+dh/2,-W/2+dd_+.02);K.box(dark,dw,.12,dd_,0,fl-.12,-W/2+dd_/2);for(const s of [-1,1])K.box(inner,.06,dh,dd_,s*(dw/2-.03),fl+dh/2,-W/2+dd_/2);K.box(light,dw*.8,.08,.08,0,fl+dh-.1,-W/2+dd_*.5)}
+  const [rl,rh]=rampTo,ang=Math.atan2(fl-rh,rl),rlen=Math.hypot(rl,fl-rh),rp=new T.Object3D();
+  const rampM=new T.MeshStandardMaterial({color:al?0x3a2050:0x5a6372,roughness:.6,metalness:.5,map:stripeTex(al)});
+  K.add(rampM,boxGeo(dw-.2,.16,rlen),0,(fl+rh)/2-.08,-W/2-rl/2,-ang,0,0);for(const s of [-1,1])K.add(stripe,boxGeo(.12,.25,rlen),s*(dw/2-.1),(fl+rh)/2+.05,-W/2-rl/2,-ang,0,0);
+  K.box(glow,dw-.4,.02,rlen*.9,0,(fl+rh)/2+.02,-W/2-rl/2,-ang,0,0);
+  const ms=K.build(g,1);if(ro!=null)for(const m of ms)m.renderOrder=ro;return g}
+function stripeTex(al){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle=al?'#3a2050':'#5a6372';g.fillRect(0,0,64,64);g.fillStyle=al?'#9cff4a':'#f2c230';
+  for(let k=-64;k<64;k+=24){g.beginPath();g.moveTo(k,0);g.lineTo(k+12,0);g.lineTo(k+76,64);g.lineTo(k+64,64);g.closePath();g.fill()}g.fillStyle=al?'#22102e':'#2b3442';g.fillRect(0,0,64,10);g.fillRect(0,54,64,10);
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1,3);t.encoding=T.sRGBEncoding;return t}
+// brecha lateral do Nácar: rombo de verdade no casco, bordas rasgadas, nave dos soldados lá fora e barreira (gente não passa, bala passa)
+function nacBrecha(D,C,hullM){const br=D.brecha,x0=-7.75,x1=4.5,cx=(x0+x1)/2,zb=br[0][1],zp=zb-1+pRayOut(C.H,[cx,zb-1],[0,1]),Y0=NAC_Y[0],Y1=NAC_Y[1];
+  const hcx=cx,hcy=3.7,rx=4.4,ry=3.35,rnd=i=>{const x=Math.sin(i*12.9898+4.1)*43758.5453;return x-Math.floor(x)};
+  const N=36,pts=[];for(let i=0;i<N;i++){const a=i/N*Math.PI*2,k=.84+rnd(i)*.2-(i%4===0?.12:0);pts.push(new T.Vector2(hcx+Math.cos(a)*rx*k,Math.max(.25,hcy+Math.sin(a)*ry*k)))}
+  NACP.brecha={zp,pts:pts.map(p=>[p.x,p.y])};
+  // chapa do casco com o rombo (tapa o vão do casco na largura do corredor)
+  const sh=new T.Shape([new T.Vector2(x0,Y0),new T.Vector2(x1,Y0),new T.Vector2(x1,Y1),new T.Vector2(x0,Y1)]);sh.holes.push(new T.Path(pts));
+  const plate=new T.Mesh(new T.ShapeGeometry(sh),hullM);plate.position.z=zp;world.add(plate);
+  // borda grossa, brilho de metal quente e lascas dobradas para dentro
+  const outer=new T.Shape(pts.map((p,i)=>new T.Vector2(hcx+(p.x-hcx)*(1.13+rnd(i+40)*.12),Math.max(0,hcy+(p.y-hcy)*(1.13+rnd(i+41)*.12)))));outer.holes.push(new T.Path(pts));
+  const K=kitNew(),rimM=new T.MeshStandardMaterial({color:0x2a1a3a,metalness:.6,roughness:.45}),shM=new T.MeshStandardMaterial({color:0x4a3566,metalness:.6,roughness:.4});
+  K.add(rimM,new T.ExtrudeGeometry(outer,{depth:.45,bevelEnabled:false}),0,0,zp-.3);
+  for(let i=0;i<N;i+=2){const p=pts[i],len=.4+rnd(i+90)*.7,to=new T.Vector3(hcx-p.x,hcy-p.y,-len*2.6).normalize(),o=new T.Object3D();o.position.set(p.x,p.y,zp-.35-len*.2);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),to);o.scale.set(.12+rnd(i+70)*.16,len,.12+rnd(i+70)*.16);o.updateMatrix();
+    let l=K.L.get(shM);if(!l){l=[];K.L.set(shM,l)}l.push([NAC_CONE3,o.matrix.clone()])}
+  K.build(world);
+  const glowM=new T.MeshBasicMaterial({color:0xff6a2a,transparent:true,opacity:.4,depthWrite:false,side:T.DoubleSide}),glow=new T.Mesh(new T.ShapeGeometry(outer),glowM);glow.position.z=zp-.33;world.add(glow);
+  const ck=new T.MeshBasicMaterial({map:crackTex('#2a1838',3),transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}),cw=rx*2*1.75,chh=Math.min(Y1-.2,ry*2*1.75);
+  const cm=new T.Mesh(new T.PlaneGeometry(cw,chh),ck);cm.position.set(hcx,Math.max(chh/2,hcy),zp-.36);cm.renderOrder=3;world.add(cm);opcTex('nacT09',ck);
+  // barreira de energia azul com hexágonos na boca do rombo: só segura gente (nb = bala passa)
+  const ht=hexTexCol();ht.repeat.set(rx*2/1.3,ry*2/1.3);const bpts=pts.map(p=>new T.Vector2(hcx+(p.x-hcx)*1.06,Math.max(.02,hcy+(p.y-hcy)*1.06)));
+  const bm=new T.MeshBasicMaterial({color:0x5ab8ff,map:ht,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}),bg=new T.ShapeGeometry(new T.Shape(bpts));
+  {const p=bg.attributes.position,uv=bg.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)-hcx)/(rx*2)+.5,p.getY(i)/(ry*2))}
+  const bar=new T.Mesh(bg,bm);bar.position.z=zp-.55;bar.renderOrder=4;world.add(bar);const bf=new T.Mesh(bg,new T.MeshBasicMaterial({color:0x2a7aff,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide}));bf.position.z=zp-.54;bf.renderOrder=4;world.add(bf);
+  const t0=performance.now();bar.onBeforeRender=()=>{const t=(performance.now()-t0)/1000;bm.opacity=.42+.14*Math.sin(t*3.2);ht.offset.y=(t*.06)%1};
+  boxes.push({minX:x0,maxX:x1,minY:0,maxY:D.teto,minZ:zb+.12,maxZ:zp+.05,mt:'barreira',nb:1});
+  // emissor (depois Nacar_J04_Barreira.glb): duas colunas com anéis ciano, barra em cima e no chão
+  const eg=new T.Group();eg.position.set(hcx,0,zp-.6);world.add(eg);const E=kitNew(),col=new T.MeshStandardMaterial({color:0x5a3f86,roughness:.4,metalness:.5}),cyan=new T.MeshBasicMaterial({color:0x5af0ff});
+  const ex=rx*1.08+.45,top=hcy+ry*1.06+.35;for(const s of [-1,1]){E.add(col,NAC_CYL,s*ex,top/2,0,0,0,0,.32,top,.32);for(const y of [1,2.6,4.2,5.8])if(y<top-.3)E.add(cyan,new T.TorusGeometry(1,.18,6,16),s*ex,y,0,Math.PI/2,0,0,.4,.4,.4);E.add(cyan,NAC_SPH,s*ex,top+.15,0,0,0,0,.3,.3,.3)}
+  E.box(col,2*ex+.5,.35,.5,0,top,0);E.box(cyan,2*ex,.06,.52,0,top-.05,0);E.box(col,2*ex+.4,.14,.5,0,0,0);E.box(cyan,2*ex,.04,.52,0,.12,0);E.build(eg,1);opcGlb('nacJ04',eg,2*ex+.8,top+.5,1.2,{long:1});
+  // nave dos soldados encostada lá fora, com a rampa aberta até o rombo (depois Nacar_N01_Nave_Soldados.glb)
+  const off=6.4,sg=new T.Group();sg.position.set(hcx,.0,zp+off);world.add(sg);const ship=dropShip('sold',[off-2.8,.25]);ship.children.forEach(m=>m.userData.proc=1);sg.add(...ship.children);
+  opcGlb('nacN01',sg,14,6.5,8,{long:1,dy:-2.2});
+  return {plate,zp}}
+const NAC_CONE3=new T.ConeGeometry(1,1,3);
+// Lua (disco virado para a câmera, no céu de espaço): crateras, sombra do terminador e halo
+function moonTex(){const S=512,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),R=S*.46,cx=S/2,cy=S/2,r=n=>{const x=Math.sin(n*12.9898+9.7)*43758.5453;return x-Math.floor(x)};
+  g.save();g.beginPath();g.arc(cx,cy,R,0,7);g.clip();const b=g.createRadialGradient(cx-R*.3,cy-R*.35,R*.1,cx,cy,R);b.addColorStop(0,'#eef0f4');b.addColorStop(.6,'#c3c7cf');b.addColorStop(1,'#8d929c');g.fillStyle=b;g.fillRect(0,0,S,S);
+  for(const [x,y,rr] of [[-.3,-.1,.32],[.25,.25,.26],[.1,-.4,.18]]){g.fillStyle='rgba(120,126,140,.35)';g.beginPath();g.ellipse(cx+x*R,cy+y*R,rr*R,rr*R*.8,.4,0,7);g.fill()}
+  for(let i=0;i<70;i++){const a=r(i)*Math.PI*2,d=Math.sqrt(r(i+100))*R*.95,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d,rr=(2+r(i+200)**2.2*22)*(1-d/R*.5);
+    g.fillStyle='rgba(90,95,108,.5)';g.beginPath();g.arc(x,y,rr,0,7);g.fill();g.strokeStyle='rgba(250,250,255,.5)';g.lineWidth=Math.max(1,rr*.18);g.beginPath();g.arc(x+rr*.12,y+rr*.12,rr,3.4,5.9);g.stroke()}
+  const sd=g.createLinearGradient(cx-R,cy,cx+R,cy);sd.addColorStop(0,'rgba(5,6,14,0)');sd.addColorStop(.62,'rgba(5,6,14,0)');sd.addColorStop(.9,'rgba(5,6,14,.82)');sd.addColorStop(1,'rgba(5,6,14,.95)');g.fillStyle=sd;g.fillRect(0,0,S,S);g.restore();
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
 function buildNacar(){
   clearWorld();mapName='nacar';const D=window.NACAR_DATA;if(!D){buildMoon();return}
   BOUNDS={x:D.bounds[0],z:D.bounds[1]};scene.background=new T.Color(0x06040c);scene.fog=new T.Fog(0x06040c,45,130);amb.intensity=.4;hemi.intensity=.75;
-  NAC.doors=[];NAC.portals=[];NAC.shell=[];NAC.mm=[];NAC.cd=0;NAC.cdT=0;const w0=world,TT=D.teto,F2=D.piso2;
+  NAC.doors=[];NAC.portals=[];NAC.shell=[];NAC.mm=[];NAC.cd=0;NAC.cdT=0;const w0=world,TT=D.teto,F2=D.piso2,CC=nacCasco(D);
   const B=(x0,y0,z0,x1,y1,z1,mt,nb)=>{const b={minX:Math.min(x0,x1),maxX:Math.max(x0,x1),minY:y0,maxY:y1,minZ:Math.min(z0,z1),maxZ:Math.max(z0,z1),mt};if(nb)b.nb=1;boxes.push(b);return b};
   const shell=m=>{world.add(m);NAC.shell.push(m);return m};
   // chão e teto (colisão em toda a área; o teto fica a 9 m)
@@ -1316,17 +1703,19 @@ function buildNacar(){
     teto=new T.MeshStandardMaterial({map:nacTex('T03_Teto',MR,MR),roughness:.74,metalness:.1,side:T.DoubleSide});
   const plane=(x0,z0,x1,z1,y,mat,uvf)=>{const g=new T.BufferGeometry(),P_=[[x0,z1],[x1,z1],[x1,z0],[x0,z0]];g.setAttribute('position',new T.Float32BufferAttribute(P_.flatMap(([x,z])=>[x,y,z]),3));g.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));
     g.setAttribute('uv',new T.Float32BufferAttribute(P_.flatMap(([x,z])=>uvf(x+90,z+39)),2));g.setIndex([0,1,2,0,2,3]);g.computeBoundingSphere();return shell(new T.Mesh(g,mat))};
-  plane(-BOUNDS.x,-BOUNDS.z,BOUNDS.x,BOUNDS.z,0,chao,(X,Z)=>[X/4,Z/4]);
-  {const c=plane(-BOUNDS.x,-BOUNDS.z,BOUNDS.x,BOUNDS.z,TT,teto,(X,Z)=>[X/4,Z/4]);c.userData.teto=1}
+  // chão e teto só dentro do casco (o teto não cobre o bico de vidro)
+  const fan=(P,y,mat)=>{const g=new T.BufferGeometry(),pos=[],uv=[],idx=[];for(const [x,z] of P){pos.push(x,y,z);uv.push((x+90)/4,(z+39)/4)}for(let i=1;i+1<P.length;i++)idx.push(0,i+1,i);
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(P.flatMap(()=>[0,1,0]),3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();return shell(new T.Mesh(g,mat))};
+  fan(CC.H,0,chao);{const c=fan(pClip(CC.H,1,0,-NAC_NOSE),TT,teto);c.userData.teto=1}
   {const z=D.zonas['Pista C'][0],xs=z.map(p=>p[0]),zs=z.map(p=>p[1]),a=Math.min(...xs)+90,b=Math.max(...xs)+90,c0=Math.min(...zs)+39,c1=Math.max(...zs)+39;
    plane(a-90,c0-39,b-90,c1-39,.012,new T.MeshStandardMaterial({map:nacTex('T04_Pista_C',MR,CL),roughness:.79,metalness:.1}),(X,Z)=>[3*(X-a)/(b-a),(Z-c0)/(c1-c0)])}
   // paredes, varandas, rampas (grade de 0,25 m vinda da planta)
   const wallL=[],balL=[],rampL=[];
-  for(const [x0,y0,z0,x1,y1,z1,k] of D.boxes){const b=B(x0,y0,z0,x1,y1,z1,k==='shield'?'glass':k==='balc'?'metal':'wall');
+  for(const [x0,y0,z0,x1,y1,z1,k] of CC.boxes){if(k==='shield'&&z0>30)continue;const b=B(x0,y0,z0,x1,y1,z1,k==='shield'?'glass':k==='balc'?'metal':'wall');
     if(k==='wall')wallL.push([x0,y0,z0,x1,y1,z1]);else if(k==='balc')balL.push([x0,y0,z0,x1,y1,z1])}
   // paredes diagonais da planta: uma parede girada inteira por aresta (visual e colisão iguais)
   const wallO=[],balO=[],slabO=[];
-  for(const q of D.diag||[]){const k=q[9],it=q.slice(0,9);boxes.push(nacObb(it,k==='balc'?'metal':'wall'));(k==='balc'?balO:wallO).push(it)}
+  for(const q of CC.diag){const k=q[9],it=q.slice(0,9);boxes.push(nacObb(it,k==='balc'?'metal':'wall'));(k==='balc'?balO:wallO).push(it)}
   for(const q of D.diagLaje||[]){boxes.push(nacObb(q,'metal'));slabO.push(q)}
   // salas de chegada dos portais: divisórias e batentes até o teto, folha da porta (abre só por dentro)
   for(const p of D.portais){const t=p.esp/2;for(const [[ax,az],[bx,bz]] of p.paredes){if(Math.abs(az-bz)<.01){B(ax,0,az-t,bx,TT,az+t,'wall');wallL.push([Math.min(ax,bx),0,az-t,Math.max(ax,bx),TT,az+t])}else{B(ax-t,0,az,ax+t,TT,bz,'wall');wallL.push([ax-t,0,Math.min(az,bz),ax+t,TT,Math.max(az,bz)])}}}
@@ -1337,6 +1726,10 @@ function buildNacar(){
   const rm=new T.MeshStandardMaterial({map:nacPanelTex('#4d4168','#9a86d0','#5af0ff'),roughness:.6,metalness:.3});
   shell(new T.Mesh(nacBoxGeo(wallL),[parede,M(0x120c1a,{roughness:1,metalness:0}),teto]));shell(new T.Mesh(nacBoxGeo(balL,1),[parede,chao,teto]));shell(new T.Mesh(nacBoxGeo(rampL),[rm,rm,rm]));
   if(wallO.length)shell(new T.Mesh(nacObbGeo(wallO),[parede,M(0x120c1a,{roughness:1,metalness:0}),teto]));if(balO.length||slabO.length)shell(new T.Mesh(nacObbGeo(balO.concat(slabO),1),[parede,chao,teto]));
+  // casco em bico por fora, céu com a Lua à frente (a nave vai para lá), janelas, telão da cabine e brecha dos soldados
+  {const HB=nacHullBuild(CC,TT);nacJanelas(CC,[parede,M(0x120c1a,{roughness:1,metalness:0}),teto]);nacTelao();nacBrecha(D,CC,HB.hullM);
+   spaceSky({seed:7,neb:[[-.4,.25,-.9,110,0x3a2a8a],[.5,.1,.9,120,0x6a2a6a],[.9,.3,-.2,90,0x2a4a8a]],planets:[[.7,.35,-.6,6,0xd98a4a,0xe6c9a0]],moon:[-1,.17,.03,15]});
+   opcGlb('nacJ02',(()=>{const g=new T.Group(),xs=HB.Bn.map(p=>p[0]);g.position.set((Math.min(...xs)+Math.max(...xs))/2,-3,0);world.add(g);return g})(),Math.abs(NAC_TIP[0]-NAC_CANOPY)+1,14,Math.max(...HB.Bn.map(p=>Math.abs(p[1])))*2,{long:1,stretch:1,onload:()=>{HB.canopy.visible=false}})}
   // rampas: superfície contínua por cima dos degraus de colisão (0,15 m)
   const rampM=new T.MeshStandardMaterial({map:nacTex('T05_Rampa',MR,MR),roughness:.91,metalness:.1,side:T.DoubleSide});
   for(const r of D.rampas){const dx=r.t[0]-r.b[0],dz=r.t[2]-r.b[2],L=Math.hypot(dx,dz),px=-dz/L*r.w/2,pz=dx/L*r.w/2,y0=.15,y1=r.t[1]+.03,S_=Math.hypot(L,r.t[1]-r.b[1]);
@@ -1344,10 +1737,7 @@ function buildNacar(){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(C_.flatMap(q=>q.slice(0,3)),3));g.setAttribute('uv',new T.Float32BufferAttribute(C_.flatMap(q=>[(q[0]-r.b[0]+1.9)/1.9,q[3]/2]),2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
     shell(new T.Mesh(g,rampM))}
   // escudo da pista e contenção da brecha: vidro de energia (bloqueia passagem e tiro)
-  for(const [a,b] of [D.escudo,D.brecha]){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=new T.Mesh(new T.PlaneGeometry(L,TT),new T.MeshBasicMaterial({color:0x5af0ff,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false}));m.position.set((a[0]+b[0])/2,TT/2,(a[1]+b[1])/2);m.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);world.add(m)}
-  // visor da cabine (janela para o espaço)
-  {const P=D.visor,st=nacPanelTex('#060a1c','#0c1430');for(let i=0;i<P.length-1;i++){const [ax,az]=P[i],[bx,bz]=P[i+1],L=Math.hypot(bx-ax,bz-az);let nx=-(bz-az)/L,nz=(bx-ax)/L;if(nx<0){nx=-nx;nz=-nz}
-    const m=new T.Mesh(new T.PlaneGeometry(L,5.2),new T.MeshBasicMaterial({color:0x1a2a6a,transparent:true,opacity:.85,side:T.DoubleSide}));m.position.set((ax+bx)/2+nx*.3,3.6,(az+bz)/2+nz*.3);m.rotation.y=-Math.atan2(bz-az,bx-ax);world.add(m)}}
+  for(const [a,b] of [D.escudo]){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=new T.Mesh(new T.PlaneGeometry(L,TT),new T.MeshBasicMaterial({color:0x5af0ff,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false}));m.position.set((a[0]+b[0])/2,TT/2,(a[1]+b[1])/2);m.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);world.add(m)}
   // corrimãos das varandas (seguram o boneco; bala e granada passam). Altura 1,45: não dá para escalar.
   {const rl=[],gm=new T.MeshStandardMaterial({color:0x9a86d0,transparent:true,opacity:.35,roughness:.2,metalness:.1,depthWrite:false});
    const rlO=[];
@@ -5750,5 +6140,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
 }

@@ -1,5 +1,26 @@
 # QA: vista para fora nos mapas do Plante a Bomba (Véspera e Lua)
 
+## Atualização — nave alienígena na Brecha da Véspera
+
+- **Nave alienígena encostada lá fora**, com a rampa de desembarque aberta até o rombo (os aliens atacam a Véspera por ali):
+  - É procedural: casco roxo-escuro arredondado, garras dos lados, luzes verde-limão, cristal verde no topo, interior e rampa acesos em verde.
+  - Fica no centro x 0, z ≈ 56,6, a 6,6 m da parede do rombo (z 49,98).
+  - Aparece pelo furo, com paralaxe.
+- **Como não quebra o furo:** a nave é desenhada antes da máscara do rombo (`renderOrder −11`). Por isso ela aparece pelo furo, e o casco que fica atrás continua escondido pela máscara.
+  - Partes da nave que seriam transparentes viraram opacas, para não sumirem atrás da máscara.
+  - `VBREACH_HOLE`, a detecção do furo no modelo e a colisão não mudaram.
+  - Quando o `vespera.glb` tiver o furo de verdade, a nave continua no mesmo lugar, do lado de fora.
+- **Rachaduras** em volta do rombo: textura procedural com o meio vazado e bordas laranja de metal derretido, por cima da borda rasgada.
+
+**Arquivos que entram sozinhos** (mesmo nome; depois rode `python3 tools/opcionais.py`):
+
+| Arquivo | O que troca |
+|---|---|
+| `models/vespera/Vespera_N02_Nave_Alien.glb` | a nave alienígena procedural (comprimento ao longo do casco; giro em `ARTE_GIRO.vesN02`) |
+| `img/vespera/Vespera_T05_Rachaduras.png` (fundo transparente) | as rachaduras procedurais |
+
+Fotos: `/tmp/claude-0/s/882502477861/scratchpad/casco/10_vespera_brecha.png` e `11_vespera_fora.png`.
+
 ## Correções feitas (27/12, só no código: `js/game.js`)
 
 Fotos "antes em cima, depois embaixo" em `relatorios/fotos_vista/fix_*.png`. As fotos soltas de antes e depois estão em `/tmp/claude-0/s/882502477861/scratchpad/vista_fix/`.

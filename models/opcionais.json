@@ -1,0 +1,33 @@
+{
+ "gerado_por": "tools/opcionais.py",
+ "arquivos": [
+  "models/nacar/Nacar_16_Tripo.glb",
+  "models/mapas/kepler1.glb",
+  "models/mapas/kepler10.glb",
+  "models/mapas/kepler11.glb",
+  "models/mapas/kepler12.glb",
+  "models/mapas/kepler13.glb",
+  "models/mapas/kepler2.glb",
+  "models/mapas/kepler3.glb",
+  "models/mapas/kepler4.glb",
+  "models/mapas/kepler5.glb",
+  "models/mapas/kepler6.glb",
+  "models/mapas/kepler7.glb",
+  "models/mapas/kepler8.glb",
+  "models/mapas/kepler9.glb",
+  "models/mapas/kepler_paredes.glb",
+  "models/mapas/vespera.glb",
+  "models/mapas/vespera_a.glb",
+  "models/mapas/vespera_b.glb",
+  "models/mapas/vespera_c.glb",
+  "models/mapas/vespera_d.glb",
+  "models/mapas/vespera_e.glb",
+  "models/mapas/vespera_f.glb",
+  "img/nacar/Nacar_T01_Chao.jpg",
+  "img/nacar/Nacar_T02_Parede.jpg",
+  "img/nacar/Nacar_T03_Teto.jpg",
+  "img/nacar/Nacar_T04_Pista_C.jpg",
+  "img/nacar/Nacar_T05_Rampa.jpg",
+  "img/nacar/Nacar_T06_Tela_Holografica.jpg"
+ ]
+}

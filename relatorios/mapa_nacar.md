@@ -2,6 +2,80 @@
 
 Base: planta V4 e `montagem.json` (V4 • montagem 1.0), mais `Nacar_V4_Texturas.json` e a folha do Tripo com as 16 peças.
 
+## Atualização — nave por fora: casco em bico, Lua à frente, janelas, telão de 3 telas e brecha dos soldados
+
+**Casco por fora**
+- O mapa agora tem casco de verdade: é o fecho convexo da planta, afastado 0,9 m da borda do piso, mais a **ponta do bico na proa** (−X, lado da Cabine/Bomb A; a popa é a Pista C).
+- Por fora, a nave tem a altura dos 2 andares: parede vertical de −0,5 a 9,3 m, chanfro até 11,2 m e cumeeira a 15,5 m. Por baixo, a quilha desce a −7,5 m. Por dentro nada mudou: o teto continua a 9 m e só as varandas que já existiam usam o andar de cima.
+- O casco tem faces dos dois lados (`DoubleSide`). Tem friso verde, 2 motores na popa com brilho, asas em lâmina com a raiz para dentro da borda do casco (não entram em sala nenhuma), barbatana nas costas e espinho na ponta.
+- As paredes cheias da planta foram cortadas no casco (fatias de 0,25 m, 5 cm para dentro, depois juntadas de novo). O chão e o teto agora seguem o casco, sem sobra para fora.
+- **Bico de vidro:** à frente de x = −50,4 o casco é de vidro com nervuras e abaixa na ponta (o topo desce de 9,3 para ~6,4 m). Ninguém entra lá: atrás dos vidros da cabine é só uma baia vazia até o bico.
+- **Céu:** `spaceSky` (o mesmo da Véspera), com estrelas, nebulosas, um planeta pequeno com anel e a **Lua grande à frente da proa** (direção −X, um pouco para cima), como se a nave estivesse indo para lá. A Lua é um disco desenhado com crateras e terminador, com halo.
+
+**Janelas (11 vãos)**
+- **Panorâmica da cabine (Bomb A):** 3 vidros em volta, de 0,45 a 8,4 m de altura. São a frente (7,4 m) e as duas diagonais (8,6 m e 6,6 m), com montantes. Dali se vê a Lua pelo bico de vidro.
+- **8 janelas nas laterais**, todas dando para fora, de 2,8 a 3,6 m de largura e de 0,9 a ~4,3 m de altura:
+  - Estratégia (2);
+  - Sala de chegada P1;
+  - Sala do portal P2;
+  - Sala de chegada P2;
+  - corredor diagonal da Pista;
+  - corredor da Brecha;
+  - Long A (diagonal).
+- Cada janela é um vão aberto na parede até o casco, com batentes nas laterais, e um vidro com colisão de material novo `vidro`. O vidro barra gente, bala e granada.
+- Os vidros e molduras de todas as janelas juntos dão só 2 desenhos.
+- A lista fica em `NAC_JANELAS` (`js/game.js`). Cada entrada tem um ponto na parede, a direção para fora, a largura e a altura.
+- **Linha de visão:** como o casco é convexo, a reta entre duas janelas passa por dentro da nave, pelas paredes cheias. Assim uma janela nunca enxerga outra por fora.
+  - Teste com 400 pontos (nós da navegação, os 10 nascimentos e os 3 bombs), ou 79.800 pares: **0 linhas de visão novas** e 0 perdidas, comparado com a versão anterior.
+
+**Telão do Bomb A**
+- São 3 telas curvas, lado a lado, flutuando à frente dos consoles (x ≈ −54,5, a 6,3 m de altura). Têm brilho aditivo e transparente e flutuam de leve. Não têm colisão, nem as telas nem o suporte.
+- **Direita:** `Nacar_T06_Tela_Holografica`, copiada reduzida para `img/nacar/Nacar_T06_Tela_Holografica.jpg` (1280 × 720). Por cima dela, um **aviso de perigo vermelho piscando**, com anel pulsando, no hexágono da brecha lateral da imagem.
+- **Meio** (navegação: Lua, rota pontilhada, nave-mãe, aliados, bússola, velocidade) e **esquerda** (4 canhões com carga, mísseis, hangar com 2 de 6 caças prontos, radar com aliados verdes e inimigos vermelhos e alerta de mira): as duas são desenhadas em canvas, no mesmo estilo de cor, até chegarem os arquivos.
+- O suporte procedural tem molduras finas, uma barra flutuante com cristais verdes e um brilho ciano embaixo.
+
+**Brecha lateral (entrada dos soldados)**
+- A placa lisa saiu. No lugar há um **rombo de verdade** no casco (≈ 8 × 6,5 m), que dá para o espaço, com:
+  - borda grossa rasgada;
+  - brilho de metal quente;
+  - lascas dobradas para dentro;
+  - rachaduras procedurais em volta.
+- A **nave dos soldados** fica encostada lá fora, com a **rampa de desembarque aberta** até o rombo e o interior aceso. É procedural, em cinza-azulado, branco e amarelo, com cabine de vidro e 2 motores.
+- **Barreira de energia** azul com hexágonos (como a da Véspera) no formato do rombo, pulsando:
+  - **Gente não passa:** a colisão vai de z 34,92 a 35,75, na largura do corredor.
+  - **Bala passa:** a caixa tem `nb`. O raio do teste passou os 20 m inteiros.
+  - Emissor procedural: duas colunas com anéis ciano, barra em cima e no chão.
+- Os soldados continuam nascendo ali, como antes.
+
+**Arquivos que entram sozinhos quando o dono mandar** (mesmo nome, nesta pasta; depois rode `python3 tools/opcionais.py`):
+
+| Arquivo | O que troca |
+|---|---|
+| `img/nacar/Nacar_T07_Navegacao.jpg` (ou `.png`) | tela do meio do telão |
+| `img/nacar/Nacar_T08_Armas_Frota.jpg` (ou `.png`) | tela da esquerda do telão |
+| `img/nacar/Nacar_T09_Rachaduras.png` (fundo transparente) | rachaduras em volta do rombo da brecha |
+| `img/nacar/Nacar_T10_Janela_Vidro.png` (fundo transparente) | vidro das janelas e do bico |
+| `models/nacar/Nacar_N01_Nave_Soldados.glb` | nave dos soldados lá fora (comprimento ao longo do casco) |
+| `models/nacar/Nacar_J01_Janela.glb` | moldura das janelas (esticada no tamanho de cada vão) |
+| `models/nacar/Nacar_J02_Bico.glb` | bico (esconde o bico de vidro procedural) |
+| `models/nacar/Nacar_J03_Telao.glb` | suporte do telão (as telas continuam) |
+| `models/nacar/Nacar_J04_Barreira.glb` | emissor da barreira da brecha (o campo azul continua) |
+
+**Como o jogo procura os arquivos (sem erro 404):**
+- `models/opcionais.json` lista os arquivos que existem em `models/nacar`, `models/vespera`, `models/mapas`, `img/nacar` e `img/vespera`. Ele é gerado por `tools/opcionais.py`.
+- O jogo só pede um arquivo opcional se ele estiver nessa lista. Se a lista faltar, faz um HEAD por arquivo, uma vez só.
+- A lista central é a `ARTE_OPC` em `js/game.js`. Se uma nave vier virada (rampa do lado errado), ajuste o giro em `ARTE_GIRO`.
+- As 16 peças `Nacar_A01…D04` e o `models/mapas/nacar.glb` também passaram a usar a lista: antes eram 17 erros 404 a cada partida no Nácar, agora são 0.
+
+**Desempenho:** cerca de 25 desenhos a mais no mapa inteiro:
+- casco e enfeites: 4;
+- janelas: 3;
+- telão: 6;
+- brecha e nave: 10;
+- céu: 6.
+
+Não tem luz nova. As texturas são canvas de 128 a 1024 px, e o telão da direita tem 1280 px.
+
 ## Atualização — paredes diagonais inteiras, salas dos portais livres, consoles maiores e lados trocados
 
 **O que mudou**

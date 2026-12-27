@@ -19,7 +19,9 @@ A.region=(n,u0,u1,v0,v1)=>{const g=A.geo[n];if(!g)return null;const p=g.attribut
 new T.GLTFLoader().load('../../'+(Q.get('f')||'models/armas/soldado2.glb'),g=>{
   g.scene.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();A.geo[o.name.slice(2)]=o.geometry;const b=o.geometry.boundingBox;A.nodes[o.name]={min:b.min.toArray().map(v=>+v.toFixed(4)),max:b.max.toArray().map(v=>+v.toFixed(4)),tris:(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}}});
   const names=(Q.get('n')||'w2').split(',');let bb=null;
-  for(const n of names){const src=g.scene.getObjectByName('w_'+n);if(!src)continue;const m=new T.Mesh(src.geometry,src.material);if(m.material.map)m.material.map.encoding=T.sRGBEncoding;scene.add(m);if(!bb)bb=src.geometry.boundingBox.clone();
+  // &mag=<pedaço>&at=u,v: desenha o carregador na posição de encaixe (frações da arma, como SMD.mag.at), em cor temporária (&tint=1)
+  const mag=Q.get('mag'),at=(Q.get('at')||'').split(',').map(Number);
+  for(const n of names){const src=g.scene.getObjectByName('w_'+n);if(!src)continue;const m=new T.Mesh(src.geometry,src.material);if(m.material.map)m.material.map.encoding=T.sRGBEncoding;scene.add(m);if(!bb)bb=src.geometry.boundingBox.clone();else if(n===mag&&at.length===2){const s0=bb.getSize(new T.Vector3());m.position.set(at[0]*s0.x,at[1]*s0.y,0);if(Q.get('tint')){m.material=src.material.clone();m.material.color.set(0xff3070)}}
     if(Q.get('wire')){const w=new T.Mesh(src.geometry,new T.MeshBasicMaterial({wireframe:true,color:0x000000,transparent:true,opacity:.25}));scene.add(w)}}
   if(!bb){document.getElementById('info').textContent='sem '+names;A.ready=true;return}
   const c=bb.getCenter(new T.Vector3()),s=bb.getSize(new T.Vector3());const v=Q.get('view')||'side',os=Math.max(s.x,s.y,s.z)*(+(Q.get('os')||1.15));

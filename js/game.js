@@ -2798,12 +2798,21 @@ function smLoad(fi,cb){fi=fi||1;if(SMF.st[fi]===2){cb();return}(SMF.wait[fi]=SMF
   gltfLoader.load(SMF.files[fi],g=>{g.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('w_')){o.geometry.computeBoundingBox();smoothNormals(o.geometry);if(o.material.map)o.material.map.encoding=T.sRGBEncoding;o.material.metalness=Math.min(o.material.metalness||0,.3);SMF.nodes[fi+':'+o.name.slice(2)]=o}});done()},undefined,done)}
 // monta a arma: o cabo fica na origem e o cano aponta para -x, igual às armas antigas
 // fp: cópia para a primeira pessoa (rig fase 2): luneta vazada, lente transparente, ponto luminoso preso à lente e encaixes (anim.userData.gs)
-function smBuild(key,len,tip,fp){const D=SMD[key],anim=new T.Group(),wrap=new T.Group();anim.add(wrap);wrap.rotation.y=Math.PI;anim.userData.sm=key;anim.userData.wrap=wrap;
+// R08: quanto descer/subir o carregador para encostar na carcaça (entra 20% da altura dele); 0 se já está encaixado
+const MAGSEAT={};
+function magSeat(ck,G,Mg,at,w,hh){if(MAGSEAT[ck]!=null)return MAGSEAT[ck];G.computeBoundingBox();Mg.computeBoundingBox();const P=G.attributes.position,mb=Mg.boundingBox,mw=mb.max.x-mb.min.x,mh=mb.max.y-mb.min.y,md=mb.max.z-mb.min.z,cx=at[0]*w,cy=at[1]*hh,up=at[1]>0;
+  let near=up?-1e9:1e9;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(Math.abs(x-cx)<mw*.3&&Math.abs(z)<md){if(!up&&y>cy)near=Math.min(near,y);if(up&&y<cy)near=Math.max(near,y)}}
+  let dy=0;if(Math.abs(near)<1e8){const gap=up?(cy-mh/2)-near:near-(cy+mh/2);if(gap>-mh*.2)dy=(up?-1:1)*(gap+mh*.2)}return MAGSEAT[ck]=dy}
+function smBuild(key,len,tip,fp,seat){const D=SMD[key],anim=new T.Group(),wrap=new T.Group();anim.add(wrap);wrap.rotation.y=Math.PI;anim.userData.sm=key;anim.userData.wrap=wrap;
   const fi=D.f||1;smLoad(fi,()=>{const src=SMF.nodes[fi+':'+(D.n||key)];if(!src)return;const bb=src.geometry.boundingBox,w=bb.max.x-bb.min.x,hh=bb.max.y-bb.min.y,k=len/w;wrap.scale.setScalar(k);
     let geo=src.geometry;const mat=src.material.clone();if(fp){const gs=gsockBuild(key,anim,wrap,w,hh,k,src,fp);if(gs.hollow){geo=gs.hollow;mat.side=T.DoubleSide}}
-    const m=new T.Mesh(geo,mat);m.position.set(-D.grip[0]*w,-D.grip[1]*hh,0);wrap.add(m);m.userData.c0=null;
+    const m=new T.Mesh(geo,mat);m.position.set(-D.grip[0]*w,-D.grip[1]*hh,0);wrap.add(m);m.userData.c0=null;anim.userData.body=m;
     if(tip){tip.position.set(-(.5-D.grip[0])*w*k,(D.tip-D.grip[1])*hh*k,0)}
-    if(D.mag&&SMF.nodes[fi+':'+D.mag.n]){const mm=new T.Mesh(SMF.nodes[fi+':'+D.mag.n].geometry,src.material.clone());const home=new T.Vector3((D.mag.at[0]-D.grip[0])*w,(D.mag.at[1]-D.grip[1])*hh,0);mm.position.copy(home);wrap.add(mm);anim.userData.mag=mm;anim.userData.magHome=home;anim.userData.magH=hh;const mb=mm.geometry.boundingBox;if(mb){anim.userData.magGH=(mb.max.y-mb.min.y);anim.userData.magGW=(mb.max.x-mb.min.x)}}
+    if(D.mag&&SMF.nodes[fi+':'+D.mag.n]){const mm=new T.Mesh(SMF.nodes[fi+':'+D.mag.n].geometry,src.material.clone());const home=new T.Vector3((D.mag.at[0]-D.grip[0])*w,(D.mag.at[1]-D.grip[1])*hh,0);
+      // rig fase 3 (R08): o carregador encaixa na carcaça (antes ficava suspenso embaixo em várias armas); só no Soldado 1/Alien 1 com a animação nova
+      if(seat||fp){const dy=magSeat(fi+':'+(D.n||key),src.geometry,mm.geometry,D.mag.at,w,hh);home.y+=dy;anim.userData.magSeat=dy}
+      if(window.__magTint){const c=window.__magTint[key.replace(/^a_/,'')];if(c!=null){mm.material.color.set(c);mm.userData.tint=c}}   // só para o teste de identidade (cores temporárias)
+      mm.position.copy(home);wrap.add(mm);anim.userData.mag=mm;anim.userData.magHome=home;anim.userData.magH=hh;const mb=mm.geometry.boundingBox;if(mb){anim.userData.magGH=(mb.max.y-mb.min.y);anim.userData.magGW=(mb.max.x-mb.min.x)}}
     anim.userData.ready=true});
   return anim}
 // pose de recarga (k de 0 a 1) para cada jeito: devolve giro, posição e o pente
@@ -2830,7 +2839,7 @@ function ensureGun(h,k){
   const g=new T.Group();g.position.set(0,-.5,-.05);g.quaternion.copy(GUN_Q);g.visible=false;h.arm.add(g);
   const tip=new T.Object3D();tip.position.set(-W_.len*.8,.05,0);g.add(tip);h.guns[k]=g;h.tips[k]=tip;
   if(W_.proc){g.add(procGun(W_.proc));tip.position.set(-.45,.02,0);skinGun(g,h.gskin);return g}
-  if(W_.sm){const sk=smKey(h.side,W_.sm),a=smBuild(sk,W_.len,tip);g.add(a);h.smA=h.smA||{};h.smA[k]=a;
+  if(W_.sm){const sk=smKey(h.side,W_.sm),a=smBuild(sk,W_.len,tip,0,h.type==='rig');g.add(a);h.smA=h.smA||{};h.smA[k]=a;
     if(W_.dualSm){const gl=new T.Group();gl.position.set(0,-.5,-.05);gl.quaternion.copy(GUN_Q);gl.visible=false;h.arms[0].add(gl);h.dualLs=h.dualLs||{};h.dualLs[k]=gl;const a2=smBuild(sk,W_.len);gl.add(a2);h.smA[k+'_L']=a2}
     return g}
   if(k==='dual'&&!h.dualL){const gl=new T.Group();gl.position.set(0,-.5,-.05);gl.quaternion.copy(GUN_Q);gl.visible=false;h.arms[0].add(gl);h.dualL=gl;prop(GUNS+'Pistol.gltf',0,0,0,{parent:gl,raw:true,keep:true,w:W_.len,onload:()=>skinGun(gl,h.gskin)})}
@@ -3130,7 +3139,10 @@ const GSOCK={
   boltsn:{sight:{u0:-.235,u1:.085,v:.33,r0:.09,r1:.12,zc:-.07}},hunt:{sight:{u0:-.22,u1:.1,v:.34,r0:.1,r1:.135}},
   lmg:{sight:{u0:-.18,u1:.055,v:.33,r0:.1,r1:.12}},svd:{sight:{u0:-.205,u1:.045,v:.345,r0:.095,r1:.13}},
   a_boltsn:{sight:{u0:-.215,u1:.115,v:.345,r0:.085,r1:.13}},a_hunt:{sight:{u0:-.215,u1:.12,v:.345,r0:.09,r1:.13}},
-  a_lmg:{sight:{u0:-.18,u1:.07,v:.35,r0:.095,r1:.13}},a_svd:{sight:{u0:-.22,u1:.045,v:.35,r0:.095,r1:.13}}};
+  a_lmg:{sight:{u0:-.18,u1:.07,v:.35,r0:.095,r1:.13}},a_svd:{sight:{u0:-.22,u1:.045,v:.35,r0:.095,r1:.13}},
+  // R09 (rig fase 3): abertura onde entra cada cartucho/bala (port: 'baixo' empurra para cima, 'cima' empurra para baixo; pu = u da abertura)
+  pump:{port:'baixo',pu:.16},a_pump:{port:'baixo',pu:.16}};
+for(const k of ['hunt','a_hunt'])GSOCK[k].port='lado',GSOCK[k].pu=-.1,GSOCK[k].pv=.08;   // Falcão: janela de carga do lado esquerdo, embaixo da luneta
 // tira os triângulos de dentro do tubo da luneta (tampas da lente) para a câmera enxergar através dela
 function hollowSight(geo,w,hh,sg){const pos=geo.attributes.position,idx=geo.index?geo.index.array:null,n=idx?idx.length:pos.count,keep=[],ay=sg.v*hh,az=(sg.zc||0)*hh,x0=sg.u0*w,x1=sg.u1*w;
   for(let t=0;t<n;t+=3){const a=idx?idx[t]:t,b=idx?idx[t+1]:t+1,c=idx?idx[t+2]:t+2,cx=(pos.getX(a)+pos.getX(b)+pos.getX(c))/3;
@@ -3138,30 +3150,45 @@ function hollowSight(geo,w,hh,sg){const pos=geo.attributes.position,idx=geo.inde
     keep.push(a,b,c)}
   const g=new T.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex(keep);g.boundingBox=geo.boundingBox;g.boundingSphere=geo.boundingSphere;return g}
 SMF.hollow={};
+const PIST_SM=new Set(['pistola','silenciosa','mini','revolver','granadeira']);   // armas de mão (pose de pistola)
+// topo da carcaça (maior altura dos vértices do meio da arma entre x0 e x1, em coordenadas do modelo)
+function bodyTop(G,x0,x1){const P=G.attributes.position,bb=G.boundingBox,dz=(bb.max.z-bb.min.z)*.3;let t=-1e9;for(let i=0;i<P.count;i++){const x=P.getX(i);if(x<x0||x>x1||Math.abs(P.getZ(i))>dz)continue;t=Math.max(t,P.getY(i))}return t>-1e8?t:bb.max.y}
 function gsockBuild(key,anim,wrap,w,hh,k,src,fp){const D=SMD[key],G=GSOCK[key]||{},gu=D.grip[0],gv=D.grip[1];
   const A=(u,v,z)=>new T.Vector3(-(u-gu)*w*k,(v-gv)*hh*k,-(z||0)*k),Wl=(u,v,z)=>new T.Vector3((u-gu)*w,(v-gv)*hh,z||0);
-  const pist=w*k<.36;
+  const pist=PIST_SM.has(key.replace(/^a_/,''));
   const sup=G.sup||(pist?[gu+.02,gv-.08]:[Math.min(.32,gu+.42),Math.max(-.3,gv+.1)]);
   const gs={dflt:!GSOCK[key],key,pist,sup:A(sup[0],sup[1]),grip:A(gu,gv),tip:A(.5,D.tip),k,w,hh};
+  if(G.port==='lado'){const dz=src.geometry.boundingBox.max.z;gs.port=A(G.pu,G.pv,-dz*1.05);gs.portDir=new T.Vector3(0,0,-1)}
+  else if(D.rl==='pump'||D.rl==='shells'||D.rl==='rev'){const up=(G.port||'baixo')==='cima',pu=G.pu!=null?G.pu:gu+.2,P=src.geometry.attributes.position,dz=(src.geometry.boundingBox.max.z-src.geometry.boundingBox.min.z)*.35;let yb=up?-1e9:1e9;
+    for(let i=0;i<P.count;i++){const x=P.getX(i);if(Math.abs(x-pu*w)>w*.03||Math.abs(P.getZ(i))>dz)continue;const y=P.getY(i);yb=up?Math.max(yb,y):Math.min(yb,y)}
+    if(Math.abs(yb)<1e8){gs.port=A(pu,yb/hh+(up?-.03:.03));gs.portDir=new T.Vector3(0,up?-1:1,0)}}
   let sg=G.sight;
   if(sg){const ck=key+':h';gs.hollow=SMF.hollow[ck]||(SMF.hollow[ck]=hollowSight(src.geometry,w,hh,sg))}
   else if(fp===2){// a arma mira mas não tem óptica no modelo: mira red dot simples em cima (uma janela com aro e a base)
     sg={u0:Math.max(-.45,gu+.1),u1:Math.max(-.3,gu+.3),v:.5+.13,r0:.1,r1:.1,proc:true};const g=new T.Group(),dark=M(0x22262d,{metalness:.6,roughness:.4}),R=sg.r1*hh;
+    // M08 (rig fase 3): a mira assenta na carcaça: mede o topo do corpo embaixo do aro e põe um pé que vai do corpo até o aro (antes o aro pairava)
+    const tv=bodyTop(src.geometry,(sg.u1-.06)*w,(sg.u1+.03)*w)/hh;sg.v=tv+sg.r1+.06;
     const ring=new T.Mesh(new T.TorusGeometry(R,R*.13,6,20),dark);ring.rotation.y=Math.PI/2;ring.position.copy(Wl(sg.u1,sg.v));g.add(ring);
-    const base=new T.Mesh(boxGeo(R*1.6,R*.5,R*.9),dark);base.position.copy(Wl(sg.u1-.01,sg.v-sg.r1-.03));g.add(base);wrap.add(g)}
+    const ph=(sg.v-sg.r1-tv+.03)*hh,foot=new T.Mesh(boxGeo(R*1.5,ph,R*.8),dark);foot.position.copy(Wl(sg.u1-.008,tv-.03+ph/hh/2));g.add(foot);
+    const plate=new T.Mesh(boxGeo(R*2.6,R*.22,R*1.1),dark);plate.position.copy(Wl(sg.u1-.01,tv-.005));g.add(plate);gs.sightFoot={tv,ph};wrap.add(g)}
   else{gs.sight={rear:A(gu+.1,.5),front:A(gu+.3,.5),r:0,none:true};gs.part=G.part||(D.mag?'pente':'balas');anim.userData.gs=gs;return gs}
   const zc=(sg.zc||0)*hh;gs.sight={rear:A(sg.u0,sg.v,zc),front:A(sg.u1,sg.v,zc),r:sg.r1*hh*k,proc:!!sg.proc};
   const r1=sg.r1*hh;
   // luneta do modelo trocada por um tubo limpo (o pedaço original foi recortado com folga): tubo, aros, ocular e retículo
-  if(!sg.proc){const r0=sg.r0*hh,L=(sg.u1-sg.u0+.06)*w,tb=new T.Group(),met=M(0x1d2026,{metalness:.7,roughness:.35}),inn=M(0x07080a,{roughness:1,side:T.BackSide}),acc=M(0x3a3f48,{metalness:.8,roughness:.3});
+  if(!sg.proc){const al=/^a_/.test(key),r0=sg.r0*hh,L=(sg.u1-sg.u0+.06)*w,tb=new T.Group(),met=M(al?0x2b1d36:0x1d2026,{metalness:.7,roughness:.35}),inn=M(0x07080a,{roughness:1,side:T.BackSide}),acc=M(al?0x5a3a70:0x3a3f48,{metalness:.8,roughness:.3});
     const out=new T.Mesh(new T.CylinderGeometry(r1*1.22,r0*1.22,L,28,1,true),met);tb.add(out);
     // parede interna invisível que só grava profundidade: de dentro, o que fica atrás dela (pedaços da arma) some e aparece o cenário
     {const inT=new T.Mesh(new T.CylinderGeometry(r1*1.02,r0*1.02,L*1.01,28,1,true),new T.MeshBasicMaterial({colorWrite:false,side:T.BackSide}));inT.renderOrder=-2;tb.add(inT);const fc=new T.Mesh(new T.CircleGeometry(r1*1.03,28),inT.material.clone());fc.material.side=T.DoubleSide;fc.rotation.x=Math.PI/2;fc.position.y=L/2;fc.renderOrder=-2;tb.add(fc)}
     {const eye=new T.Mesh(new T.RingGeometry(r0*1.0,r0*1.5,32),Basic(0x050608,{side:T.DoubleSide}));eye.rotation.x=Math.PI/2;eye.position.y=-L/2-r0*.05;tb.add(eye)}
     for(const [x,r,rr] of [[-L/2,r0,1.38],[L/2,r1,1.36]]){const rg=new T.Mesh(new T.TorusGeometry(r*1.25,r*.13,8,28),acc);rg.rotation.x=Math.PI/2;rg.position.y=x;tb.add(rg);const cap=new T.Mesh(new T.RingGeometry(r*1.02,r*1.22,28),met);cap.rotation.x=Math.PI/2;cap.position.y=x;cap.material=cap.material.clone();cap.material.side=T.DoubleSide;tb.add(cap)}
     const knob=new T.Mesh(new T.CylinderGeometry(r1*.32,r1*.32,r1*.5,12),acc);knob.position.set(0,0,r1*1.3);knob.rotation.x=Math.PI/2;tb.add(knob);
-    const mount=new T.Mesh(boxGeo(r1*.9,L*.55,r1*.7),met);mount.position.set(r1*1.25,0,0);tb.add(mount);
     tb.position.copy(Wl((sg.u0+sg.u1)/2,sg.v,zc));tb.rotation.z=-Math.PI/2;wrap.add(tb);gs.tube=tb;
+    // M07/peça superior (rig fase 3): dois pés e um trilho ligam o tubo aos apoios da carcaça (antes o tubo parecia solto acima dos apoios)
+    {const G=gs.hollow||src.geometry,P=G.attributes.position,ay=sg.v*hh,lim=ay-r0*1.3,x0=sg.u0*w,x1=sg.u1*w,NB=12,bins=new Array(NB).fill(-1e9);
+     for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i);if(x>x0&&x<x1&&y<lim&&Math.abs(P.getZ(i)-zc)<r1*.8){const bi=Math.min(NB-1,Math.floor((x-x0)/(x1-x0)*NB));bins[bi]=Math.max(bins[bi],y)}}
+     const ok=bins.filter(v=>v>-1e8).sort((a,b)=>a-b);let tv=ok.length?ok[Math.floor(ok.length*.3)]:-1e9;   // superfície típica (pontas e espinhos não contam)
+     if(tv>-1e8){const hgt=Math.max(.002,ay-Math.min(r0,r1)*1.06-tv+hh*.01);   // o pé termina dentro da parede do tubo (não aparece pela lente)for(const u of [sg.u0+.035,sg.u1-.035]){const leg=new T.Mesh(boxGeo(w*.045,hgt,r1*1.5),window.__legDbg?Basic(0xff00ff):met);leg.position.set(u*w-D.grip[0]*w,(tv-hh*.01+hgt/2)-D.grip[1]*hh,zc);wrap.add(leg)}
+       const rail=new T.Mesh(boxGeo((sg.u1-sg.u0-.03)*w,hh*.025,r1*.9),met);rail.position.set(((sg.u0+sg.u1)/2-D.grip[0])*w,tv-D.grip[1]*hh,zc);wrap.add(rail);gs.tubeLegs={tv:tv/hh,h:hgt/hh}}}
     const ln=Basic(0x050505,{transparent:true,opacity:.85,depthWrite:false,side:T.DoubleSide});for(const rz of [0,Math.PI/2]){const l=new T.Mesh(new T.PlaneGeometry(r0*2.1,r0*.014),ln);const hold=new T.Group();hold.rotation.y=Math.PI/2;l.rotation.z=rz;hold.add(l);hold.position.copy(Wl(sg.u0+.012,sg.v,zc));hold.renderOrder=3;l.renderOrder=3;wrap.add(hold)}}
   const lens=new T.Mesh(new T.CircleGeometry(r1*.84,24),Basic(0xaee9ff,{transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}));lens.rotation.y=Math.PI/2;lens.position.copy(Wl(sg.u1-.004,sg.v,zc));wrap.add(lens);
   const dot=new T.Mesh(new T.CircleGeometry(r1*.07,12),Basic(0xff2020,{side:T.DoubleSide,transparent:true,depthWrite:false}));dot.rotation.y=Math.PI/2;dot.position.copy(Wl(sg.u1-.009,sg.v,zc));dot.renderOrder=3;wrap.add(dot);
@@ -3222,6 +3249,14 @@ function vmArm(V,sd,S,W,pole,along,palm){const B=V.B,r=V.rest[sd],A=B[sd+'Arm'],
   setWQ(F,ikBasis(r.dF,r.fF,D2,U,_kq[1]));
   setWQ(H,ikBasis(r.hAlong,r.hPalm,along,palm,_kq[2]))}
 const _vq=new T.Quaternion(),_vq2=new T.Quaternion(),_vq3=new T.Quaternion(),_ve=new T.Euler(),_vv=[0,1,2,3,4,5,6,7,8,9].map(()=>new T.Vector3());
+// peça procedural da recarga (Moedor: caixa de munição presa do lado esquerdo; Trovão: carregador rápido com 6 balas, só aparece na troca)
+function vmRlPiece(hv,al,gs){const g=new T.Group(),k=gs.k,w=gs.w,hh=gs.hh,dz=hh*.18*k;
+  if(hv){const bx=new T.Mesh(boxGeo(.085,.07,.05),M(al?0x3a2450:0x2f3a2a,{roughness:.6,metalness:.3}));g.add(bx);const st_=new T.Mesh(boxGeo(.07,.012,.052),M(al?0x8cff3a:0xffc23a,{emissive:al?0x1c4008:0x302000}));st_.position.y=.03;g.add(st_);
+    g.userData.home=gs.grip.clone().lerp(gs.sup,.55).add(new T.Vector3(0,-.02,dz+.03));g.userData.r=.03}
+  else{const ld=new T.Group(),disc=new T.Mesh(new T.CylinderGeometry(.018,.018,.008,12),M(0x2b2f36,{metalness:.6}));disc.rotation.x=Math.PI/2;ld.add(disc);
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=new T.Mesh(new T.CylinderGeometry(.0045,.0045,.02,6),M(al?0x8cff3a:0xc9a24a,{metalness:.7,emissive:al?0x1c4008:0}));b.rotation.x=Math.PI/2;b.position.set(Math.cos(a)*.011,Math.sin(a)*.011,-.012);ld.add(b)}
+    g.add(ld);g.userData.load=ld;ld.visible=false;g.userData.home=gs.grip.clone().lerp(gs.tip,.42).add(new T.Vector3(0,hh*k*.25,dz*.6));g.userData.r=.012}
+  return g}
 function vmBuild(){const W_=WEAP[me.prim],sk=smKey(sideOf(me.char),W_.sm);
   FPV.piv=new T.Group();FPV.g.add(FPV.piv);const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.piv.add(holder);
   FPV.tip=new T.Object3D();FPV.sm=smBuild(sk,W_.len*VM.gs,FPV.tip,W_.ads||W_.scope?2:1);FPV.sm.add(FPV.tip);holder.add(FPV.sm);
@@ -3256,15 +3291,17 @@ function vmTick(dt){const W_=WEAP[me.prim],an=FPV.sm,V=FPV.arms,piv=FPV.piv,st=F
   const rlT=W_.shell?W_.shell:(W_.reload||1)*((me.fx&&me.fx.rel)||1),rk=me.reload>0&&!me.shellRl?clamp(1-me.reload/rlT,0,1):-1;
   const e=x=>x<0?0:x>1?1:x,sm=x=>{x=e(x);return x*x*(3-2*x)};
   let tilt=0,tiltP=0;if(rk>=0){if(D.rl==='mag'&&an.userData.mag){tilt=sm(rk/.12)*(1-sm((rk-.84)/.14))}else{const p=rlPose(D.rl,rk);tilt=p.roll/.55;tiltP=p.pitch}}
-  if(me.shellRl&&me.reload>0)tilt=.6;
+  if((me.shellRl&&me.reload>0)||(D.pump&&!W_.shell&&rk>=0))tilt=D.rl==='shells'?.3:.7;
+  st.tl=(st.tl||0)+(tilt-(st.tl||0))*Math.min(1,dt*12);tilt=st.tl;   // sem saltos ao começar/terminar
   // pose da arma: descanso × mira
-  const AF=clamp(camera.aspect/2.17,.72,1.05),hip=_vv[0].set(VM.hip[0]*AF,VM.hip[1],VM.hip[2]);
+  const AF=clamp(camera.aspect/2.17,.72,1.05),hip=gs&&gs.pist?_vv[0].set(.14*AF,-.2,-.52):_vv[0].set(VM.hip[0]*AF,VM.hip[1],VM.hip[2]);
   const ph=me.phase||0,bx=Math.cos(ph*.5)*.008*bob*calm,by=-Math.abs(Math.sin(ph*.5))*.009*bob*calm,br=Math.sin(ph*.5)*.012*bob*calm;
   _vq.setFromEuler(_ve.set(.03,.065,-.04));_vq2.identity();
   let ads=_vv[1].set(0,0,-VM.eye);if(gs){const r=gs.sight.rear;ads.sub(_vv[2].set(-r.z,r.y,r.x))}else ads.set(0,-.08,-.3);
   piv.position.lerpVectors(hip,ads,ae);piv.position.y-=Math.sin(ae*Math.PI)*.012;piv.quaternion.slerpQuaternions(_vq,_vq2,ae);
   piv.position.x+=st.ox*calm+bx-tilt*.08*(1-ae);piv.position.y+=st.oy*calm+by+tilt*.07-me.crouchK*.01;piv.position.z+=st.oz*calm+FPV.kick*(.022-.008*ae)+wl*.1+tilt*.07;
-  _vq3.setFromEuler(_ve.set(st.orx*calm+FPV.kick*.035*(1-ae)+wl*.6+tiltP*.5+tilt*.18,st.ory*calm+wl*.25+tilt*.3,st.orz*calm+br-tilt*.62));piv.quaternion.multiply(_vq3);
+  const big=D.rl==='heavy'||D.rl==='rev'?Math.min(1,Math.abs(tilt)):0;if(big){piv.position.z-=big*(D.rl==='heavy'?.2:.12);piv.position.x-=big*.03;piv.position.y-=big*.02}   // Moedor/Trovão: afasta a arma para a troca aparecer inteira
+  _vq3.setFromEuler(_ve.set(st.orx*calm+FPV.kick*.035*(1-ae)+wl*.6+tiltP*.5+tilt*.18,st.ory*calm+wl*.25+tilt*.3+(D.rl==='heavy'?big*.7:0),st.orz*calm+br-tilt*(D.rl==='heavy'?.15:D.mag&&D.mag.at[1]>0?-.45:.62)));piv.quaternion.multiply(_vq3);
   // pump/ferrolho entre os tiros
   an.rotation.set(0,0,0);an.position.set(0,0,0);
   if(D.bolt&&me.cycT>0){const c=clamp(1-me.cycT/.6,0,1),s_=Math.sin(c*Math.PI);an.rotation.x=.25*s_;an.position.y=-.012*s_}
@@ -3278,47 +3315,80 @@ function vmTick(dt){const W_=WEAP[me.prim],an=FPV.sm,V=FPV.arms,piv=FPV.piv,st=F
   FPV.g.updateMatrixWorld(true);V.root.updateMatrixWorld(true);
   const L2W=v=>an.localToWorld(v),DIR=v=>v.transformDirection(an.matrixWorld),C2W=v=>FPV.g.localToWorld(v);
   const k=gs.k,mm=an.userData.mag,wrap=an.userData.wrap;
+  if(D.rl==='heavy'&&!FPV.rlp){FPV.rlp=vmRlPiece(true,sideOf(me.char)==='r',gs);an.add(FPV.rlp);FPV.rlp.position.copy(FPV.rlp.userData.home)}
   // mão dominante: palma na pega, dedos para a frente, palma voltada para dentro (lado esquerdo da arma = +z da arma)
-  const gz=gs.hh*k*.24,rAl=DIR(_vv[3].set(-1,-.38,0)),rPa=DIR(_vv[4].set(0,0,1));
-  const rW=L2W(_vv[5].copy(gs.grip).add(_vv[6].set(0,-.004,-gz)));rW.addScaledVector(rAl,-.068*VM.as).addScaledVector(rPa,-.02*VM.as);
+  const gz=gs.hh*k*.24,rAl=DIR(_vv[3].set(-1,gs.pist?-.6:-.38,0)),rPa=DIR(_vv[4].set(0,0,1));
+  const rW=L2W(_vv[5].copy(gs.grip).add(_vv[6].set(gs.pist?gs.hh*k*.08:0,-.004,-gz)));rW.addScaledVector(rAl,-.068*VM.as).addScaledVector(rPa,-.02*VM.as);
   // mão de apoio: embaixo do guarda-mão, palma para cima
   let lW=null,lAl=null,lPa=null;
   const supP=(p,al,pa,up)=>{lAl=DIR(_vv[7].copy(al));lPa=DIR(_vv[8].copy(pa));lW=L2W(_vv[9].copy(p)).addScaledVector(lPa,-(up||.024)*VM.as).addScaledVector(lAl,-.07*VM.as)};
   // mão de apoio do lado esquerdo do guarda-mão (o dorso da luva fica à vista), dedos para a frente e para cima, palma voltada para a arma
-  if(gs.pist)supP(gs.sup,_vv[7].set(-1,.2,-.5),_vv[8].set(0,.8,.6));else supP(new T.Vector3(0,0,gz*1.1).add(gs.sup),_vv[7].set(-.75,.6,0),_vv[8].set(0,-.25,-1),.03);
+  // pistola (v5, rig fase 3): a palma direita fica na traseira do cabo; a esquerda baixa e atrás, apoiando a lateral e a base da mão direita; a frente fica livre
+  if(gs.pist)supP(gs.grip.clone().add(new T.Vector3(gs.hh*k*.1,-gs.hh*k*.16,gz*1.25)),_vv[7].set(-.4,.7,-.4),_vv[8].set(.1,.3,-1),.026);else supP(new T.Vector3(0,0,gz*1.1).add(gs.sup),_vv[7].set(-.75,.6,0),_vv[8].set(0,-.25,-1),.03);
   // recarga com peça: pega, tira, guarda, traz a nova, encaixa e volta
   if(mm){const hm=an.userData.magHome,H=(an.userData.magGH||.03)*k,home=_vv[2].set(-hm.x*k,hm.y*k,-hm.z*k);let mp=null,show=true,hand=0;
-    if(rk>=0&&D.rl==='mag'){const down=H*2.4,off=FPV.g.worldToLocal(L2W(home.clone())),away=C2W(off.clone().set(-.12,-.55,-.15)),awayA=an.worldToLocal(away.clone());
-      const pulled=home.clone().add(new T.Vector3(0,-down,0));
+    if(rk>=0&&D.rl==='mag'){
+      // rig fase 3 (R08/R10): a mão chega, fecha (segura parada), puxa na direção do encaixe (para baixo ou, na Colmeia, para cima), guarda,
+      // traz a nova presa à mão, alinha, encaixa com um pequeno assentamento, a peça fica presa à arma e só então a mão solta e volta
+      const dir=D.mag.at[1]>0?1:-1,down=H*(dir>0?1.5:2.2),off=FPV.g.worldToLocal(L2W(home.clone())),away=C2W(off.clone().set(dir>0?-.3:-.12,dir>0?-.35:-.55,-.15)),awayA=an.worldToLocal(away.clone());
+      const pulled=home.clone().add(new T.Vector3(0,dir*down,0));let ang=0;
       if(rk<.14){hand=sm(rk/.14);mp=home.clone()}
-      else if(rk<.3){hand=1;mp=home.clone().lerp(pulled,sm((rk-.14)/.16))}
-      else if(rk<.44){hand=1;const t=sm((rk-.3)/.14);mp=pulled.clone().lerp(awayA,t);show=t<.85}
-      else if(rk<.58){hand=1;const t=sm((rk-.44)/.14);mp=awayA.clone().lerp(pulled,t);show=t>.12}
-      else if(rk<.72){hand=1;mp=pulled.clone().lerp(home,sm((rk-.58)/.14))}
-      else if(rk<.8){hand=1;mp=home.clone();mp.y+=Math.sin((rk-.72)/.08*Math.PI)*H*.25}
-      else{hand=1-sm((rk-.8)/.14);mp=home.clone()}
-      if(st.thrT<.55){mp=home.clone();show=true;hand=0}   // lançando granada no meio da recarga: a peça fica encaixada e a mão de apoio vai lançar
-      mm.visible=show;mm.position.set(-mp.x/k,mp.y/k,-mp.z/k);mm.rotation.set(0,0,rk>.3&&rk<.58?Math.sin((rk-.3)/.28*Math.PI)*.6:0);
-      if(hand>0){const gp=mp.clone().add(new T.Vector3(0,-H*.5,0)),hW=L2W(gp),pAl=DIR(new T.Vector3(-.6,.1,-.8)),pPa=DIR(new T.Vector3(0,1,0)),
+      else if(rk<.18){hand=1;mp=home.clone()}
+      else if(rk<.32){hand=1;mp=home.clone().lerp(pulled,sm((rk-.18)/.14))}
+      else if(rk<.44){hand=1;const t=sm((rk-.32)/.12);mp=pulled.clone().lerp(awayA,t);show=t<.85;ang=t*.6}
+      else if(rk<.56){hand=1;const t=sm((rk-.44)/.12);mp=awayA.clone().lerp(pulled,t);show=t>.12;ang=(1-t)*.6}
+      else if(rk<.7){hand=1;mp=pulled.clone().lerp(home,sm((rk-.56)/.14))}
+      else if(rk<.78){hand=1;mp=home.clone();mp.y-=dir*Math.sin((rk-.7)/.08*Math.PI)*H*.15}
+      else if(rk<.84){hand=1;mp=home.clone()}
+      else{hand=1-sm((rk-.84)/.12);mp=home.clone()}
+      if(st.thrT<.55){mp=home.clone();show=true;hand=0;ang=0}   // lançando granada no meio da recarga: a peça fica encaixada e a mão de apoio vai lançar
+      mm.visible=show;mm.position.set(-mp.x/k,mp.y/k,-mp.z/k);mm.rotation.set(0,0,ang);FPV.magHand=hand>0.99&&show;
+      if(hand>0){const rq=new T.Quaternion().setFromAxisAngle(_AZ,ang),gp=mp.clone().add((dir>0?new T.Vector3(0,H*.2,(an.userData.magGW||.06)*k*.25):new T.Vector3(0,-H*.5,0)).applyQuaternion(rq)),hW=L2W(gp),pAl=DIR((dir>0?new T.Vector3(-.7,.5,0):new T.Vector3(-.6,.1,-.8)).applyQuaternion(rq)),pPa=DIR((dir>0?new T.Vector3(0,-.35,-1):new T.Vector3(0,1,0)).applyQuaternion(rq)),
         pW=hW.clone().addScaledVector(pPa,-.026*VM.as).addScaledVector(pAl,-.06*VM.as);lW.lerp(pW,hand);lAl.lerp(pAl,hand).normalize();lPa.lerp(pPa,hand).normalize()}}
     else{mm.visible=true;mm.position.copy(hm);mm.rotation.set(0,0,0)}}
+  else if(rk>=0&&(D.rl==='heavy'||D.rl==='rev')){
+    // v5 (rig fase 3): Moedor troca a caixa de munição do lado esquerdo; Trovão recebe um carregador rápido de 6 balas pelo lado, com o cotovelo baixo.
+    // Mecanismo em 3 estados: aberto (arma girada mostrando o lado), recebendo (a peça na abertura) e fechado (a arma volta com um tranco).
+    const hv=D.rl==='heavy',P=FPV.rlp||(FPV.rlp=vmRlPiece(hv,sideOf(me.char)==='r',gs));if(P.parent!==an)an.add(P);
+    const home=P.userData.home,outD=new T.Vector3(0,hv?-.35:-.1,1).normalize(),far=an.worldToLocal(C2W(new T.Vector3(-.3,-.55,-.2))),near=home.clone().addScaledVector(outD,hv?.07:.06);
+    let pp=home.clone(),vis=true,hk=0;
+    if(hv){if(rk<.12)hk=sm(rk/.12);else if(rk<.18)hk=1;else if(rk<.3){hk=1;pp=home.clone().lerp(near,sm((rk-.18)/.12))}else if(rk<.42){hk=1;const t=sm((rk-.3)/.12);pp=near.clone().lerp(far,t);vis=t<.85}
+      else if(rk<.56){hk=1;const t=sm((rk-.42)/.14);pp=far.clone().lerp(near,t);vis=t>.12}else if(rk<.7){hk=1;pp=near.clone().lerp(home,sm((rk-.56)/.14))}else if(rk<.8)hk=1;else hk=1-sm((rk-.8)/.14)}
+    else{if(rk<.25){hk=sm(rk/.15);const t=sm(rk/.25);pp=far.clone().lerp(near,t);vis=t>.1}else if(rk<.82){hk=1;pp=near.clone().lerp(home,sm((rk-.25)/.2));vis=rk<.5}else{hk=1-sm((rk-.82)/.14);pp=home.clone();vis=false}}
+    P.visible=true;P.position.copy(pp);if(hv)P.children.forEach(c=>c.visible=vis);else P.userData.load.visible=vis;
+    if(hk>0){const pAl=DIR(new T.Vector3(-.4,.2,-.9)),pPa=DIR(new T.Vector3(0,.15,-1)),pW=L2W(pp.clone().addScaledVector(outD,P.userData.r||.02)).addScaledVector(pPa,-.025).addScaledVector(pAl,-.06*VM.as);lW.lerp(pW,hk);lAl.lerp(pAl,hk).normalize();lPa.lerp(pPa,hk).normalize()}
+    st.lowElbow=hv?0:hk}
   else if(rk>=0){// sem peça separada: a mão de apoio trabalha embaixo da arma (balas, bomba, cartuchos)
     const t=sm(rk/.12)*(1-sm((rk-.86)/.14)),bump=Math.sin(rk*Math.PI*8)*.012*t,p=gs.grip.clone().lerp(gs.sup,.45).add(new T.Vector3(0,-.04*t+bump,.02*t));
     const pAl=DIR(new T.Vector3(-.5,.3,-.8)),pPa=DIR(new T.Vector3(0,.8,.5)),pW=L2W(p).addScaledVector(pPa,-.03).addScaledVector(pAl,-.07*VM.as);lW.lerp(pW,t);lAl.lerp(pAl,t).normalize();lPa.lerp(pPa,t).normalize()}
-  if(me.shellRl&&me.reload>0){const t=clamp(1-me.reload/rlT,0,1),u=t<.55?t/.55:1-(t-.55)/.45,ee=u*u*(3-2*u),p=gs.grip.clone().lerp(gs.sup,.35).add(new T.Vector3(0,-.12*(1-ee),.03));
-    const pW=L2W(p),pAl=DIR(new T.Vector3(-.4,.6,-.6)),pPa=DIR(new T.Vector3(0,.7,.7));lW.copy(pW).addScaledVector(pPa,-.03).addScaledVector(pAl,-.07*VM.as);lAl.copy(pAl);lPa.copy(pPa)}
+  // R09 (rig fase 3): uma carga visível por ciclo (Martelo, Falcão): o cartucho vem entre os dedos, a ponta entra na abertura, a mão empurra e volta vazia.
+  // Um ciclo = uma unidade creditada (o jogo soma 1 no fim de cada ciclo). O último ciclo volta direto ao apoio. Coice: dois cartuchos no tempo da recarga.
+  {const coice=D.pump&&!W_.shell&&rk>=0,shellOn=(me.shellRl&&me.reload>0)||coice;let sh=FPV.shell;
+   if(shellOn&&gs.port){if(!sh){sh=FPV.shell=new T.Group();const c=new T.Mesh(new T.CylinderGeometry(.013,.013,.05,10),M(sideOf(me.char)==='r'?0x8cff3a:0xd8302a,{roughness:.45,emissive:sideOf(me.char)==='r'?0x1c4008:0x300806}));c.position.y=.008;const bs=new T.Mesh(new T.CylinderGeometry(.014,.014,.016,10),M(0xc9a24a,{metalness:.8,roughness:.3}));bs.position.y=-.02;sh.add(c,bs);sh.userData.L=.066}
+     if(sh.parent!==an)an.add(sh);
+     let t,last,first;if(coice){const c2=rk<.5?0:1;t=clamp((rk-(c2?.5:.06))/.42,0,1);first=c2===0;last=c2===1}else{t=clamp(1-me.reload/rlT,0,1);last=me.rlStop||me.mag+1>=W_.mag||me.res<=1}
+     if(!coice){if(!st.shStarted){st.shStarted=true;st.shFirstMag=me.mag}first=me.mag===st.shFirstMag}
+     const L=sh.userData.L,pd=gs.portDir,port=gs.port,app=port.clone().addScaledVector(pd,-L*.9),inn=port.clone().addScaledVector(pd,L*.35),below=an.worldToLocal(C2W(new T.Vector3(-.16,-.5,-.25)));
+     let spos,vis=true,hk=1;
+     if(t<.42){const e_=sm(t/.42);spos=below.clone().lerp(app,e_);if(first)hk=sm(t/.18)}
+     else if(t<.78){spos=app.clone().lerp(inn,sm((t-.42)/.36));vis=t<.74}
+     else{const e_=sm((t-.78)/.22);spos=inn.clone().lerp(last?gs.sup:below,e_);vis=false;if(last)hk=1-e_}
+     sh.visible=vis;sh.position.copy(spos);sh.quaternion.setFromUnitVectors(_AY,pd);
+     const pAl=DIR(pd.clone()),pPa=DIR(pd.y!==0?new T.Vector3(0,0,1):new T.Vector3(0,1,0)),pW=L2W(spos.clone().addScaledVector(pd,-L*.55)).addScaledVector(pPa,-.02).addScaledVector(pAl,-.06*VM.as);
+     lW.lerp(pW,hk);lAl.lerp(pAl,hk).normalize();lPa.lerp(pPa,hk).normalize()}
+   else{if(sh)sh.visible=false;if(!(me.shellRl&&me.reload>0))st.shStarted=false}}
   // granada: a mão de apoio solta a arma, lança e volta (a mão dominante continua na pega)
   if(st.thrT<.55){const t=st.thrT/.55,out=sm(t/.25)*(1-sm((t-.7)/.3)),arc=C2W(new T.Vector3(-.3+t*.18,-.16+Math.sin(t*Math.PI)*.1,-.42-t*.2)),al=C2W(new T.Vector3(.0,1,-.6)).sub(C2W(new T.Vector3())).normalize(),pa=C2W(new T.Vector3(.3,0,-1)).sub(C2W(new T.Vector3())).normalize();
     lW.lerp(arc,out);lAl.lerp(al,out).normalize();lPa.lerp(pa,out).normalize()}
   V.root.position.set(0,(VM.shR[1]+VM.shL[1])/2-.06,(VM.shR[2]+VM.shL[2])/2+.06).sub(V.sp2);V.root.updateMatrixWorld(true);
   const cq=FPV.g.getWorldQuaternion(_vq3),S_R=C2W(_vv[0].set(VM.shR[0]*AF,VM.shR[1],VM.shR[2])),S_L=C2W(_vv[1].set(VM.shL[0]*AF,VM.shL[1],VM.shL[2]));
   vmArm(V,'Right',S_R,rW,_vv[2].set(.75,-1,.25).applyQuaternion(cq),rAl,rPa);
-  vmArm(V,'Left',S_L,lW,_vv[2].set(-.8,-1,.2).applyQuaternion(cq),lAl,lPa)}
+  const le=rk>=0?(st.lowElbow||0):0;st.lowElbow=0;vmArm(V,'Left',S_L,lW,_vv[2].set(-.8+.5*le,-1,.2-.15*le).applyQuaternion(cq),lAl,lPa);if(FPV.rlp&&rk<0){FPV.rlp.position.copy(FPV.rlp.userData.home);if(FPV.rlp.userData.load)FPV.rlp.userData.load.visible=false;else FPV.rlp.children.forEach(c=>c.visible=true)}}
 
 // rig fase 2 (terceira pessoa): na recarga a peça acompanha a mão de apoio (pega, tira, guarda, traz a nova, encaixa); nunca duas peças
 function rigMagFollow(f,h){const W_=WEAP[f.prim],a=h.smA&&h.smA[f.prim];if(!a||!a.userData.mag||f.shellRl||SMD[a.userData.sm].rl!=='mag'||!h.B.LeftHand||f.cur!=='prim')return;
   const R=(W_.reload||1)*((f.fx&&f.fx.rel)||1),k=clamp(1-f.reload/R,0,1),mm=a.userData.mag,hm=a.userData.magHome,wrap=a.userData.wrap;
-  const w=h.rs.thrT<.7?0:k<.12?0:k<.2?(k-.12)/.08:k<.6?1:k<.7?1-(k-.6)/.1:0;if(w<=0){mm.position.copy(hm);mm.visible=true;return}
+  const w=h.rs.thrT<.7?0:k<.14?0:k<.18?(k-.14)/.04:k<.56?1:k<.7?1-(k-.56)/.14:0;if(w<=0){mm.position.copy(hm);mm.visible=true;return}
   const B=h.B;B.LeftHand.getWorldPosition(_rv);B.LeftForeArm.getWorldPosition(_rv3);_rv3.subVectors(_rv,_rv3).normalize();_rv.addScaledVector(_rv3,.06);
   a.updateWorldMatrix(true,true);wrap.worldToLocal(_rv);mm.position.copy(hm).lerp(_rv,w);mm.visible=!(k>.38&&k<.46)}
 function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;ensureChar(charId);const h=rigFor(charId)&&C.rigSrc?makeRig(C):C.kind==='parts'&&C.parts?makeParts(C):C.kind==='gltf'&&C.src?makeGltf(C):makeProc(C.kind==='proc'?C:CHARS.ninja,false);h.side=sideOf(charId);return h}
@@ -4978,7 +5048,7 @@ function fpvTick(dt,on){
   {const par=rig2On()?FP2.cam:camera;if(FPV.g.parent!==par)par.add(FPV.g)}
   const k=on?(v2?'v2:'+me.prim+':'+me.char:me.shieldItem?'shield':me.use&&me.use.gun?'i:'+me.use.id:me.cur==='prim'?'g:'+me.prim+':'+sideOf(me.char):'m:'+me.mel):'';
   if(k!==FPV.k){FPV.k=k;while(FPV.g.children.length)FPV.g.remove(FPV.g.children[0]);
-    FPV.sm=null;FPV.smL=null;FPV.tip=null;FPV.arms=null;FPV.piv=null;
+    FPV.sm=null;FPV.smL=null;FPV.tip=null;FPV.arms=null;FPV.piv=null;FPV.rlp=null;FPV.shell=null;
     if(v2)vmBuild();
     else if(on&&me.shieldItem){const g=new T.Group();g.position.set(-.26,.27,0);const mat=M(0x3a4a58,{metalness:.5,roughness:.4}),rim=M(0x1e2730,{metalness:.6});
       const low=new T.Mesh(boxGeo(.95,.55,.03),mat);low.position.set(0,-.62,-.46);const top=new T.Mesh(boxGeo(.95,.3,.03),mat);top.position.set(0,.26,-.46);

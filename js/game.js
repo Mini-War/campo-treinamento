@@ -13,8 +13,8 @@ const SKILLS=false; // habilidade de clones guardada (desligada por enquanto)
 
 /* =================== configurações =================== */
 const KEY='campoTreino.v1';
-const DEF_LAYOUT={rotL:[.6,.55],rotR:[.72,.55],item:[.83,.36],item2:[.83,.18],shop:[.25,.3],streak:[.5,.62],gswap:[.665,.36],stick:[.15,.72],fire:[.85,.70],scope:[.69,.72],jump:[.945,.88],skill:[.945,.5],grenade:[.73,.5],reload:[.75,.9],swap:[.945,.27],action:[.6,.5],crouch:[.865,.95],prone:[.635,.93]};
-const BASE={rotL:62,rotR:62,item:60,item2:56,streak:58,gswap:44,stick:150,fire:96,scope:62,jump:70,skill:64,grenade:62,shop:62,reload:58,swap:58,action:66,crouch:54,prone:50};
+const DEF_LAYOUT={freelook:[.42,.9],rotL:[.6,.55],rotR:[.72,.55],item:[.83,.36],item2:[.83,.18],shop:[.25,.3],streak:[.5,.62],gswap:[.665,.36],stick:[.15,.72],fire:[.85,.70],scope:[.69,.72],jump:[.945,.88],skill:[.945,.5],grenade:[.73,.5],reload:[.75,.9],swap:[.945,.27],action:[.6,.5],crouch:[.865,.95],prone:[.635,.93]};
+const BASE={freelook:56,rotL:62,rotR:62,item:60,item2:56,streak:58,gswap:44,stick:150,fire:96,scope:62,jump:70,skill:64,grenade:62,shop:62,reload:58,swap:58,action:66,crouch:54,prone:50};
 const MODEN={bomba:'Plante a bomba',tdm:'Mata-mata em equipe',dm:'Todos contra todos',zombi:'Zumbis 3×3',ctf:'Capturar a bandeira',dom:'Domínio',rei:'Caça ao rei',infec:'Infecção',coop:'Sobrevivência',mmb:'Mata-mata estilo bomba'};
 const MODED={bomba:'Ataque leva a bomba até o local A ou B. Defesa impede ou desarma. Sem renascer na rodada. Compra de armas a cada rodada. 12 rodadas de cada lado; vence quem fizer 13. Em 12 a 12, prorrogação: uma rodada de cada lado até alguém abrir 2 de vantagem.',tdm:'Dois times. Cada abate vale um ponto. Tem loja de armas.',dm:'Cada um por si. Tem loja de armas.',zombi:'Humanos contra zumbis em rodadas. Vence quem ganhar 3.',ctf:'Roube a bandeira do outro time e leve para a sua base. 3 capturas vencem.',dom:'Domine os pontos A, B e C. Cada ponto dá 1 ponto por segundo. 150 vencem.',rei:'Cada time tem um rei com mais vida. Derrube o rei inimigo para vencer a rodada.',infec:'Todos começam humanos. Um vira zumbi e quem ele pegar também vira.',coop:'Você e seus amigos contra ondas de zumbis e feras.'};
 const MODES=['tdm','dm','bomba','mmb','zombi','ctf','dom','rei','infec','coop'];
@@ -4804,7 +4804,7 @@ function visuals(dt,t){
     if(!f.alive&&(f.model.type==='gltf'||f.model.type==='rig')&&f.model.g.visible){f.deadT+=dt*(f===me?0:1);if(f.deadT>(f.model.type==='rig'?2.2:1.6)&&f.kind!=='remote'){f.model.g.visible=false;f.shadow.visible=false}}
     poseHero(f,dt);
   }
-  const fp=!!(mode&&(S.fpv||bombStyle()||mode==='editor')&&me.alive&&!RP.on);fpvTick(dt,fp&&mode!=='editor');
+  const fp=!!(mode&&(S.fpv||bombStyle()&&G.mode!=='campo'||mode==='editor')&&me.alive&&!RP.on&&!FL.view());fpvTick(dt,fp&&mode!=='editor');
   if(mode){const h_=me.model,legsOnly=fp&&me.alive&&(h_.type==="parts"||h_.type==='rig')&&me.stance!==2&&!(me.zoom&&WEAP[me.prim].scope);
     me.model.g.visible=((me.alive||((me.model.type==='gltf'||me.model.type==='rig')&&me.deadT<1.6))&&!(me.zoom&&WEAP[me.prim].scope&&fov<40)&&!fp)||legsOnly;
     if(h_.type==='rig'){const sp=h_.B.Spine1;if(sp)sp.scale.setScalar(legsOnly?.001:1);for(const a of h_.arms)a.visible=!legsOnly;h_.inner.position.z=legsOnly?.22:0}
@@ -4830,8 +4830,10 @@ function visuals(dt,t){
     camPos.copy(pivot).addScaledVector(back,dist);camPos.y+=scope||fp?0:.25;
     const ce=rayWorld(pivot,_ld.set(0,1,0),3);if(camPos.y>pivot.y+ce-.15)camPos.y=pivot.y+ce-.15;
     camera.position.copy(camPos);
+    const flo=FL.view()&&!DRN.on;if(flo!==FL._c){FL._c=flo;document.body.classList.toggle('flview',flo)}
+    if(flo){const a=me.yaw+FL.yaw+(FL.front?Math.PI:0),pp=clamp(.25+FL.pitch,-.6,1.2),H=new T.Vector3(me.pos.x,me.pos.y+me.eye*.8,me.pos.z),dv=new T.Vector3(Math.sin(a)*Math.cos(pp),Math.sin(pp),Math.cos(a)*Math.cos(pp));let dd=3.4;const kk=rayWorld(H,dv,dd+.3);if(kk<dd+.2)dd=Math.max(.6,kk-.3);camera.position.copy(H).addScaledVector(dv,dd);FL.H=H}
     if(shake>0){camera.position.x+=rnd(-1,1)*shake*.3;camera.position.y+=rnd(-1,1)*shake*.3;shake=Math.max(0,shake-dt*1.6)}
-    camera.lookAt(pivot.x+camDir.x*20,pivot.y+camDir.y*20,pivot.z+camDir.z*20);
+    if(flo)camera.lookAt(FL.H);else camera.lookAt(pivot.x+camDir.x*20,pivot.y+camDir.y*20,pivot.z+camDir.z*20);
     if(window.__camOv)window.__camOv(camera,me);   // só para testes (gravação da comparação)
     camDir.set(pivot.x+camDir.x*20-camPos.x,pivot.y+camDir.y*20-camPos.y,pivot.z+camDir.z*20-camPos.z).normalize();
     if(!me.alive&&KCAM.t>0&&KCAM.f){
@@ -5791,9 +5793,15 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 /* =================== entrada =================== */
 const ptr=new Map();
 const canPlay=()=>mode&&!paused&&me.alive&&!overlayOpen()&&!editing;
-function look(dx,dy,k){const z=me.zoom?fov/66:1;me.yaw-=dx*k*S.sens*z;me.pitch=clamp(me.pitch-(S.invert?-dy:dy)*k*S.sens*z,-1.05,1.1)}
+function look(dx,dy,k){if(FL.hold){FL.yaw-=dx*k*1.2;FL.pitch=clamp(FL.pitch+dy*k*1.2,-.85,.95);FL.moved+=Math.abs(dx)+Math.abs(dy);return}const z=me.zoom?fov/66:1;me.yaw-=dx*k*S.sens*z;me.pitch=clamp(me.pitch-(S.invert?-dy:dy)*k*S.sens*z,-1.05,1.1)}
 function toggleZoom(){if(me.cur==='prim'&&(WEAP[me.prim].scope||WEAP[me.prim].ads)&&me.reload<=0){me.qsOff=0;if(WEAP[me.prim].scope){if(!me.zoom){me.zoom=true;me.zLv=1}else if(me.zLv!==2&&!WEAP[me.prim].zl1)me.zLv=2;else{me.zoom=false;me.zLv=0}}else me.zoom=!me.zoom;sfx.zoom()}}
+// câmera livre (botão do olho com setas): segurar e arrastar gira a câmera em volta do boneco (a mira continua na frente);
+// soltar volta para trás do boneco. Tocar sem arrastar liga/desliga a câmera fixa de frente.
+const FL={hold:false,yaw:0,pitch:0,moved:0,front:false,view(){return this.hold||this.front}};
+function flDown(){FL.hold=true;FL.moved=0}
+function flUp(){FL.hold=false;if(FL.moved<12){FL.front=!FL.front;sub(FL.front?'Câmera de frente (toque de novo para voltar)':'Câmera normal',1.2)}FL.yaw=0;FL.pitch=0}
 function act(a,down){
+  if(a==='freelook'){if(down)flDown();else flUp();return}
   if(mode&&mode!=='editor'){if(me.invis>0&&down&&a!=='item')me.invis=0;
     if(DRN.on){if(a==='jump'){DRN.up=down;return}if(a==='crouch'){DRN.down=down;return}if(a==='fire'){press.fire=down;return}if((a==='item'||a==='item2')&&down){droneEnd();return}return}
     if(a==='rotL'||a==='rotR'){if(down&&me.use&&me.use.place)me.use.rot+=(a==='rotL'?1:-1)*Math.PI/8;return}
@@ -5835,6 +5843,7 @@ for(const el of hmEls){
 }
 addEventListener('pointermove',e=>{
   const p=ptr.get(e.pointerId);if(!p)return;
+  if(p.kind==='btn'&&p.id==='freelook'){const dx=e.clientX-p.x,dy=e.clientY-p.y;FL.yaw-=dx*.009;FL.pitch=clamp(FL.pitch+dy*.007,-.85,.95);FL.moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;return}
   if(p.kind==='look'||(p.kind==='btn'&&(p.id==='fire'||p.id==='grenade'))){look(e.clientX-p.x,e.clientY-p.y,.0058);p.x=e.clientX;p.y=e.clientY}
   else if(p.kind==='stick')setStick(p,e.clientX,e.clientY);
   else if(p.kind==='drag'){const x=clamp(e.clientX/innerWidth,.03,.97),y=clamp(e.clientY/innerHeight,.05,.95);S.layout[p.id]=[x,y];p.el.style.left=x*innerWidth+'px';p.el.style.top=y*innerHeight+'px'}
@@ -5862,7 +5871,7 @@ addEventListener('keydown',e=>{if(mode==='mp'&&$('chatMenu').classList.contains(
   if(mode==='editor'&&!(e.target.tagName==='INPUT')){keys.add(e.code);if(/^Digit[1-5]$/.test(e.code)){ED3.sel=+e.code.slice(5)-1;edBar()}else if(e.code==='KeyE')edInv(!$('edInv').classList.contains('show'));else if(e.code==='KeyF'){ED3.fly=!ED3.fly;edBar()}else if(e.code==='Space')e.preventDefault();return}
   if(e.code===KEYB('board')&&mode){e.preventDefault();document.body.classList.add('showboard');return}
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||!canPlay())return;
-  keys.add(e.code);if(e.repeat)return;if(e.code===KEYB('fpv')){S.fpv=!S.fpv;save();sub(S.fpv?'Primeira pessoa':'Terceira pessoa',1)}
+  keys.add(e.code);if(e.repeat)return;if(e.code==='KeyV'&&mode){flDown();return}if(e.code===KEYB('fpv')){S.fpv=!S.fpv;save();sub(S.fpv?'Primeira pessoa':'Terceira pessoa',1)}
   if(me.use&&me.use.place&&(e.code==='KeyQ'||e.code==='KeyE')){e.preventDefault();act(e.code==='KeyQ'?'rotL':'rotR',true);return}
   for(const a of ['shop','jump','reload','swap','grenade','action','skill','scope','crouch','prone','streak','item','item2'])if(e.code===KEYB(a)){e.preventDefault();act(a,true)}
   if(e.code===KEYB('drop'))throwCur(me);
@@ -5870,7 +5879,7 @@ addEventListener('keydown',e=>{if(mode==='mp'&&$('chatMenu').classList.contains(
   if(G.mode==='campo'){if(e.code===KEYB('dumAdd'))dummyAdd(false);if(e.code===KEYB('dumAlly'))dummyAdd(true);if(e.code===KEYB('dumDel'))dummyRemove(false);if(e.code===KEYB('campoItems'))openCampoItems()}
   if(e.code===KEYB('main'))swapWeapon(me,'main');if(e.code===KEYB('sec'))swapWeapon(me,'sec');if(e.code===KEYB('mel'))swapWeapon(me,'mel');if(e.code==='Digit4'||e.code===KEYB('gswap'))cycleNade(me);
 });
-addEventListener('keyup',e=>{keys.delete(e.code);if(e.code===KEYB('board'))document.body.classList.remove('showboard');if(e.code===KEYB('action'))act('action',false);if(e.code===KEYB('jump'))act('jump',false);if(e.code===KEYB('crouch'))act('crouch',false);if(e.code===KEYB('grenade'))act('grenade',false)});
+addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyV'&&FL.hold){flUp()}if(e.code===KEYB('board'))document.body.classList.remove('showboard');if(e.code===KEYB('action'))act('action',false);if(e.code===KEYB('jump'))act('jump',false);if(e.code===KEYB('crouch'))act('crouch',false);if(e.code===KEYB('grenade'))act('grenade',false)});
 addEventListener('blur',clearInput);
 
 /* =================== Plante a Bomba: classes e itens =================== */
@@ -6316,5 +6325,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS},RIG,twin,rebuildModel,rigRebuild,rigPose,rigSockets,poseHero};
+window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={FL,obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS},RIG,twin,rebuildModel,rigRebuild,rigPose,rigSockets,poseHero};
 }

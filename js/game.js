@@ -3134,7 +3134,7 @@ const GSOCK={
 // tira os triângulos de dentro do tubo da luneta (tampas da lente) para a câmera enxergar através dela
 function hollowSight(geo,w,hh,sg){const pos=geo.attributes.position,idx=geo.index?geo.index.array:null,n=idx?idx.length:pos.count,keep=[],ay=sg.v*hh,az=(sg.zc||0)*hh,x0=sg.u0*w,x1=sg.u1*w;
   for(let t=0;t<n;t+=3){const a=idx?idx[t]:t,b=idx?idx[t+1]:t+1,c=idx?idx[t+2]:t+2,cx=(pos.getX(a)+pos.getX(b)+pos.getX(c))/3;
-    if(cx>x0-w*.015&&cx<x1+w*.015){const cy=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3,cz=(pos.getZ(a)+pos.getZ(b)+pos.getZ(c))/3,k=clamp((cx-x0)/(x1-x0),0,1),r=(sg.r0+(sg.r1-sg.r0)*k)*hh*.93;if(Math.hypot(cy-ay,cz-az)<r)continue}
+    if(cx>x0-w*.03&&cx<x1+w*.03){const cy=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3,cz=(pos.getZ(a)+pos.getZ(b)+pos.getZ(c))/3,k=clamp((cx-x0)/(x1-x0),0,1),r=(sg.r0+(sg.r1-sg.r0)*k)*hh*1.24;if(Math.hypot(cy-ay,cz-az)<r)continue}
     keep.push(a,b,c)}
   const g=new T.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex(keep);g.boundingBox=geo.boundingBox;g.boundingSphere=geo.boundingSphere;return g}
 SMF.hollow={};
@@ -3152,6 +3152,17 @@ function gsockBuild(key,anim,wrap,w,hh,k,src,fp){const D=SMD[key],G=GSOCK[key]||
   else{gs.sight={rear:A(gu+.1,.5),front:A(gu+.3,.5),r:0,none:true};gs.part=G.part||(D.mag?'pente':'balas');anim.userData.gs=gs;return gs}
   const zc=(sg.zc||0)*hh;gs.sight={rear:A(sg.u0,sg.v,zc),front:A(sg.u1,sg.v,zc),r:sg.r1*hh*k,proc:!!sg.proc};
   const r1=sg.r1*hh;
+  // luneta do modelo trocada por um tubo limpo (o pedaço original foi recortado com folga): tubo, aros, ocular e retículo
+  if(!sg.proc){const r0=sg.r0*hh,L=(sg.u1-sg.u0+.06)*w,tb=new T.Group(),met=M(0x1d2026,{metalness:.7,roughness:.35}),inn=M(0x07080a,{roughness:1,side:T.BackSide}),acc=M(0x3a3f48,{metalness:.8,roughness:.3});
+    const out=new T.Mesh(new T.CylinderGeometry(r1*1.22,r0*1.22,L,28,1,true),met);tb.add(out);
+    // parede interna invisível que só grava profundidade: de dentro, o que fica atrás dela (pedaços da arma) some e aparece o cenário
+    {const inT=new T.Mesh(new T.CylinderGeometry(r1*1.02,r0*1.02,L*1.01,28,1,true),new T.MeshBasicMaterial({colorWrite:false,side:T.BackSide}));inT.renderOrder=-2;tb.add(inT);const fc=new T.Mesh(new T.CircleGeometry(r1*1.03,28),inT.material.clone());fc.material.side=T.DoubleSide;fc.rotation.x=Math.PI/2;fc.position.y=L/2;fc.renderOrder=-2;tb.add(fc)}
+    {const eye=new T.Mesh(new T.RingGeometry(r0*1.0,r0*1.5,32),Basic(0x050608,{side:T.DoubleSide}));eye.rotation.x=Math.PI/2;eye.position.y=-L/2-r0*.05;tb.add(eye)}
+    for(const [x,r,rr] of [[-L/2,r0,1.38],[L/2,r1,1.36]]){const rg=new T.Mesh(new T.TorusGeometry(r*1.25,r*.13,8,28),acc);rg.rotation.x=Math.PI/2;rg.position.y=x;tb.add(rg);const cap=new T.Mesh(new T.RingGeometry(r*1.02,r*1.22,28),met);cap.rotation.x=Math.PI/2;cap.position.y=x;cap.material=cap.material.clone();cap.material.side=T.DoubleSide;tb.add(cap)}
+    const knob=new T.Mesh(new T.CylinderGeometry(r1*.32,r1*.32,r1*.5,12),acc);knob.position.set(0,0,r1*1.3);knob.rotation.x=Math.PI/2;tb.add(knob);
+    const mount=new T.Mesh(boxGeo(r1*.9,L*.55,r1*.7),met);mount.position.set(r1*1.25,0,0);tb.add(mount);
+    tb.position.copy(Wl((sg.u0+sg.u1)/2,sg.v,zc));tb.rotation.z=-Math.PI/2;wrap.add(tb);gs.tube=tb;
+    const ln=Basic(0x050505,{transparent:true,opacity:.85,depthWrite:false,side:T.DoubleSide});for(const rz of [0,Math.PI/2]){const l=new T.Mesh(new T.PlaneGeometry(r0*2.1,r0*.014),ln);const hold=new T.Group();hold.rotation.y=Math.PI/2;l.rotation.z=rz;hold.add(l);hold.position.copy(Wl(sg.u0+.012,sg.v,zc));hold.renderOrder=3;l.renderOrder=3;wrap.add(hold)}}
   const lens=new T.Mesh(new T.CircleGeometry(r1*.84,24),Basic(0xaee9ff,{transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}));lens.rotation.y=Math.PI/2;lens.position.copy(Wl(sg.u1-.004,sg.v,zc));wrap.add(lens);
   const dot=new T.Mesh(new T.CircleGeometry(r1*.07,12),Basic(0xff2020,{side:T.DoubleSide,transparent:true,depthWrite:false}));dot.rotation.y=Math.PI/2;dot.position.copy(Wl(sg.u1-.009,sg.v,zc));dot.renderOrder=3;wrap.add(dot);
   const glow=new T.Mesh(new T.CircleGeometry(r1*.17,14),Basic(0xff3030,Object.assign({opacity:.3,side:T.DoubleSide},ADD)));glow.rotation.y=Math.PI/2;glow.position.copy(Wl(sg.u1-.008,sg.v,zc));glow.renderOrder=3;wrap.add(glow);
@@ -6351,8 +6362,8 @@ function placePortal(f,p,n){let q=portalsOf(f);if(!q){q={owner:f,a:null,b:null,t
 function portalTick(dt){for(const q of PAIRS.slice()){q.t-=dt;if(q.t<=0){if(q.owner===me)sub('Os portais fecharam',1.5);killPair(q);itemHud();continue}
   const A=q.a,Bp=q.b;for(const P of [A,Bp])if(P)P.g.rotation.z+=dt*.8;if(!A||!Bp)continue;
   for(const f of fighters){if(!f.alive||(f.ptCd||0)>time)continue;const v0=new T.Vector3(f.pos.x,f.pos.y+.9,f.pos.z);
-    for(const [P,Q] of [[A,Bp],[Bp,A]]){const v=v0.clone().sub(P.c),s_=v.dot(P.n),lv=v.clone().addScaledVector(P.n,-s_),vy_=lv.y;lv.y=0;const lat=lv.length(),inY=f.pos.y<P.c.y+.9&&f.pos.y+1.75>P.c.y-1.0;if(s_<.6&&s_>-.45&&lat<.85&&(Math.abs(P.n.y)>.6?Math.abs(vy_)<.85:inY)){
-      const out=Q.c.clone().addScaledVector(Q.n,.85);if(Q.n.y>.6)out.y=Q.c.y+.05;else out.y-=.9;out.y=Math.max(out.y,groundAt(out.x,out.z,out.y+1,.2));
+    for(const [P,Q] of [[A,Bp],[Bp,A]]){const v=v0.clone().sub(P.c),s_=v.dot(P.n),lv=v.clone().addScaledVector(P.n,-s_),vy_=lv.y;lv.y=0;const lat=lv.length(),inY=f.pos.y<P.c.y+.9&&f.pos.y+1.75>P.c.y-1.0;if(s_<1.2&&s_>-.45&&lat<.95&&(Math.abs(P.n.y)>.6?Math.abs(vy_)<.85:inY)){
+      const out=Q.c.clone().addScaledVector(Q.n,Math.abs(Q.n.y)>.6?.85:1.5);if(Math.abs(Q.n.y)<.6&&blockedAt(out.x,out.z,groundAt(out.x,out.z,out.y,.2),.35))out.copy(Q.c).addScaledVector(Q.n,1.05);if(Q.n.y>.6)out.y=Q.c.y+.05;else out.y-=.9;out.y=Math.max(out.y,groundAt(out.x,out.z,out.y+1,.2));
       burst(v0,0xffb84a,8,3);f.pos.copy(out);f.vy=0;f.ptCd=time+1;if(Math.abs(Q.n.y)<.6)f.yaw=Math.atan2(-Q.n.x,-Q.n.z);burst(f.pos.clone().setY(f.pos.y+1),0x3aa8ff,8,3);if(f===me)noise(.3,.15,'bandpass',600);if(f.bot)f.bot.path=null;break}}}}}
 
 /* ---- fios ---- */

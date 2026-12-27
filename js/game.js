@@ -4514,6 +4514,7 @@ function updateLocal(dt){
 const _ao=new T.Vector3(),_ad=new T.Vector3();
 function shotRay(){
   const eye=_ao.set(me.pos.x,me.pos.y+me.eye,me.pos.z);
+  if(camPos.distanceTo(eye)<.3)eye.y=camPos.y;   // primeira pessoa: o tiro sai da altura da câmera (5 cm acima do olho); antes, agachado atrás de caixa, você via por cima e a bala batia na caixa
   const skip=Math.max(.3,camPos.distanceTo(eye)*.95);const h=cast(camPos,camDir,skip,me);
   _ad.copy(h.p).sub(eye);if(_ad.lengthSq()<.04||_ad.dot(camDir)<0)_ad.copy(camDir);_ad.normalize();
   return {o:eye.clone(),d:_ad.clone()};

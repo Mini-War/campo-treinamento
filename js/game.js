@@ -5047,7 +5047,7 @@ function visuals(dt,t){
   const fp=!!(mode&&(S.fpv||bombStyle()&&G.mode!=='campo'||mode==='editor')&&me.alive&&!RP.on&&!FL.view());fpvTick(dt,fp&&mode!=='editor');
   const r2=rig2On();
   if(mode){const h_=me.model,legsOnly=fp&&me.alive&&(h_.type==="parts"||h_.type==='rig')&&me.stance!==2&&(r2||!(me.zoom&&WEAP[me.prim].scope));
-    me.model.g.visible=((me.alive||((me.model.type==='gltf'||me.model.type==='rig')&&me.deadT<1.6))&&(r2||!(me.zoom&&WEAP[me.prim].scope&&fov<40))&&!fp)||legsOnly;
+    me.model.g.visible=((me.alive||((me.model.type==='gltf'||me.model.type==='rig')&&me.deadT<1.6))&&(r2&&fp||!(me.zoom&&WEAP[me.prim].scope&&fov<40))&&!fp)||legsOnly;
     if(h_.type==='rig'){const sp=h_.B.Spine1;if(sp)sp.scale.setScalar(legsOnly?.001:1);for(const a of h_.arms)a.visible=!legsOnly;h_.inner.position.z=legsOnly?.22:0}
     if(h_.type==='parts'){if(h_.torso)h_.torso.visible=!legsOnly;for(const a of h_.arms)a.visible=!legsOnly;if(h_.legs&&legsOnly){const b=-.22;for(const l of h_.legs)l.position.z=b}else if(h_.legs)for(const l of h_.legs)l.position.z=0}}
   else{me.model.g.visible=true;me.pos.set(-1.45,.42,0);me.yaw=Math.PI-.25+Math.sin(t*.5)*.3;me.pitch=0;me.alive=true;me.ground=true;me.moveAmt=0}
@@ -5058,12 +5058,12 @@ function visuals(dt,t){
   // câmera
   const ads=me.zoom&&WEAP[me.prim].ads,scope=me.zoom&&WEAP[me.prim].scope;
   const wantFov=scope?(WEAP[me.prim].zl1?22:me.zLv===2?11:28):ads?(WEAP[me.prim].x2?33:WEAP[me.prim].cat==='fuzil'||WEAP[me.prim].dot?44:48):66;fov+=(wantFov-fov)*Math.min(1,dt*14);if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
-  document.body.classList.toggle('zoom',!!(scope&&fov<40&&!r2));updListener();
+  document.body.classList.toggle('zoom',!!(scope&&fov<40&&(!r2||!fp)));updListener();
   if(mode){
     const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),cp=Math.cos(me.pitch);
     camDir.set(-sy*cp,Math.sin(me.pitch),-cy*cp);
     // rig fase 2 (terceira pessoa): mirar só aproxima a câmera pela mesma linha de visão (a mira fica no mesmo ponto da parede)
-    const v2c=r2&&!fp&&!DRN.on;const side=fp?0:v2c?.8:scope?.25:ads?1.15:.8;
+    const v2c=r2&&!fp&&!DRN.on&&!scope;const side=fp?0:v2c?.8:scope?.25:ads?1.15:.8;
     let sd=side;if(!fp&&sd>0){const hd=new T.Vector3(me.pos.x,me.pos.y+me.eye,me.pos.z),rt=_ld.set(cy,0,-sy),hk=rayWorld(hd,rt,sd+.35);if(hk<sd+.3)sd=Math.max(0,hk-.35)}
     pivot.set(me.pos.x+cy*sd-(fp?sy*.12:0),me.pos.y+me.eye+(fp?.05:0),me.pos.z-sy*sd-(fp?cy*.12:0));
     if(DRN.on)pivot.copy(DRN.pos);

@@ -535,3 +535,6 @@ body.placing .ctl[data-id=fire] span{font-size:0}body.placing .ctl[data-id=fire]
 body.flview #cross,body.flview #crossc{visibility:hidden}
 /* rig fase 2: mirando pela óptica em primeira pessoa, a marca de mira some (o ponto luminoso fica dentro da lente) */
 body.adsfp #cross{display:none}
+
+/* no celular os botões de item já mostram o item: some a faixa com as teclas H/Y */
+body:not(.desk) #itemChip{display:none!important}

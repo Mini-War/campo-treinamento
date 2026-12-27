@@ -1000,12 +1000,33 @@ function convexCol(m,y0,fr,k,mt){k=k||1;m.updateMatrixWorld(true);const P=m.geom
     const x0=Math.max(A[0],B_[0]),x1=Math.min(A[1],B_[1]),z0=Math.max(A[2],B_[2]),z1=Math.min(A[3],B_[3]);if(x0>=x1||z0>=z1)continue;
     const cx=(x0+x1)/2,cz=(z0+z1)/2,hx=(x1-x0)/2*k,hz=(z1-z0)/2*k;for(const [a,b] of [[.92,.38],[.38,.92],[.7,.7]])boxes.push({minX:cx-hx*a,maxX:cx+hx*a,minY:ya-y0<.6?y0:ya,maxY:yb,minZ:cz-hz*b,maxZ:cz+hz*b,mt})}
 }
+// céu de espaço que acompanha a câmera (raio 95 m: cabe no camera.far até no modo eco; sem neblina; desenhado antes de tudo, como fundo)
+// o = {planets:[[dx,dy,dz,raio,cor,anel?],...], neb:[[dx,dy,dz,tamanho,cor],...]} (direções; a distância é fixa)
+function spaceSky(o){o=o||{};const R=95,objs=[],follow=m=>{m.frustumCulled=false;m.onBeforeRender=(r_,s_,cam)=>{m.matrixWorld.copy(m.matrix);const e=m.matrixWorld.elements,c=cam.matrixWorld.elements;e[12]+=c[12];e[13]+=c[13];e[14]+=c[14]};world.add(m);objs.push(m)};
+  const sr=n=>{const x=Math.sin(n*12.9898+o.seed*7.13)*43758.5453;return x-Math.floor(x)};o.seed=o.seed||1;
+  {const n=1400,a=new Float32Array(n*3),cl=new Float32Array(n*3);for(let i=0;i<n;i++){const u=sr(i)*2-1,t=sr(i+5000)*Math.PI*2,q=Math.sqrt(1-u*u);a[i*3]=Math.cos(t)*q*R;a[i*3+1]=u*R;a[i*3+2]=Math.sin(t)*q*R;
+     const b=.45+sr(i+9000)*.55,w=sr(i+13000);cl[i*3]=b*(w>.85?1:w<.12?.75:.95);cl[i*3+1]=b*(w<.12?.85:.95);cl[i*3+2]=b*(w>.85?.75:1)}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('color',new T.BufferAttribute(cl,3));
+   const st=new T.Points(g,new T.PointsMaterial({size:1.6,sizeAttenuation:false,vertexColors:true,fog:false,depthWrite:false}));st.renderOrder=-30;follow(st)}
+  for(const [dx,dy,dz,sz,col] of o.neb||[]){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),cc=new T.Color(col);
+    for(let k=0;k<7;k++){const x=40+sr(k+77)*48,y=40+sr(k+88)*48,r=26+sr(k+99)*34,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${cc.r*255|0},${cc.g*255|0},${cc.b*255|0},.32)`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}
+    const m=new T.Mesh(new T.PlaneGeometry(sz,sz),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),blending:T.AdditiveBlending,depthWrite:false,fog:false,side:T.DoubleSide}));
+    const d=new T.Vector3(dx,dy,dz).normalize();m.position.copy(d).multiplyScalar(R*.97);m.lookAt(0,0,0);m.renderOrder=-29;follow(m)}
+  for(const [dx,dy,dz,r,col,ring] of o.planets||[]){const d=new T.Vector3(dx,dy,dz).normalize(),grp=new T.Group();
+    const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d'),cc=new T.Color(col);
+    for(let y=0;y<128;y++){const k=.78+.22*Math.sin(y*.21+sr(y)*.8);g.fillStyle=`rgb(${cc.r*255*k|0},${cc.g*255*k|0},${cc.b*255*k|0})`;g.fillRect(0,y,256,1)}
+    const pm=new T.Mesh(new T.SphereGeometry(r,32,20),new T.MeshLambertMaterial({map:new T.CanvasTexture(c),fog:false,depthWrite:false}));pm.position.copy(d).multiplyScalar(R*.8);pm.renderOrder=-27;
+    pm.material.emissive=new T.Color(col).multiplyScalar(.18);follow(pm);
+    if(ring){const rm=new T.Mesh(new T.RingGeometry(r*1.35,r*2,48),new T.MeshBasicMaterial({color:ring,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,fog:false,opacity:.55}));rm.position.copy(pm.position);rm.rotation.set(1.2,.25,.3);rm.renderOrder=-28;follow(rm)}}
+  return objs}
 /* ----- Véspera: nave-mãe de 3 andares, feita a partir da planta do jogador (o visual vem do Blender: models/mapas/vespera.glb) ----- */
 const vFloor=y=>y<6?0:y<14?1:2;
 function buildVespera(){
   clearWorld();mapName='vespera';const D=window.VESPERA_DATA;if(!D){buildMoon();return}
   const F=D.F;BOUNDS=D.bounds?{x:D.bounds[0],z:D.bounds[1]}:{x:42,z:52};scene.background=new T.Color(0x05080f);scene.fog=new T.Fog(0x05080f,30,90);amb.intensity=.75;hemi.intensity=.9;
-  const w0=world;gltfLoader.load('models/mapas/vespera.glb',g=>{if(world!==w0)return;g.scene.traverse(o=>{if(o.isMesh){const m=o.material;if(m.map)m.map.encoding=T.sRGBEncoding;if(m.emissiveMap){m.emissiveMap.encoding=T.sRGBEncoding;m.emissive=new T.Color(1,1,1);m.emissiveIntensity=1.3}m.metalness=Math.min(m.metalness||0,.35)}});world.add(g.scene)});
+  // céu lá fora (aparece pela Brecha e por futuras janelas): planeta laranja com anel atrás da popa, nebulosa e um planeta azul do lado da proa
+  spaceSky({seed:3,neb:[[.35,.15,1,120,0x8a2a6a],[-.6,.3,.8,90,0x2a3a8a],[.2,.4,-1,110,0x3a2a7a]],planets:[[.45,.22,1,11,0xd98a4a,0xe6c9a0],[-.5,.25,-1,16,0x3a6bd5,0]]});
+  const w0=world;gltfLoader.load('models/mapas/vespera.glb',g=>{if(world!==w0)return;g.scene.traverse(o=>{if(o.isMesh){const m=o.material;if(m.map)m.map.encoding=T.sRGBEncoding;if(m.emissiveMap){m.emissiveMap.encoding=T.sRGBEncoding;m.emissive=new T.Color(1,1,1);m.emissiveIntensity=1.3}m.metalness=Math.min(m.metalness||0,.35)}});world.add(g.scene);vBreachModel(g.scene)});
   // colisão (as mesmas medidas que o Blender usou)
   const B=(x0,y0,z0,x1,y1,z1,mt)=>boxes.push({minX:Math.min(x0,x1),maxX:Math.max(x0,x1),minY:y0,maxY:y1,minZ:Math.min(z0,z1),maxZ:Math.max(z0,z1),mt});
   for(const [x0,y0,z0,x1,y1,z1] of D.slabs)B(x0,y0,z0,x1,y1,z1,'wall');
@@ -1119,18 +1140,34 @@ function vVents(D){const fr=M(0x3a4258,{metalness:.6,roughness:.4}),lt=new T.Mes
   for(const [f,x,z,yaw] of D.vents||[]){const y=D.F[f],g_=new T.Group();g_.position.set(x,y,z);g_.rotation.y=yaw;world.add(g_);const W2=2.3,H=1.55,t=.16;
     const add=(m,w,h,d,px,py,pz)=>{const q=new T.Mesh(new T.BoxGeometry(w,h,d),m);q.position.set(px,py,pz);g_.add(q)};
     add(hz,t,H,.3,-W2/2-t/2,H/2,0);add(hz,t,H,.3,W2/2+t/2,H/2,0);add(fr,W2+2*t,t,.34,0,H+t/2,0);add(lt,W2*.8,.05,.05,0,H+t+.03,-.16);add(fr,W2+2*t,.06,.34,0,.03,0)}}
-// rombo da Brecha: casco rasgado (espaço lá fora), lascas dobradas para dentro e escudo vermelho transparente na frente
+// rombo da Brecha: casco rasgado com o espaço de verdade atrás, lascas dobradas para dentro e escudo vermelho transparente na frente.
+// Sem furo no modelo (vespera.glb de hoje): uma parede reta tapa o bolsão da popa em V e, no rombo, uma "máscara" de profundidade
+// esconde o casco que fica atrás, deixando aparecer o céu (spaceSky), que muda com o ângulo como numa abertura real.
+// Com furo no modelo (popa reta em z≈50, furo x −5..5, y 0,4..4,3): a parede e a máscara somem e fica o furo de verdade.
+// VBREACH_HOLE: null = detectar por raio no modelo; true/false = forçar.
+const VBREACH_HOLE=null,VB={};
+function vBreachHoleIn(root){if(VBREACH_HOLE!==null)return VBREACH_HOLE;if(!root)return false;root.updateMatrixWorld(true);const rc=new T.Raycaster();rc.far=7;let free=0,n=0;
+  for(const x of [-3.5,-1.5,0,1.5,3.5])for(const y of [1.2,2.3,3.5]){n++;rc.set(new T.Vector3(x,y,VB.wz-2),new T.Vector3(0,0,1));if(!rc.intersectObject(root,true).length)free++}
+  return free>=n*.8}
+function vBreachApply(){if(!VB.plate||!VB.model||VB.world!==world)return;const hole=vBreachHoleIn(VB.model);VB.hole=hole;for(const m of VB.plate)m.visible=!hole}
+function vBreachModel(root){VB.model=root;vBreachApply()}
 function vBreach(D){const q=(window.VESPERA_PIECES||[]).find(p=>p[1]==='C01');if(!q)return;const [id,pc,f,cx,cy,cz0,giro,L,P_,A_]=q;
-  const k=rayWorld(new T.Vector3(cx,2.2,cz0-4),new T.Vector3(0,0,1),20),wz=cz0-4+Math.min(k,12)-.03,hw=L/2,H=Math.min(4.3,A_-.2),sz=Math.min(cz0-P_/2-.08,wz-.4);
+  // casco de verdade: raio só contra as paredes do casco (não as caixas de peças/props); pega o ponto mais perto na largura da Brecha
+  let wz=cz0+3;for(let x=-6;x<=6;x+=.5){const o=new T.Vector3(cx+x,cy+2.2,cz0-4),d=new T.Vector3(0,0,1);for(const b of boxes){if(b.mt!=='wall'||b.minY>cy+2.2||b.maxY<cy+2.2)continue;const k=rayBox(o,d,b);if(k>0&&cz0-4+k<wz)wz=cz0-4+k}}
+  wz=Math.max(cz0,Math.min(cz0+2,wz))-.02;VB.wz=wz;VB.world=world;VB.model=null;
+  const hw=L/2,H=Math.min(4.3,A_-.2),PW=hw+.6,WH=4.75,sz=cz0-P_*.45-.06,plate=[];VB.plate=plate;
   const rnd=(i)=>{const x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x)};
   const pts=[],N=34;for(let i=0;i<N;i++){const a=i/N*Math.PI*2,r=.78+rnd(i)*.24-(i%3===0?.16:0);pts.push(new T.Vector2(Math.cos(a)*hw*.86*r,H/2+.1+Math.sin(a)*(H/2)*r))}
-  // espaço lá fora
-  const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');const gr=g.createRadialGradient(330,150,10,330,150,320);gr.addColorStop(0,'#5a1630');gr.addColorStop(.4,'#1b0d2e');gr.addColorStop(1,'#03030a');g.fillStyle=gr;g.fillRect(0,0,512,256);
-  for(let i=0;i<260;i++){const b=rnd(i+7);g.fillStyle='rgba(255,255,255,'+(.3+b*.7)+')';g.fillRect(rnd(i+3)*512,rnd(i+5)*256,b>.92?2:1,b>.92?2:1)}
-  g.fillStyle='rgba(255,120,80,.9)';g.beginPath();g.arc(120,70,26,0,Math.PI*2);g.fill();g.fillStyle='rgba(30,10,30,.6)';g.beginPath();g.arc(130,64,24,0,Math.PI*2);g.fill();
-  const tx=new T.CanvasTexture(c);const sg=new T.ShapeGeometry(new T.Shape(pts));sg.computeBoundingBox();const bb=sg.boundingBox,uv=sg.attributes.uv,ps=sg.attributes.position;
-  for(let i=0;i<ps.count;i++)uv.setXY(i,(ps.getX(i)-bb.min.x)/(bb.max.x-bb.min.x),(ps.getY(i)-bb.min.y)/(bb.max.y-bb.min.y));
-  const hole=new T.Mesh(sg,new T.MeshBasicMaterial({map:tx,side:T.DoubleSide,fog:false}));hole.position.set(cx,cy,wz+.02);world.add(hole);
+  // parede reta da popa (tapa o bolsão do V) com o rombo e espessura de 0,3 m
+  const wallM=M(0x3a4150,{metalness:.45,roughness:.55});VB.wallM=wallM;
+  const ws=new T.Shape([new T.Vector2(-PW,0),new T.Vector2(PW,0),new T.Vector2(PW,WH),new T.Vector2(-PW,WH)]);ws.holes.push(new T.Path(pts));
+  const wm=new T.Mesh(new T.ExtrudeGeometry(ws,{depth:.3,bevelEnabled:false}),wallM);wm.position.set(cx,cy,wz);world.add(wm);plate.push(wm);
+  // laterais entre o escudo e a parede (quem anda ao lado vê metal, não a borda solta)
+  for(const sx of [-1,1]){const pm=new T.Mesh(new T.BoxGeometry(.3,WH,wz+.3-sz),wallM);pm.position.set(cx+sx*(PW-.15),cy+WH/2,(sz+wz+.3)/2);world.add(pm)}
+  // máscara: escreve profundidade no rombo antes do resto, então o casco atrás não é desenhado e o céu aparece
+  const mk=new T.Mesh(new T.ShapeGeometry(new T.Shape(pts)),new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide}));mk.position.set(cx,cy,wz+.3);mk.renderOrder=-10;world.add(mk);plate.push(mk);
+  // colisão: da frente da peça até atrás da parede, na largura toda (fecha os cantinhos ao lado do escudo)
+  boxes.push({minX:cx-PW,maxX:cx+PW,minY:cy,maxY:cy+WH,minZ:cz0-P_*.45,maxZ:wz+.6,mt:'wall'});bgDirty();
   // borda rasgada do casco (anel serrilhado em volta do buraco)
   const outer=new T.Shape(pts.map((p_,i)=>new T.Vector2(p_.x*(1.12+rnd(i+40)*.1),H/2+.1+(p_.y-H/2-.1)*(1.12+rnd(i+41)*.1))));outer.holes.push(new T.Path(pts));
   const rim=new T.Mesh(new T.ExtrudeGeometry(outer,{depth:.35,bevelEnabled:false}),M(0x2c3040,{metalness:.6,roughness:.45}));rim.position.set(cx,cy,wz-.33);world.add(rim);
@@ -1141,10 +1178,10 @@ function vBreach(D){const q=(window.VESPERA_PIECES||[]).find(p=>p[1]==='C01');if
   // escudo de contenção vermelho (sólido, mas dá para ver o espaço através)
   const hc=document.createElement('canvas');hc.width=hc.height=128;const h2=hc.getContext('2d');h2.strokeStyle='#ffffff';h2.lineWidth=3;
   for(let yy=0;yy<160;yy+=22)for(let xx=0;xx<160;xx+=26){const ox=xx+((yy/22)%2)*13;h2.beginPath();for(let s_=0;s_<6;s_++){const a=s_/6*Math.PI*2;h2.lineTo(ox+Math.cos(a)*11,yy+Math.sin(a)*11)}h2.closePath();h2.stroke()}
-  const ht=new T.CanvasTexture(hc);ht.wrapS=ht.wrapT=T.RepeatWrapping;ht.repeat.set(L/1.4,H/1.4);
-  const shield=new T.Mesh(new T.PlaneGeometry(L*.98,H+.2),new T.MeshBasicMaterial({color:0xff3030,map:ht,transparent:true,opacity:.45,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
+  const ht=new T.CanvasTexture(hc);ht.wrapS=ht.wrapT=T.RepeatWrapping;ht.repeat.set(PW*2/1.4,H/1.4);
+  const shield=new T.Mesh(new T.PlaneGeometry(PW*2,H+.2),new T.MeshBasicMaterial({color:0xff3030,map:ht,transparent:true,opacity:.45,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
   shield.position.set(cx,cy+H/2+.1,sz);world.add(shield);
-  const fill=new T.Mesh(new T.PlaneGeometry(L*.98,H+.2),new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}));fill.position.copy(shield.position);fill.position.z+=.01;world.add(fill);
+  const fill=new T.Mesh(new T.PlaneGeometry(PW*2,H+.2),new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}));fill.position.copy(shield.position);fill.position.z+=.01;world.add(fill);
   shield.onBeforeRender=()=>{const t=performance.now()/1000;shield.material.opacity=.35+.15*Math.sin(t*3);ht.offset.y=(t*.05)%1};
   const l=new T.PointLight(0xff3a2a,1.4,16);l.position.set(cx,cy+2.2,sz-1.5);world.add(l);
 }
@@ -1665,9 +1702,19 @@ function buildMoon(){
   {const e=new T.Mesh(new T.SphereGeometry(22,28,20),new T.MeshBasicMaterial({color:0x3a7bd5,fog:false}));e.position.set(-150,95,-190);world.add(e);
    const c=new T.Mesh(new T.SphereGeometry(22.3,28,20,0,2.2,.6,1.4),new T.MeshBasicMaterial({color:0x5fbf5a,fog:false}));c.position.copy(e.position);world.add(c)}
   // bordas: paredões de rocha
-  box(0,0,-32.4,93,5,.8,reg2);box(0,0,32.4,93,5,.8,reg2);box(-46.4,0,0,.8,5,65,reg2);box(46.4,0,0,.8,5,65,reg2);
-  for(let i=0;i<24;i++){const x=-45+i*3.9;for(const sd of [-1,1]){const m=new T.Mesh(new T.DodecahedronGeometry(Math.min(2.4,rnd(1.5,3)),0),reg2);m.position.set(x,rnd(2,4),sd*34.5);world.add(m)}}
-  for(let i=0;i<16;i++){const z=-30+i*4;for(const sd of [-1,1]){const m=new T.Mesh(new T.DodecahedronGeometry(Math.min(2.4,rnd(1.5,3)),0),reg2);m.position.set(sd*48.5,rnd(2,4),z);world.add(m)}}
+  // colisão da borda: invisível e alta (ninguém sai do mapa); o visual é uma mureta de rocha irregular e mais baixa, com pedras assentadas atrás
+  box(0,0,-32.4,93,7,.8,null,{nomesh:true,mt:'wall'});box(0,0,32.4,93,7,.8,null,{nomesh:true,mt:'wall'});box(-46.4,0,0,.8,7,65,null,{nomesh:true,mt:'wall'});box(46.4,0,0,.8,7,65,null,{nomesh:true,mt:'wall'});
+  {const seg=(a0,a1,f)=>{let a=a0;while(a<a1-.01){const L=Math.min(a1-a,rnd(3.5,6.5)),h=rnd(1.5,2.9);f(a+L/2,L+.05,h);a+=L}};
+   for(const sd of [-1,1]){seg(-46.8,46.8,(c,L,h)=>box(c,0,sd*32.4,L,h,.8,h>2.2?reg2:reg,{nocol:true}));seg(-32.8,32.8,(c,L,h)=>box(sd*46.4,0,c,.8,h,L,h>2.2?reg2:reg,{nocol:true}))}}
+  const rimRock=(x,z,r)=>{const g=new T.DodecahedronGeometry(r,0);g.computeBoundingBox();const m=new T.Mesh(g,reg2);m.rotation.y=rnd(0,6.28);m.position.set(x,-g.boundingBox.min.y-r*rnd(.25,.45),z);world.add(m)};
+  for(let i=0;i<24;i++){const x=-45+i*3.9;for(const sd of [-1,1])rimRock(x,sd*34.5,Math.min(2.4,rnd(1.5,3)))}
+  for(let i=0;i<16;i++){const z=-30+i*4;for(const sd of [-1,1])rimRock(sd*48.5,z,Math.min(2.4,rnd(1.5,3)))}
+  // superfície lá fora: montes baixos ao longe e crateras no plano (poucas malhas, geometria repetida)
+  {const hg=new T.ConeGeometry(1,1,7,1),hm=M(0x5f6066,{roughness:1,flatShading:true}),dg=new T.CircleGeometry(1,24),dm=M(0x58595e,{roughness:1}),tg=new T.TorusGeometry(1,.09,4,24);
+   for(let i=0;i<22;i++){const a=i/22*Math.PI*2+rnd(-.1,.1),d=rnd(75,150),r=rnd(18,42),h=rnd(9,26),m=new T.Mesh(hg,hm);m.scale.set(r,h,r*rnd(.7,1));m.rotation.y=rnd(0,6.28);m.position.set(Math.cos(a)*d*1.3,h/2-.5,Math.sin(a)*d);world.add(m)}
+   for(let i=0;i<10;i++){const a=i/10*Math.PI*2+rnd(-.2,.2),d=rnd(58,85),R=rnd(5,13),x=Math.cos(a)*d*1.25,z=Math.sin(a)*d;
+     const c=new T.Mesh(dg,dm);c.rotation.x=-Math.PI/2;c.scale.set(R,R,1);c.position.set(x,-.04,z);world.add(c);
+     const t=new T.Mesh(tg,reg2);t.rotation.x=-Math.PI/2;t.scale.set(R,R,R*.9);t.position.set(x,-.05,z);world.add(t)}}
   // crateras (bordas baixas) e pedras
   const crater=(cx,cz,R,gaps)=>{const d=new T.Mesh(new T.CircleGeometry(R,30),M(0x6a6b70,{roughness:1}));d.rotation.x=-Math.PI/2;d.position.set(cx,.02,cz);world.add(d);
     for(let i=0;i<16;i++){const a=i/16*Math.PI*2;if(gaps.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<.5))continue;box(cx+Math.cos(a)*R,0,cz+Math.sin(a)*R,1.9,1,1.9,reg2,{ry:Math.round(a/(Math.PI/2))*(Math.PI/2)})}};
@@ -1679,7 +1726,10 @@ function buildMoon(){
   for(const [x,z] of [[-43,-9],[-35,9],[-35,-9],[-43,9]])propBox(ENV+'Crate.gltf',x,0,z,1.4,1.3,1.4);
   // habitat da defesa (leste)
   wallX(34,44,-9,0,4,.4,hull,[[37,40]]);wallX(34,44,9,0,4,.4,hull,[[37,40]]);wallZ(-9,9,34,0,4,.4,hull,[[-1.6,1.6]]);
-  box(39,4,0,10.4,.4,18.4,hullD);{const d=new T.Mesh(new T.SphereGeometry(4.5,20,10,0,Math.PI*2,0,Math.PI/2),glass);d.position.set(39,4.4,0);world.add(d)}
+  slab(33.8,44.2,-9.2,9.2,4.4,.4,hullD,[{x1:36,x2:42,z1:-3,z2:3}]);   // laje com furo de 6x6 embaixo da cúpula: de dentro se vê a cúpula e o céu
+  box(39,4,0,6,.4,6,null,{nomesh:true,mt:'glass'});   // tampa invisível no furo (ninguém cai pela cúpula; mesma colisão de antes)
+  {const d=new T.Mesh(new T.SphereGeometry(4.5,20,10,0,Math.PI*2,0,Math.PI/2),M(0x8fd3ff,{transparent:true,opacity:.22,roughness:.1,side:T.DoubleSide,depthWrite:false}));d.position.set(39,4.4,0);world.add(d);
+   const ring=new T.Mesh(new T.TorusGeometry(4.5,.12,6,32),hullD);ring.rotation.x=Math.PI/2;ring.position.set(39,4.45,0);world.add(ring)}
   box(41,0,-4,2,1.1,1,dark);box(41,0,4,2,1.1,1,dark);box(43.2,0,0,1,2.2,3,dark);
   // laboratório (local A, nordeste)
   wallX(18,32,-29,0,4,.4,hull,[]);wallX(18,32,-17,0,4,.4,hull,[[21,24],[28,31]]);wallZ(-29,-17,18,0,4,.4,hull,[[-25,-22]]);wallZ(-29,-17,32,0,4,.4,hull,[[-23,-20]]);
@@ -5652,5 +5702,5 @@ function loop(now){
 }
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get RC(){return RC},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get RC(){return RC},get VB(){return VB},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
 }

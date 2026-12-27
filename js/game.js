@@ -3646,7 +3646,7 @@ function bombSpread(f,W_){const mv=Math.min(1,f.moveAmt||0),air=(!f.ground||f.fl
     let s_=.08*[1,.7,.5][st];if(air||dash)return Math.max(s_,.6*MV);if(!still)s_*=1+MV*(4+3*mv);return s_}
   if(W_.pellets>1)return W_.spread*(air?1+MV*1.6:1+MV*1.2*mv);
   const fz=W_.cat==='fuzil'?2.3:1.5;
-  const m0=W_.stillM||.18;let m=air||dash?26*fz:still?m0:(3.5+13*mv)*fz*(W_.moveM||1);if(air&&W_.moveM)m*=W_.moveM*.6;if(!still||air||dash)m=m0+(m-m0)*MV;if(!air)m*=[1,.75,.55][st];if(f.zoom&&W_.ads&&!air)m*=.75;if(!f.zoom&&W_.hipM&&!air&&!dash)m*=W_.hipM;   // armas de precisão: sem mirar, espalham mais (parado também)
+  const m0=W_.stillM||.18;let m=air||dash?26*fz:still?m0:(3.5+13*mv)*fz*(W_.moveM||1);if(air&&W_.moveM)m*=W_.moveM*.6;if(!still||air||dash)m=m0+(m-m0)*MV;if(!air)m*=[1,.75,.55][st];if(f.zoom&&W_.ads&&!air)m*=.75;if(!f.zoom&&W_.hipM&&still&&!air&&!dash)m*=W_.hipM;   // armas de precisão: sem mirar, espalham mais (parado também)
   
   let k=W_.sprayK||(W_.rate<.16?.42:.5);if(W_.x2&&f.zoom&&still)k*=.5;m+=Math.min(f.spray||0,9)*k*(still?.9:.5);
   return W_.spread*m*((f.fx&&f.fx.spr)||1)}
@@ -6120,7 +6120,7 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 /* =================== entrada =================== */
 const ptr=new Map();
 const canPlay=()=>mode&&!paused&&me.alive&&!overlayOpen()&&!editing;
-function look(dx,dy,k){if(FL.hold){FL.yaw-=dx*k*1.2;FL.pitch=clamp(FL.pitch+dy*k*1.2,-.85,.95);FL.moved+=Math.abs(dx)+Math.abs(dy);return}const z=me.zoom?fov/66:1;if(RC.acc>0){RC.mv=(RC.mv||0)+(Math.abs(dx)+Math.abs(dy))*k*S.sens*z;if(RC.mv>.012)RC.acc=0}me.yaw-=dx*k*S.sens*z;me.pitch=clamp(me.pitch-(S.invert?-dy:dy)*k*S.sens*z,-1.05,1.1)}
+function look(dx,dy,k){if(FL.hold){FL.yaw-=dx*k*1.2;FL.pitch=clamp(FL.pitch+dy*k*1.2,-.85,.95);FL.moved+=Math.abs(dx)+Math.abs(dy);return}const z=me.zoom?fov/66:1;if(RC.acc>0){RC.mv=(RC.mv||0)+(Math.abs(dx)+Math.abs(dy))*k*S.sens*z;if(RC.mv>.03)RC.acc=0}me.yaw-=dx*k*S.sens*z;me.pitch=clamp(me.pitch-(S.invert?-dy:dy)*k*S.sens*z,-1.05,1.1)}
 function toggleZoom(){if(me.cur==='prim'&&(WEAP[me.prim].scope||WEAP[me.prim].ads)&&me.reload<=0){me.qsOff=0;if(WEAP[me.prim].scope){if(!me.zoom){me.zoom=true;me.zLv=1}else if(me.zLv!==2&&!WEAP[me.prim].zl1)me.zLv=2;else{me.zoom=false;me.zLv=0}}else me.zoom=!me.zoom;sfx.zoom()}}
 // câmera livre (botão do olho com setas): segurar e arrastar gira a câmera em volta do boneco (a mira continua na frente);
 // soltar volta para trás do boneco. Tocar sem arrastar liga/desliga a câmera fixa de frente.

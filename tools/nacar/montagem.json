@@ -1,0 +1,2529 @@
+{
+  "tarefa": "Montar o mapa Nácar V4 para o modo Plante a Bomba, com substitutos até receber as malhas. A planta V4 define as passagens. Registre divergências por ID.",
+  "projeto": "Mini War / Nácar",
+  "versao": "V4 • montagem 1.0",
+  "pasta_modelos": "https://drive.google.com/drive/folders/1x5RG6ekY19xUlOk5_a0wyKfFsKUaycUa",
+  "fontes": {
+    "Nacar_V4_Guia_de_Producao_3D.pdf": "https://drive.google.com/file/d/1t1XDd42ElJC4lnnd3tk_eikVFsJ91b59/view?usp=drivesdk",
+    "Referências 3D": "https://drive.google.com/drive/folders/1qXv6i1rqHA4sxnxiFYM4QOpGhtEgsK3K",
+    "Nacar_Plantas_V4.pdf": "https://drive.google.com/file/d/1zzQRgWHNLIS1XF25bnH6ix5BD-nriLZw/view?usp=drivesdk",
+    "Modelos": "https://drive.google.com/drive/folders/1x5RG6ekY19xUlOk5_a0wyKfFsKUaycUa",
+    "Nacar_A04_Caca.png": "https://drive.google.com/file/d/1RxzhUpx-AMCbGg9GmhDkAKA938rj57KT/view?usp=drivesdk",
+    "Nacar_V4_Prompts_3D.txt": "https://drive.google.com/file/d/1Mwa3qGcUWjM-pTkXUdObMpZUzUiWo3oi/view?usp=drivesdk",
+    "Nacar_C_Portais.png": "https://drive.google.com/file/d/1re2TlfoMQhKPQSSgDjWaWWastvl4l8aW/view?usp=drivesdk",
+    "Nacar_D_Acabamento.png": "https://drive.google.com/file/d/1UyPez1CuQnGWp4TOz2BgWJ8WmdHchB4M/view?usp=drivesdk",
+    "Nacar_B_Coberturas.png": "https://drive.google.com/file/d/1HhJ9H_Knzo9oL4udub3qAdnOnzZv_q0I/view?usp=drivesdk",
+    "Nacar_A_Principais.png": "https://drive.google.com/file/d/1umaLrc7105T2teCowGNJde0eU8zDQ_Yk/view?usp=drivesdk",
+    "Mini_War_Regras_do_Modo_Bomba_V1.pdf": "https://drive.google.com/file/d/1S3yiEPKiE6T9T0M2EkG3VOEQku4mb2I5/view",
+    "Nacar_16_Tripo.png": "https://drive.google.com/file/d/19urcPkcN8taycIUaQOiaAihTz0l9sC6O/view?usp=drivesdk",
+    "Nacar_08_AD.png": "https://drive.google.com/file/d/1i4g6Yne9Jyvuyt4ZYj8g7UsmV1No0yxF/view?usp=drivesdk",
+    "Nacar_08_BC.png": "https://drive.google.com/file/d/1a7mZ7_lGshlzLa6tRVDN6dRl5NOvFloT/view?usp=drivesdk",
+    "Guia de Modelos 3D (Tripo e ChatGPT)": "https://docs.google.com/document/d/1q1_4ZPt3j6qaEpe01x56-mMSqM-BpslTEyrXlRrZ78Q/edit"
+  },
+  "resumo": {
+    "tipos": 16,
+    "instancias": 66,
+    "por_peca": {
+      "A01": 3,
+      "A02": 1,
+      "A03": 1,
+      "A04": 2,
+      "B01": 4,
+      "B03": 4,
+      "B04": 2,
+      "B02": 2,
+      "D01": 6,
+      "D02": 6,
+      "D03": 8,
+      "D04": 12,
+      "C01": 6,
+      "C02": 3,
+      "C03": 3,
+      "C04": 3
+    },
+    "bombs": 3,
+    "acessos_ataque": 5,
+    "portais": 3,
+    "glbs_inspecionados": 0,
+    "triangulos_16_modelos_unicos": 60000,
+    "triangulos_instancias_sem_lod": 180400
+  },
+  "estado": "Base de montagem. A geometria 2D, os acessos, os limites e os surgimentos vêm da planta V4. Alturas além das varandas, espessuras, ajustes de posição, divisórias, malhas de colisão e decoração são propostas. Nenhum GLB de peça disponível na pasta Modelos na preparação do arquivo.",
+  "convencoes": {
+    "unidade": "metro",
+    "mundo": "Sistema destro. X aumenta da proa para a popa, Z de cima para baixo na planta e Y é altura. A origem é o canto superior esquerdo do desenho local de 180 × 78 m, sem margens ou títulos do PDF. Não usar o eixo longitudinal da Véspera.",
+    "xyz": "[X,Y,Z] no mundo, cota já incluída. Em xz use [X,Z]. Para alinhar com o casco conceitual V2 centrado, subtraia [90,0,39] de TODO o mapa ou desloque o casco em [90,0,39], uma única vez.",
+    "lpa_m": "[largura X, profundidade Z, altura Y] antes da rotação. Pivô no centro da base.",
+    "transformacao": "Topo local +Y e frente +Z. Espelhar em X local quando espelhar_x=true, corrigir normais, aplicar escala e giro_y em graus (+90 aponta para +X) e posicionar em xyz.",
+    "poligonos": "Lista de polígonos. Fechar cada anel do último ao primeiro vértice. Preencher exterior menos furos. Em eixos numéricos X,Z, exterior positivo e furos negativos. Segmentos e trajetos são polilinhas abertas.",
+    "cotas_m": [0,4.5],
+    "teto_y_proposto": 9.0,
+    "precisao": "Metros com até 5 casas para os contornos. Usar tolerância de 1 mm ao unir vértices. Escala da planta proposta de 10 unidades de desenho por metro."
+  },
+  "tripo": {
+    "orientacao": "Escolha uma alternativa. Não gere as duas. Leia as linhas de cima para baixo e as colunas da esquerda para a direita. Exporte os objetos separados e mapeie cada nó ao ID visual. Não confie na ordem interna dos nós.",
+    "guia": "O guia indica 6 ou 8 objetos de mapa por folha e 30.000 triângulos na redução global. Para destaques, prevê lotes menores de 1 a 4. A opção de 16 e seu limite de 60.000 são uma extrapolação para economizar créditos. A distribuição por peça é uma meta, não uma garantia de redução automática.",
+    "economia": [
+      {
+        "imagem": "Nacar_16_Tripo.png",
+        "glb_esperado": "Nacar_16_Tripo.glb",
+        "ordem_por_linha": [
+          [
+            "A01",
+            "A02",
+            "A03",
+            "A04"
+          ],
+          [
+            "D01",
+            "D02",
+            "D03",
+            "D04"
+          ],
+          [
+            "B01",
+            "B02",
+            "B03",
+            "B04"
+          ],
+          [
+            "C01",
+            "C02",
+            "C03",
+            "C04"
+          ]
+        ],
+        "triangulos_totais": 60000,
+        "quads_equivalentes": 30000
+      }
+    ],
+    "duas_folhas": [
+      {
+        "imagem": "Nacar_08_AD.png",
+        "glb_esperado": "Nacar_08_AD.glb",
+        "ordem_por_linha": [
+          [
+            "A01",
+            "A02",
+            "A03",
+            "A04"
+          ],
+          [
+            "D01",
+            "D02",
+            "D03",
+            "D04"
+          ]
+        ],
+        "triangulos_totais": 30000,
+        "quads_equivalentes": 15000
+      },
+      {
+        "imagem": "Nacar_08_BC.png",
+        "glb_esperado": "Nacar_08_BC.glb",
+        "ordem_por_linha": [
+          [
+            "B01",
+            "B02",
+            "B03",
+            "B04"
+          ],
+          [
+            "C01",
+            "C02",
+            "C03",
+            "C04"
+          ]
+        ],
+        "triangulos_totais": 30000,
+        "quads_equivalentes": 15000
+      }
+    ],
+    "exportacao": {
+      "formato": "GLB",
+      "topologia": "triângulos",
+      "textura_por_folha_px": [2048,2048],
+      "agrupar_uvs": true,
+      "separar_antes_de_exportar": true,
+      "rig": false,
+      "animacao": false
+    }
+  },
+  "importacao": [
+    "Monte a geometria_v4 em metros e valide o cenário com volumes simples. A folha do Tripo é referência de aparência. Os tamanhos relativos na imagem não são a escala de montagem.",
+    "Gere paredes nos contornos externos e nos furos do piso 1. Abra os trechos de conexão com rampas, as portas internas e as bordas dos mezaninos no nível correto. Não construa paredes automáticas em volta das zonas de plantio ou de preparação.",
+    "Use rampas contínuas só pelas costas das três varandas. Recorte as sobreposições dos pisos na ligação com as rampas. Ajuste o controlador para vencer as inclinações do protótipo. Feche as laterais do acesso C1 até a curva, evitando linha direta para o hangar. Nas bordas altas, permita apenas as quedas e a escada marcadas.",
+    "Crie cada sala de chegada com a parede externa do piso, duas divisórias e os dois trechos de batente descritos em paredes_ate_teto_xz. O vão livre de 2,2 m coincide com C04. Reserve espaço acima para a folha recolher. A saída tem sentido +Z. O painel fica do lado interno da sala.",
+    "Monte escudo, efeitos, limites, luzes, áreas de interação e volumes de colisão no motor do jogo. Não duplique o casco da nave para criar paredes internas. Não crie atalhos por cima das peças.",
+    "Substitua os volumes pelo único conjunto de GLBs realmente exportado. instancias[].peca aponta para catalogo. Atribua nomes de nós após confirmar a separação. Agrupe fragmentos do mesmo objeto antes de posicionar. Não duplique os lotes e os arquivos individuais."
+  ],
+  "regras": {
+    "modo": "Plante a Bomba",
+    "jogadores_por_equipe": 5,
+    "limite_entradas_ataque_mapa": 6,
+    "entradas": "Contar as aberturas finais de ataque nos bombs. Rotas que se unem antes da mesma abertura contam uma vez. A escada e o salto na mesma varanda C1 formam um único acesso.",
+    "defesa": "Pode ocupar os três objetivos e os dois céus defensivos antes da largada. Sem escadas internas para os céus defensivos. A queda deles não permite retorno direto.",
+    "portais": "Qualquer equipe pode saltar no anel acessível. Um único sentido por portal, sem retorno pela chegada. Porta opaca fechada bloqueia tiros. Só o painel interno abre. Permitir sair, impedir entrada pelo corredor e fechar após a passagem. O efeito do portal não deve revelar o destino. Portais e salas ficam fora dos três bombs.",
+    "preparacao": "Ver geometria_v4.preparacao. Não permitir visão entre as equipes, inclusive pelas varandas. A duração deve vir da configuração do modo."
+  },
+  "colisoes": {
+    "solidas": "Usar volumes simples independentes das malhas. Para coberturas, respeitar os marcadores V4 e testar a passagem. Evitar colisão na parte vazia de arcos e ao redor do brilho.",
+    "altura_m": "Até 0,45 degrau. Acima de 0,45 até 1,10 salto. Acima de 1,10 até 1,40 escalada. Acima de 1,40 sem subida. A partir de 2,20 oculta o personagem inteiro conforme o guia.",
+    "vao_minimo_m": 0.6,
+    "objetivos": "Reservar interação e circulação fora dos sólidos. As asas dos caças não devem bloquear a pista ou a escada."
+  },
+  "catalogo": {
+    "A01": {
+      "nome": "Console de voo",
+      "glb": "Nacar_A01_Console.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_A_Principais.png",
+      "posicao_folha_original": 1,
+      "lpa_m": [1.8,1.3,1.6],
+      "triangulos_propostos": 2000,
+      "colisao": "sólido",
+      "uso": "Repita 3 vezes na cabine A, ao lado do visor."
+    },
+    "A02": {
+      "nome": "Mesa de estratégia",
+      "glb": "Nacar_A02_Mesa.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_A_Principais.png",
+      "posicao_folha_original": 2,
+      "lpa_m": [3.4,2.6,1.1],
+      "triangulos_propostos": 4000,
+      "colisao": "sólido",
+      "uso": "Use 1 na base alienígena. Projete o mapa na cena."
+    },
+    "A03": {
+      "nome": "Núcleo do motor",
+      "glb": "Nacar_A03_Motor.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_A_Principais.png",
+      "posicao_folha_original": 3,
+      "lpa_m": [4.4,4.4,5.6],
+      "triangulos_propostos": 10000,
+      "colisao": "objetivo",
+      "uso": "Centralize 1 no B. Deixe espaço para dar a volta."
+    },
+    "A04": {
+      "nome": "Caça alienígena",
+      "glb": "Nacar_A04_Caca.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_A_Principais.png",
+      "posicao_folha_original": 4,
+      "lpa_m": [6.0,6.8,2.1],
+      "triangulos_propostos": 8000,
+      "colisao": "objetivo",
+      "uso": "Use 2 no C, com o nariz voltado para a popa.",
+      "referencia_alternativa": "Nacar_A04_Caca.png"
+    },
+    "B01": {
+      "nome": "Caixa baixa",
+      "glb": "Nacar_B01_Caixa.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_B_Coberturas.png",
+      "posicao_folha_original": 1,
+      "lpa_m": [1.8,1.3,1.0],
+      "triangulos_propostos": 3900,
+      "colisao": "sólido",
+      "uso": "Use nas coberturas baixas da cabine e da Doca."
+    },
+    "B02": {
+      "nome": "Armário de carga",
+      "glb": "Nacar_B02_Armario.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_B_Coberturas.png",
+      "posicao_folha_original": 2,
+      "lpa_m": [1.4,1.1,2.3],
+      "triangulos_propostos": 6500,
+      "colisao": "sólido",
+      "uso": "Reserve para coberturas altas nas laterais."
+    },
+    "B03": {
+      "nome": "Barricada",
+      "glb": "Nacar_B03_Barricada.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_B_Coberturas.png",
+      "posicao_folha_original": 3,
+      "lpa_m": [2.8,0.9,1.2],
+      "triangulos_propostos": 3600,
+      "colisao": "sólido",
+      "uso": "Use junto ao motor, fora da zona de interação."
+    },
+    "B04": {
+      "nome": "Cilindro de energia",
+      "glb": "Nacar_B04_Cilindro.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_B_Coberturas.png",
+      "posicao_folha_original": 4,
+      "lpa_m": [0.9,0.9,1.2],
+      "triangulos_propostos": 1800,
+      "colisao": "sólido",
+      "uso": "Decore nichos do motor. Evite criar um degrau."
+    },
+    "C01": {
+      "nome": "Meio arco",
+      "glb": "Nacar_C01_Arco.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_C_Portais.png",
+      "posicao_folha_original": 1,
+      "lpa_m": [1.4,0.8,3.6],
+      "triangulos_propostos": 4200,
+      "colisao": "laterais do arco",
+      "uso": "Use 2 por entrada. Deixe o centro livre para saltar."
+    },
+    "C02": {
+      "nome": "Plataforma de chegada",
+      "glb": "Nacar_C02_Plataforma.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_C_Portais.png",
+      "posicao_folha_original": 2,
+      "lpa_m": [2.4,2.4,0.15],
+      "triangulos_propostos": 3000,
+      "colisao": "sem colisão",
+      "uso": "Coloque 1 em cada sala, nivelada com o piso."
+    },
+    "C03": {
+      "nome": "Botão interno",
+      "glb": "Nacar_C03_Botao.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_C_Portais.png",
+      "posicao_folha_original": 3,
+      "lpa_m": [0.45,0.16,0.65],
+      "triangulos_propostos": 1000,
+      "colisao": "interação",
+      "uso": "Instale 1 por sala, acessível apenas por dentro."
+    },
+    "C04": {
+      "nome": "Folha da porta",
+      "glb": "Nacar_C04_Porta.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_C_Portais.png",
+      "posicao_folha_original": 4,
+      "lpa_m": [2.2,0.3,3.0],
+      "triangulos_propostos": 6000,
+      "colisao": "porta móvel",
+      "uso": "Anime a folha separada. O batente fica fixo."
+    },
+    "D01": {
+      "nome": "Assento",
+      "glb": "Nacar_D01_Assento.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_D_Acabamento.png",
+      "posicao_folha_original": 1,
+      "lpa_m": [0.8,0.85,1.3],
+      "triangulos_propostos": 2700,
+      "colisao": "sólido",
+      "uso": "Distribua ao redor da mesa, fora do surgimento."
+    },
+    "D02": {
+      "nome": "Nervura de parede",
+      "glb": "Nacar_D02_Nervura.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_D_Acabamento.png",
+      "posicao_folha_original": 2,
+      "lpa_m": [0.8,0.4,3.5],
+      "triangulos_propostos": 1600,
+      "colisao": "sem colisão",
+      "uso": "Encaixe na parede sem estreitar as passagens."
+    },
+    "D03": {
+      "nome": "Luminária",
+      "glb": "Nacar_D03_Luminaria.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_D_Acabamento.png",
+      "posicao_folha_original": 3,
+      "lpa_m": [1.4,0.55,0.25],
+      "triangulos_propostos": 900,
+      "colisao": "sem colisão",
+      "uso": "Repita no teto da cabine, do Nexo e da Doca."
+    },
+    "D04": {
+      "nome": "Balizador de pista",
+      "glb": "Nacar_D04_Balizador.glb",
+      "nos_glb": [],
+      "estado": "aguardando GLB",
+      "referencia": "Nacar_D_Acabamento.png",
+      "posicao_folha_original": 4,
+      "lpa_m": [0.65,0.45,0.1],
+      "triangulos_propostos": 800,
+      "colisao": "sem colisão",
+      "uso": "Embutido na pista, com as setas para a popa."
+    }
+  },
+  "instancias": [
+    {
+      "id": "A01-001",
+      "peca": "A01",
+      "piso": 1,
+      "local": "A • cabine",
+      "xyz": [42.7,0.0,34.7],
+      "giro_y": 90,
+      "lpa_m": [1.8,1.3,1.6],
+      "colisao": "sólido"
+    },
+    {
+      "id": "A01-002",
+      "peca": "A01",
+      "piso": 1,
+      "local": "A • cabine",
+      "xyz": [42.7,0.0,38.8],
+      "giro_y": 90,
+      "lpa_m": [1.8,1.3,1.6],
+      "colisao": "sólido"
+    },
+    {
+      "id": "A01-003",
+      "peca": "A01",
+      "piso": 1,
+      "local": "A • cabine",
+      "xyz": [42.7,0.0,42.9],
+      "giro_y": 90,
+      "lpa_m": [1.8,1.3,1.6],
+      "colisao": "sólido"
+    },
+    {
+      "id": "A02-001",
+      "peca": "A02",
+      "piso": 1,
+      "local": "Sala de estratégia",
+      "xyz": [79.0,0.0,10.2],
+      "giro_y": 0,
+      "lpa_m": [3.4,2.6,1.1],
+      "colisao": "sólido"
+    },
+    {
+      "id": "A03-001",
+      "peca": "A03",
+      "piso": 1,
+      "local": "B • motor",
+      "xyz": [86.5,0.0,38.4],
+      "giro_y": 0,
+      "lpa_m": [4.4,4.4,5.6],
+      "colisao": "objetivo"
+    },
+    {
+      "id": "A04-001",
+      "peca": "A04",
+      "piso": 1,
+      "local": "C • hangar",
+      "xyz": [121.0,0.0,34.1],
+      "giro_y": 90,
+      "lpa_m": [6.0,6.8,2.1],
+      "colisao": "objetivo"
+    },
+    {
+      "id": "A04-002",
+      "peca": "A04",
+      "piso": 1,
+      "local": "C • hangar",
+      "xyz": [124.6,0.0,44.7],
+      "giro_y": 90,
+      "lpa_m": [6.0,6.8,2.1],
+      "colisao": "objetivo"
+    },
+    {
+      "id": "B01-001",
+      "peca": "B01",
+      "piso": 1,
+      "local": "A",
+      "xyz": [51.5,0.0,32.2],
+      "giro_y": 340,
+      "lpa_m": [1.8,1.3,1.0],
+      "colisao": "sólido",
+      "ancora_v4": 1,
+      "limite_da_marca_xz_m": [3.1,1.8]
+    },
+    {
+      "id": "B03-001",
+      "peca": "B03",
+      "piso": 1,
+      "local": "A",
+      "xyz": [47.3,0.0,45.8],
+      "giro_y": 0,
+      "lpa_m": [2.8,0.9,1.2],
+      "colisao": "sólido",
+      "ancora_v4": 2,
+      "limite_da_marca_xz_m": [3.7,1.6]
+    },
+    {
+      "id": "B03-002",
+      "peca": "B03",
+      "piso": 1,
+      "local": "B",
+      "xyz": [77.5,0.0,38.6],
+      "giro_y": 90,
+      "lpa_m": [2.8,0.9,1.2],
+      "colisao": "sólido",
+      "ancora_v4": 3,
+      "limite_da_marca_xz_m": [1.9,4.3]
+    },
+    {
+      "id": "B03-003",
+      "peca": "B03",
+      "piso": 1,
+      "local": "B",
+      "xyz": [84.9,0.0,31.4],
+      "giro_y": 0,
+      "lpa_m": [2.8,0.9,1.2],
+      "colisao": "sólido",
+      "ancora_v4": 4,
+      "limite_da_marca_xz_m": [3.6,1.7]
+    },
+    {
+      "id": "B01-002",
+      "peca": "B01",
+      "piso": 1,
+      "local": "B",
+      "xyz": [94.2,0.0,42.6],
+      "giro_y": 0,
+      "lpa_m": [1.8,1.3,1.0],
+      "colisao": "sólido",
+      "ancora_v4": 5,
+      "limite_da_marca_xz_m": [3.0,2.4]
+    },
+    {
+      "id": "B04-001",
+      "peca": "B04",
+      "piso": 1,
+      "local": "C",
+      "xyz": [120.7,0.0,47.8],
+      "giro_y": 0,
+      "lpa_m": [0.9,0.9,1.2],
+      "colisao": "sólido",
+      "ancora_v4": 6,
+      "limite_da_marca_xz_m": [1.9,1.8]
+    },
+    {
+      "id": "B02-001",
+      "peca": "B02",
+      "piso": 1,
+      "local": "C",
+      "xyz": [129.7,0.0,32.8],
+      "giro_y": 90,
+      "lpa_m": [1.4,1.1,2.3],
+      "colisao": "sólido",
+      "ancora_v4": 7,
+      "limite_da_marca_xz_m": [2.1,3.1]
+    },
+    {
+      "id": "B02-002",
+      "peca": "B02",
+      "piso": 1,
+      "local": "A • defesa",
+      "xyz": [60.2,0.0,25.4],
+      "giro_y": 90,
+      "lpa_m": [1.4,1.1,2.3],
+      "colisao": "sólido",
+      "ancora_v4": 8,
+      "limite_da_marca_xz_m": [1.5,3.3]
+    },
+    {
+      "id": "B01-003",
+      "peca": "B01",
+      "piso": 1,
+      "local": "Meio",
+      "xyz": [76.6,0.0,52.3],
+      "giro_y": 0,
+      "lpa_m": [1.8,1.3,1.0],
+      "colisao": "sólido",
+      "ancora_v4": 9,
+      "limite_da_marca_xz_m": [3.2,1.4]
+    },
+    {
+      "id": "B01-004",
+      "peca": "B01",
+      "piso": 1,
+      "local": "Retorno da pista",
+      "xyz": [134.1,0.0,55.4],
+      "giro_y": 40,
+      "lpa_m": [1.8,1.3,1.0],
+      "colisao": "sólido",
+      "ancora_v4": 10,
+      "limite_da_marca_xz_m": [2.8,1.8]
+    },
+    {
+      "id": "B03-004",
+      "peca": "B03",
+      "piso": 1,
+      "local": "Long A",
+      "xyz": [67.0,0.0,67.3],
+      "giro_y": 0,
+      "lpa_m": [2.8,0.9,1.2],
+      "colisao": "sólido",
+      "ancora_v4": 11,
+      "limite_da_marca_xz_m": [3.0,1.4]
+    },
+    {
+      "id": "B04-002",
+      "peca": "B04",
+      "piso": 1,
+      "local": "Meio",
+      "xyz": [93.9,0.0,54.5],
+      "giro_y": 0,
+      "lpa_m": [0.9,0.9,1.2],
+      "colisao": "sólido",
+      "ancora_v4": 12,
+      "limite_da_marca_xz_m": [2.3,1.6]
+    },
+    {
+      "id": "D01-001",
+      "peca": "D01",
+      "piso": 1,
+      "local": "Estratégia",
+      "xyz": [77.3,0.0,8.0],
+      "giro_y": 0,
+      "lpa_m": [0.8,0.85,1.3],
+      "colisao": "sólido"
+    },
+    {
+      "id": "D01-002",
+      "peca": "D01",
+      "piso": 1,
+      "local": "Estratégia",
+      "xyz": [77.3,0.0,12.4],
+      "giro_y": 180,
+      "lpa_m": [0.8,0.85,1.3],
+      "colisao": "sólido"
+    },
+    {
+      "id": "D01-003",
+      "peca": "D01",
+      "piso": 1,
+      "local": "Estratégia",
+      "xyz": [79.1,0.0,8.0],
+      "giro_y": 0,
+      "lpa_m": [0.8,0.85,1.3],
+      "colisao": "sólido"
+    },
+    {
+      "id": "D01-004",
+      "peca": "D01",
+      "piso": 1,
+      "local": "Estratégia",
+      "xyz": [79.1,0.0,12.4],
+      "giro_y": 180,
+      "lpa_m": [0.8,0.85,1.3],
+      "colisao": "sólido"
+    },
+    {
+      "id": "D01-005",
+      "peca": "D01",
+      "piso": 1,
+      "local": "Estratégia",
+      "xyz": [80.9,0.0,8.0],
+      "giro_y": 0,
+      "lpa_m": [0.8,0.85,1.3],
+      "colisao": "sólido"
+    },
+    {
+      "id": "D01-006",
+      "peca": "D01",
+      "piso": 1,
+      "local": "Estratégia",
+      "xyz": [80.9,0.0,12.4],
+      "giro_y": 180,
+      "lpa_m": [0.8,0.85,1.3],
+      "colisao": "sólido"
+    },
+    {
+      "id": "D02-001",
+      "peca": "D02",
+      "piso": 1,
+      "local": "Acabamento interno",
+      "xyz": [40.2,0.0,30.0],
+      "giro_y": 0,
+      "lpa_m": [0.8,0.4,3.5],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D02-002",
+      "peca": "D02",
+      "piso": 1,
+      "local": "Acabamento interno",
+      "xyz": [50.5,0.0,30.0],
+      "giro_y": 0,
+      "lpa_m": [0.8,0.4,3.5],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D02-003",
+      "peca": "D02",
+      "piso": 1,
+      "local": "Acabamento interno",
+      "xyz": [78.4,0.0,43.5],
+      "giro_y": 90,
+      "lpa_m": [0.8,0.4,3.5],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D02-004",
+      "peca": "D02",
+      "piso": 1,
+      "local": "Acabamento interno",
+      "xyz": [95.4,0.0,35.6],
+      "giro_y": -90,
+      "lpa_m": [0.8,0.4,3.5],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D02-005",
+      "peca": "D02",
+      "piso": 1,
+      "local": "Acabamento interno",
+      "xyz": [131.9,0.0,34.5],
+      "giro_y": -90,
+      "lpa_m": [0.8,0.4,3.5],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D02-006",
+      "peca": "D02",
+      "piso": 1,
+      "local": "Acabamento interno",
+      "xyz": [131.9,0.0,43.9],
+      "giro_y": -90,
+      "lpa_m": [0.8,0.4,3.5],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D03-001",
+      "peca": "D03",
+      "piso": 1,
+      "local": "Cabine",
+      "xyz": [45.7,8.75,35.8],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.55,0.25],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D03-002",
+      "peca": "D03",
+      "piso": 1,
+      "local": "Cabine",
+      "xyz": [45.7,8.75,40.9],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.55,0.25],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D03-003",
+      "peca": "D03",
+      "piso": 1,
+      "local": "Nexo",
+      "xyz": [65.2,8.75,42.6],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.55,0.25],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D03-004",
+      "peca": "D03",
+      "piso": 1,
+      "local": "Doca",
+      "xyz": [105.5,8.75,60.8],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.55,0.25],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D03-005",
+      "peca": "D03",
+      "piso": 1,
+      "local": "Estratégia",
+      "xyz": [88.7,8.75,9.5],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.55,0.25],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D03-006",
+      "peca": "D03",
+      "piso": 1,
+      "local": "Motor",
+      "xyz": [90.4,8.75,38.0],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.55,0.25],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D03-007",
+      "peca": "D03",
+      "piso": 1,
+      "local": "Hangar",
+      "xyz": [115.0,8.75,38.4],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.55,0.25],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D03-008",
+      "peca": "D03",
+      "piso": 1,
+      "local": "Hangar",
+      "xyz": [129.0,8.75,38.4],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.55,0.25],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-001",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [135.2,-0.1,35.9],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-002",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [135.2,-0.1,42.1],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-003",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [139.2,-0.1,35.9],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-004",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [139.2,-0.1,42.1],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-005",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [143.2,-0.1,35.9],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-006",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [143.2,-0.1,42.1],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-007",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [147.2,-0.1,35.9],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-008",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [147.2,-0.1,42.1],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-009",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [151.2,-0.1,35.9],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-010",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [151.2,-0.1,42.1],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-011",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [155.2,-0.1,35.9],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "D04-012",
+      "peca": "D04",
+      "piso": 1,
+      "local": "Pista C",
+      "xyz": [155.2,-0.1,42.1],
+      "giro_y": 90,
+      "lpa_m": [0.65,0.45,0.1],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "C01-001",
+      "peca": "C01",
+      "piso": 1,
+      "local": "Entrada P1",
+      "xyz": [124.1,0.0,15.1],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.8,3.6],
+      "colisao": "laterais do arco",
+      "espelhar_x": false
+    },
+    {
+      "id": "C01-002",
+      "peca": "C01",
+      "piso": 1,
+      "local": "Entrada P1",
+      "xyz": [127.5,0.0,15.1],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.8,3.6],
+      "colisao": "laterais do arco",
+      "espelhar_x": true
+    },
+    {
+      "id": "C02-001",
+      "peca": "C02",
+      "piso": 1,
+      "local": "Chegada P1",
+      "xyz": [51.5,-0.15,11.0],
+      "giro_y": 0,
+      "lpa_m": [2.4,2.4,0.15],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "C03-001",
+      "peca": "C03",
+      "piso": 1,
+      "local": "Chegada P1",
+      "xyz": [54.2,1.05,14.0],
+      "giro_y": 0,
+      "lpa_m": [0.45,0.16,0.65],
+      "colisao": "interação"
+    },
+    {
+      "id": "C04-001",
+      "peca": "C04",
+      "piso": 1,
+      "local": "Chegada P1",
+      "xyz": [53.1,0.0,15.3],
+      "giro_y": 0,
+      "lpa_m": [2.2,0.3,3.0],
+      "colisao": "porta móvel"
+    },
+    {
+      "id": "C01-003",
+      "peca": "C01",
+      "piso": 1,
+      "local": "Entrada P2",
+      "xyz": [60.9,0.0,10.0],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.8,3.6],
+      "colisao": "laterais do arco",
+      "espelhar_x": false
+    },
+    {
+      "id": "C01-004",
+      "peca": "C01",
+      "piso": 1,
+      "local": "Entrada P2",
+      "xyz": [64.3,0.0,10.0],
+      "giro_y": 0,
+      "lpa_m": [1.4,0.8,3.6],
+      "colisao": "laterais do arco",
+      "espelhar_x": true
+    },
+    {
+      "id": "C02-002",
+      "peca": "C02",
+      "piso": 1,
+      "local": "Chegada P2",
+      "xyz": [113.9,-0.15,7.0],
+      "giro_y": 0,
+      "lpa_m": [2.4,2.4,0.15],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "C03-002",
+      "peca": "C03",
+      "piso": 1,
+      "local": "Chegada P2",
+      "xyz": [116.6,1.05,10.0],
+      "giro_y": 0,
+      "lpa_m": [0.45,0.16,0.65],
+      "colisao": "interação"
+    },
+    {
+      "id": "C04-002",
+      "peca": "C04",
+      "piso": 1,
+      "local": "Chegada P2",
+      "xyz": [115.5,0.0,11.3],
+      "giro_y": 0,
+      "lpa_m": [2.2,0.3,3.0],
+      "colisao": "porta móvel"
+    },
+    {
+      "id": "C01-005",
+      "peca": "C01",
+      "piso": 1,
+      "local": "Entrada P3",
+      "xyz": [58.0,0.0,54.2],
+      "giro_y": 90,
+      "lpa_m": [1.4,0.8,3.6],
+      "colisao": "laterais do arco",
+      "espelhar_x": false
+    },
+    {
+      "id": "C01-006",
+      "peca": "C01",
+      "piso": 1,
+      "local": "Entrada P3",
+      "xyz": [58.0,0.0,50.8],
+      "giro_y": 90,
+      "lpa_m": [1.4,0.8,3.6],
+      "colisao": "laterais do arco",
+      "espelhar_x": true
+    },
+    {
+      "id": "C02-003",
+      "peca": "C02",
+      "piso": 1,
+      "local": "Chegada P3",
+      "xyz": [119.3,-0.15,53.3],
+      "giro_y": 0,
+      "lpa_m": [2.4,2.4,0.15],
+      "colisao": "sem colisão"
+    },
+    {
+      "id": "C03-003",
+      "peca": "C03",
+      "piso": 1,
+      "local": "Chegada P3",
+      "xyz": [122.0,1.05,56.3],
+      "giro_y": 0,
+      "lpa_m": [0.45,0.16,0.65],
+      "colisao": "interação"
+    },
+    {
+      "id": "C04-003",
+      "peca": "C04",
+      "piso": 1,
+      "local": "Chegada P3",
+      "xyz": [120.9,0.0,57.6],
+      "giro_y": 0,
+      "lpa_m": [2.2,0.3,3.0],
+      "colisao": "porta móvel"
+    }
+  ],
+  "geometria_v4": {
+    "pisos": [
+      {
+        "piso": 1,
+        "y": 0,
+        "contornos_xz": [
+          {
+            "exterior": [
+              [55.15,16.25],
+              [60.6,16.25],
+              [60.6,13.0],
+              [60.5,13.0],
+              [59.1,11.6],
+              [59.1,8.4],
+              [60.5,7.0],
+              [64.7,7.0],
+              [66.1,8.4],
+              [66.1,11.6],
+              [64.7,13.0],
+              [64.6,13.0],
+              [64.6,14.6352],
+              [70.5852,8.65],
+              [74.1,8.65],
+              [74.1,7.6],
+              [77.0,4.7],
+              [94.1,4.7],
+              [97.0,7.6],
+              [97.0,8.0],
+              [102.9355,8.0],
+              [109.1355,14.2],
+              [113.45,14.2],
+              [113.45,11.3],
+              [113.4,11.3],
+              [112.0,9.9],
+              [112.0,6.7],
+              [113.4,5.3],
+              [117.6,5.3],
+              [119.0,6.7],
+              [119.0,9.9],
+              [117.6,11.3],
+              [117.55,11.3],
+              [117.55,14.2],
+              [120.6355,14.2],
+              [122.3,15.8645],
+              [122.3,13.5],
+              [123.7,12.1],
+              [127.9,12.1],
+              [129.3,13.5],
+              [129.3,16.7],
+              [127.9,18.1],
+              [127.9,21.4645],
+              [128.7,22.2645],
+              [128.7,28.9],
+              [132.7,32.9],
+              [132.7,35.1],
+              [158.1,35.1],
+              [158.1,42.9],
+              [157.2,42.9],
+              [157.2,46.977],
+              [149.677,54.5],
+              [137.3494,54.5],
+              [128.1746,64.5822],
+              [111.7742,63.4258],
+              [111.4,63.8],
+              [105.6134,63.8],
+              [100.0817,67.6365],
+              [100.0,67.5186],
+              [100.0,70.3],
+              [96.5,73.8],
+              [80.3,73.8],
+              [76.8,70.3],
+              [76.8,68.5],
+              [58.997,68.5],
+              [37.6721,48.1068],
+              [37.9198,47.8478],
+              [31.7,43.0],
+              [31.7,35.6],
+              [39.2,29.1],
+              [44.35,29.1],
+              [44.35,24.8852],
+              [51.05,18.1852],
+              [51.05,15.3],
+              [51.0,15.3],
+              [49.6,13.9],
+              [49.6,10.7],
+              [51.0,9.3],
+              [55.2,9.3],
+              [56.6,10.7],
+              [56.6,13.9],
+              [55.2,15.3],
+              [55.15,15.3]
+            ],
+            "furos": [
+              [
+                [67.2,47.861],
+                [67.2,53.6321],
+                [80.9679,60.6],
+                [85.5,60.6],
+                [85.5,58.0],
+                [95.0906,58.0],
+                [95.7906,55.4],
+                [74.6659,55.4]
+              ],
+              [
+                [87.85,51.4],
+                [98.2262,51.4],
+                [102.821,57.8],
+                [103.1,57.8],
+                [103.1,57.0],
+                [106.9,57.0],
+                [106.9,57.8],
+                [111.4,57.8],
+                [111.8158,58.2158],
+                [118.95,58.7189],
+                [118.95,57.6],
+                [118.8,57.6],
+                [117.4,56.2],
+                [117.4,53.0],
+                [118.8,51.6],
+                [123.0,51.6],
+                [124.4,53.0],
+                [124.4,56.2],
+                [123.0,57.6],
+                [122.85,57.6],
+                [122.85,58.9939],
+                [126.0254,59.2178],
+                [135.0506,49.3],
+                [147.523,49.3],
+                [152.0,44.823],
+                [152.0,42.9],
+                [132.7,42.9],
+                [132.7,46.0],
+                [128.7,50.0],
+                [113.3,50.0],
+                [109.3,46.0],
+                [109.3,32.9],
+                [113.3,28.9],
+                [123.7,28.9],
+                [123.7,24.3355],
+                [118.5645,19.2],
+                [114.3,19.2],
+                [114.3,21.4],
+                [109.5,21.4],
+                [109.5,19.2],
+                [107.0645,19.2],
+                [106.0196,18.1551],
+                [99.3,17.0875],
+                [99.3,18.7],
+                [94.5,18.7],
+                [94.5,15.4],
+                [94.1,15.8],
+                [82.3,15.8],
+                [82.3,21.0],
+                [82.25,21.0],
+                [82.25,29.3],
+                [94.0,29.3],
+                [97.5,32.8],
+                [97.5,43.4],
+                [94.0,46.9],
+                [87.85,46.9]
+              ],
+              [
+                [59.45,21.15],
+                [55.0148,21.15],
+                [49.25,26.9148],
+                [49.25,29.1],
+                [52.2,29.1],
+                [56.2,33.1],
+                [56.2,33.25],
+                [59.45,33.25]
+              ],
+              [
+                [72.1734,21.45],
+                [64.15,29.4734],
+                [64.15,37.95],
+                [56.2,37.95],
+                [56.2,40.7],
+                [61.6,40.7],
+                [61.6,40.5],
+                [62.8,39.3],
+                [67.6,39.3],
+                [68.8,40.5],
+                [68.8,43.792],
+                [76.3341,51.4],
+                [83.95,51.4],
+                [83.95,46.9],
+                [78.6,46.9],
+                [75.1,43.4],
+                [75.1,32.8],
+                [77.55,30.35],
+                [77.55,21.45]
+              ],
+              [
+                [70.2266,16.75],
+                [77.7,16.75],
+                [77.7,15.8],
+                [77.0,15.8],
+                [74.75,13.55],
+                [72.6148,13.55],
+                [65.0148,21.15],
+                [64.15,21.15],
+                [64.15,22.8266]
+              ],
+              [
+                [61.1,50.5],
+                [63.4,50.5],
+                [63.4,45.7],
+                [62.8,45.7],
+                [61.6,44.5],
+                [56.2,44.5],
+                [56.2,45.7],
+                [53.6,48.3],
+                [45.1086,48.3],
+                [61.003,63.5],
+                [73.0,63.5],
+                [73.0,60.8264],
+                [63.4,55.9679],
+                [63.4,54.5],
+                [61.1,54.5],
+                [60.1,55.5],
+                [55.9,55.5],
+                [54.5,54.1],
+                [54.5,50.9],
+                [55.9,49.5],
+                [60.1,49.5]
+              ]
+            ]
+          }
+        ],
+        "zonas": {
+          "Nexo": [
+            {
+              "exterior": [
+                [61.6,40.5],
+                [62.8,39.3],
+                [67.6,39.3],
+                [68.8,40.5],
+                [68.8,44.5],
+                [67.6,45.7],
+                [62.8,45.7],
+                [61.6,44.5]
+              ],
+              "furos": []
+            }
+          ],
+          "Doca": [
+            {
+              "exterior": [
+                [97.7,59.8],
+                [99.7,57.8],
+                [111.4,57.8],
+                [113.4,59.8],
+                [113.4,61.8],
+                [111.4,63.8],
+                [99.7,63.8],
+                [97.7,61.8]
+              ],
+              "furos": []
+            }
+          ],
+          "Estratégia": [
+            {
+              "exterior": [
+                [74.1,7.6],
+                [77.0,4.7],
+                [94.1,4.7],
+                [97.0,7.6],
+                [97.0,12.9],
+                [94.1,15.8],
+                [77.0,15.8],
+                [74.1,12.9]
+              ],
+              "furos": []
+            }
+          ],
+          "Brecha lateral": [
+            {
+              "exterior": [
+                [76.8,64.1],
+                [80.3,60.6],
+                [96.5,60.6],
+                [100.0,64.1],
+                [100.0,70.3],
+                [96.5,73.8],
+                [80.3,73.8],
+                [76.8,70.3]
+              ],
+              "furos": []
+            }
+          ],
+          "Pista C": [
+            {
+              "exterior": [
+                [132.7,35.1],
+                [158.1,35.1],
+                [158.1,42.9],
+                [132.7,42.9]
+              ],
+              "furos": []
+            }
+          ]
+        }
+      },
+      {
+        "piso": 2,
+        "y": 4.5,
+        "varandas": [
+          {
+            "id": "CEU_B_DEF",
+            "bomb": "B",
+            "lado": "defesa",
+            "acesso": "B2D",
+            "rampa": "R_B_DEF",
+            "y": 4.5,
+            "plataforma_xz": [
+              {
+                "exterior": [
+                  [88.6,30.4],
+                  [89.05,30.4],
+                  [89.05,24.45],
+                  [94.75,24.45],
+                  [94.75,24.1],
+                  [95.0,24.1],
+                  [95.0,24.8],
+                  [98.8,24.8],
+                  [98.8,24.1],
+                  [99.05,24.1],
+                  [99.05,28.75],
+                  [93.35,28.75],
+                  [93.35,30.4],
+                  [93.8,30.4],
+                  [94.6,31.2],
+                  [94.6,33.0],
+                  [93.8,33.8],
+                  [88.6,33.8],
+                  [87.8,33.0],
+                  [87.8,31.2]
+                ],
+                "furos": []
+              }
+            ],
+            "queda": {
+              "borda_xyz": [91.2,4.5,33.8],
+              "largura_m": 2.2,
+              "destino_xyz": [91.2,0.0,35.2],
+              "retorno_por_salto": false
+            },
+            "escada": null
+          },
+          {
+            "id": "CEU_C_DEF",
+            "bomb": "C",
+            "lado": "defesa",
+            "acesso": "C2D",
+            "rampa": "R_C_DEF",
+            "y": 4.5,
+            "plataforma_xz": [
+              {
+                "exterior": [
+                  [109.8,32.7],
+                  [109.8,31.9],
+                  [109.8,30.9],
+                  [109.8,29.7],
+                  [107.8,29.7],
+                  [107.8,25.3],
+                  [110.0,25.3],
+                  [110.0,26.9],
+                  [113.8,26.9],
+                  [113.8,25.3],
+                  [114.2,25.3],
+                  [114.2,30.0],
+                  [115.5,30.0],
+                  [116.4,30.9],
+                  [116.4,32.7],
+                  [115.5,33.6],
+                  [110.7,33.6]
+                ],
+                "furos": []
+              }
+            ],
+            "queda": {
+              "borda_xyz": [112.2,4.5,33.6],
+              "largura_m": 2.2,
+              "destino_xyz": [112.2,0.0,35.0],
+              "retorno_por_salto": false
+            },
+            "escada": null
+          },
+          {
+            "id": "CEU_C_ATQ",
+            "bomb": "C",
+            "lado": "ataque",
+            "acesso": "C1",
+            "rampa": "R_C_ATQ",
+            "y": 4.5,
+            "plataforma_xz": [
+              {
+                "exterior": [
+                  [119.0,44.5],
+                  [119.0,46.2],
+                  [118.2,47.0],
+                  [117.3,47.0],
+                  [117.3,54.3],
+                  [106.9,54.3],
+                  [106.9,52.9],
+                  [105.0,52.9],
+                  [105.0,50.9],
+                  [113.9,50.9],
+                  [113.9,47.0],
+                  [113.3,47.0],
+                  [112.5,46.2],
+                  [112.5,44.5],
+                  [113.3,43.7],
+                  [118.2,43.7]
+                ],
+                "furos": []
+              }
+            ],
+            "queda": {
+              "borda_xyz": [117.6,4.5,43.7],
+              "largura_m": 2.2,
+              "destino_xyz": [117.6,0.0,42.3],
+              "retorno_por_salto": false
+            },
+            "escada": "E_C_ATQ"
+          }
+        ]
+      }
+    ],
+    "rampas": [
+      {
+        "id": "R_B_DEF",
+        "base_xyz": [96.9,0.0,17.9],
+        "topo_xyz": [96.9,4.5,24.8],
+        "largura_m": 3.8,
+        "projecao_xz": [
+          {
+            "exterior": [
+              [95.0,17.9],
+              [98.8,17.9],
+              [98.8,24.8],
+              [95.0,24.8]
+            ],
+            "furos": []
+          }
+        ],
+        "inclinacao_graus": 33.11134,
+        "preparacao": "defesa"
+      },
+      {
+        "id": "R_C_DEF",
+        "base_xyz": [111.9,0.0,20.4],
+        "topo_xyz": [111.9,4.5,26.9],
+        "largura_m": 3.8,
+        "projecao_xz": [
+          {
+            "exterior": [
+              [110.0,20.4],
+              [113.8,20.4],
+              [113.8,26.9],
+              [110.0,26.9]
+            ],
+            "furos": []
+          }
+        ],
+        "inclinacao_graus": 34.69515,
+        "preparacao": "defesa"
+      },
+      {
+        "id": "R_C_ATQ",
+        "base_xyz": [105.0,0.0,57.8],
+        "topo_xyz": [105.0,4.5,52.9],
+        "largura_m": 3.8,
+        "projecao_xz": [
+          {
+            "exterior": [
+              [103.1,52.9],
+              [106.9,52.9],
+              [106.9,57.8],
+              [103.1,57.8]
+            ],
+            "furos": []
+          }
+        ],
+        "inclinacao_graus": 42.56335,
+        "preparacao": "neutro"
+      }
+    ],
+    "escadas": {
+      "E_C_ATQ": {
+        "base_xyz": [114.2,0,43.7],
+        "topo_xyz": [114.2,4.5,43.7],
+        "aproximacao_xyz": [114.2,0,40.2],
+        "largura_m": 1.2,
+        "destino": "CEU_C_ATQ",
+        "bidirecional": true,
+        "bloqueada_na_preparacao": true
+      }
+    },
+    "casco_externo_xz": [
+      {
+        "exterior": [
+          [18.8,24.7],
+          [35.9,15.9],
+          [45.7209,13.767],
+          [51.0,9.3],
+          [64.1,4.5],
+          [75.8393,3.0643],
+          [79.6,2.2],
+          [82.9059,2.2],
+          [91.9,1.1],
+          [118.7,0.8],
+          [144.1,2.4],
+          [127.6,7.0],
+          [127.8621,7.8191],
+          [129.7357,8.722],
+          [143.5,5.8],
+          [165.6,4.7],
+          [156.1,11.3],
+          [154.6192,12.9065],
+          [172.7,17.5],
+          [159.5451,17.0863],
+          [166.9,20.9],
+          [166.9,27.7923],
+          [175.3,25.3],
+          [165.5,33.7],
+          [158.1,34.2938],
+          [158.1,34.9],
+          [158.1,35.0],
+          [158.1,39.0],
+          [158.1,43.0],
+          [158.1,43.1],
+          [158.1,43.7062],
+          [165.5,44.3],
+          [175.3,52.7],
+          [166.9,50.2077],
+          [166.9,57.1],
+          [159.5451,60.9137],
+          [172.7,60.5],
+          [154.6192,65.0935],
+          [156.1,66.7],
+          [165.6,73.3],
+          [143.5,72.2],
+          [129.7357,69.278],
+          [127.8621,70.1809],
+          [127.6,71.0],
+          [144.1,75.6],
+          [118.7,77.2],
+          [91.9,76.9],
+          [89.4471,76.6],
+          [81.6,76.6],
+          [81.6018,76.4998],
+          [81.6,76.5],
+          [81.5844,75.8],
+          [79.6,75.8],
+          [75.8393,74.9357],
+          [64.1,73.5],
+          [51.0,68.7],
+          [45.7209,64.233],
+          [35.9,62.1],
+          [18.8,53.3],
+          [5.4,43.3],
+          [22.2251,45.8443],
+          [17.1,44.5],
+          [6.6,39.0],
+          [17.1,33.5],
+          [22.2251,32.1557],
+          [5.4,34.7]
+        ],
+        "furos": [
+          [
+            [165.989,28.0057],
+            [166.2,28.0],
+            [166.7915,27.8245]
+          ],
+          [
+            [166.7915,50.1755],
+            [166.2,50.0],
+            [165.989,49.9943]
+          ]
+        ]
+      }
+    ],
+    "escudo_pista": {
+      "linha_xz": [
+        [158.1,35.1],
+        [158.1,42.9]
+      ],
+      "permanente": true
+    },
+    "brecha": {
+      "linha_xz": [
+        [82.3,73.8],
+        [94.6,73.8]
+      ],
+      "bloquear_saida": true
+    },
+    "visor_cabine_xz": [
+      [38,33.6],
+      [35.4,36],
+      [35.4,42],
+      [38,44]
+    ],
+    "bombs": [
+      {
+        "id": "A",
+        "nome": "Cabine",
+        "objetivos": [
+          "A01-001",
+          "A01-002",
+          "A01-003"
+        ],
+        "piso": 1,
+        "perimetro_xz": [
+          {
+            "exterior": [
+              [31.7,43.0],
+              [31.7,35.6],
+              [39.2,29.1],
+              [52.2,29.1],
+              [56.2,33.1],
+              [56.2,45.7],
+              [53.6,48.3],
+              [38.5,48.3]
+            ],
+            "furos": []
+          }
+        ],
+        "ataque": [
+          "A1",
+          "A2"
+        ],
+        "defesa": [
+          {
+            "id": "A1D",
+            "tipo": "frontal",
+            "centro_xyz": [46.8,0,29.1]
+          },
+          {
+            "id": "A2D",
+            "tipo": "lateral",
+            "centro_xyz": [56.2,0,35.6]
+          }
+        ],
+        "area_plantio": "Definir o volume final no espaço livre do perímetro. Excluir objetos, desníveis e entradas."
+      },
+      {
+        "id": "B",
+        "nome": "Motor",
+        "objetivos": [
+          "A03-001"
+        ],
+        "piso": 1,
+        "perimetro_xz": [
+          {
+            "exterior": [
+              [75.1,32.8],
+              [78.6,29.3],
+              [94.0,29.3],
+              [97.5,32.8],
+              [97.5,43.4],
+              [94.0,46.9],
+              [78.6,46.9],
+              [75.1,43.4]
+            ],
+            "furos": []
+          }
+        ],
+        "ataque": [
+          "B1"
+        ],
+        "defesa": [
+          {
+            "id": "B1D",
+            "tipo": "térreo",
+            "centro_xyz": [79.9,0,29.3]
+          },
+          {
+            "id": "B2D",
+            "tipo": "céu",
+            "centro_xyz": [91.2,4.5,33.8]
+          }
+        ],
+        "area_plantio": "Definir o volume final no espaço livre do perímetro. Excluir objetos, desníveis e entradas."
+      },
+      {
+        "id": "C",
+        "nome": "Hangar",
+        "objetivos": [
+          "A04-001",
+          "A04-002"
+        ],
+        "piso": 1,
+        "perimetro_xz": [
+          {
+            "exterior": [
+              [109.3,32.9],
+              [113.3,28.9],
+              [128.7,28.9],
+              [132.7,32.9],
+              [132.7,46.0],
+              [128.7,50.0],
+              [113.3,50.0],
+              [109.3,46.0]
+            ],
+            "furos": []
+          }
+        ],
+        "ataque": [
+          "C1",
+          "C2"
+        ],
+        "defesa": [
+          {
+            "id": "C1D",
+            "tipo": "térreo",
+            "centro_xyz": [126.2,0,28.9]
+          },
+          {
+            "id": "C2D",
+            "tipo": "céu",
+            "centro_xyz": [112.2,4.5,33.6]
+          }
+        ],
+        "area_plantio": "Definir o volume final no espaço livre do perímetro. Excluir objetos, desníveis e entradas."
+      }
+    ],
+    "rotas_ataque": [
+      {
+        "id": "A1",
+        "nome": "Long A",
+        "bomb": "A",
+        "limites": [
+          "ATQ_A1",
+          "DEF_A1"
+        ],
+        "eixo_indicativo_xz": [
+          [71.9,66.0],
+          [60.0,66.0],
+          [41.5,48.3]
+        ],
+        "por_cima": false
+      },
+      {
+        "id": "A2",
+        "nome": "Nexo",
+        "bomb": "A",
+        "limites": [
+          "ATQ_A2",
+          "DEF_A2"
+        ],
+        "eixo_indicativo_xz": [
+          [68.6,56.47],
+          [65.3,54.8],
+          [65.3,42.6],
+          [56.2,42.6]
+        ],
+        "por_cima": false
+      },
+      {
+        "id": "B1",
+        "nome": "Meio",
+        "bomb": "B",
+        "limites": [
+          "ATQ_B1",
+          "DEF_B1"
+        ],
+        "eixo_indicativo_xz": [
+          [94.4,53.4],
+          [85.9,53.4],
+          [85.9,46.9]
+        ],
+        "por_cima": false
+      },
+      {
+        "id": "C1",
+        "nome": "Céu de ataque",
+        "bomb": "C",
+        "limites": [
+          "ATQ_C1",
+          "DEF_C1"
+        ],
+        "eixo_indicativo_xz": [
+          [105.0,57.7],
+          [105.0,52.6],
+          [115.6,52.6],
+          [115.6,46.2],
+          [117.6,43.7]
+        ],
+        "por_cima": true
+      },
+      {
+        "id": "C2",
+        "nome": "Pista",
+        "bomb": "C",
+        "limites": [
+          "ATQ_C2",
+          "DEF_C2"
+        ],
+        "eixo_indicativo_xz": [
+          [141.3,51.9],
+          [148.6,51.9],
+          [154.6,45.9],
+          [154.6,39.0],
+          [132.7,39.0]
+        ],
+        "por_cima": false
+      }
+    ],
+    "preparacao": {
+      "ataque": {
+        "equipe": "soldados",
+        "base": "Brecha lateral",
+        "surgimentos": [
+          {
+            "xyz": [83.2,0.0,69.5],
+            "giro_y": 180
+          },
+          {
+            "xyz": [85.8,0.0,69.5],
+            "giro_y": 180
+          },
+          {
+            "xyz": [88.4,0.0,69.5],
+            "giro_y": 180
+          },
+          {
+            "xyz": [91.0,0.0,69.5],
+            "giro_y": 180
+          },
+          {
+            "xyz": [93.6,0.0,69.5],
+            "giro_y": 180
+          }
+        ],
+        "sala_xz": [
+          {
+            "exterior": [
+              [76.8,64.1],
+              [80.3,60.6],
+              [96.5,60.6],
+              [100.0,64.1],
+              [100.0,70.3],
+              [96.5,73.8],
+              [80.3,73.8],
+              [76.8,70.3]
+            ],
+            "furos": []
+          }
+        ],
+        "area_terreo_xz": [
+          {
+            "exterior": [
+              [73.0,63.5],
+              [73.0,60.8264],
+              [67.7423,58.1655],
+              [69.4577,54.7748],
+              [80.9679,60.6],
+              [85.5,60.6],
+              [85.5,58.0],
+              [95.0906,58.0],
+              [95.7906,55.4],
+              [94.4001,55.4],
+              [94.4001,51.4],
+              [98.2262,51.4],
+              [102.821,57.8],
+              [103.1,57.8],
+              [103.1,57.7001],
+              [106.9,57.7001],
+              [106.9,57.8],
+              [111.4,57.8],
+              [111.8158,58.2158],
+              [118.95,58.7189],
+              [118.95,57.6],
+              [118.8,57.6],
+              [117.4,56.2],
+              [117.4,53.0],
+              [118.8,51.6],
+              [123.0,51.6],
+              [124.4,53.0],
+              [124.4,56.2],
+              [123.0,57.6],
+              [122.85,57.6],
+              [122.85,58.9939],
+              [126.0254,59.2178],
+              [135.0506,49.3],
+              [141.2999,49.3],
+              [141.2999,54.5],
+              [137.3494,54.5],
+              [128.1746,64.5822],
+              [111.7742,63.4258],
+              [111.4,63.8],
+              [105.6134,63.8],
+              [100.0817,67.6365],
+              [100.0,67.5186],
+              [100.0,70.3],
+              [96.5,73.8],
+              [80.3,73.8],
+              [76.8,70.3],
+              [76.8,68.5],
+              [71.9001,68.5],
+              [71.9001,63.5]
+            ],
+            "furos": []
+          }
+        ],
+        "ceus": []
+      },
+      "defesa": {
+        "equipe": "alienígenas",
+        "base": "Sala de estratégia",
+        "surgimentos": [
+          {
+            "xyz": [83.8,0.0,12.1],
+            "giro_y": 0
+          },
+          {
+            "xyz": [86.2,0.0,12.1],
+            "giro_y": 0
+          },
+          {
+            "xyz": [88.6,0.0,12.1],
+            "giro_y": 0
+          },
+          {
+            "xyz": [91.0,0.0,12.1],
+            "giro_y": 0
+          },
+          {
+            "xyz": [93.4,0.0,12.1],
+            "giro_y": 0
+          }
+        ],
+        "sala_xz": [
+          {
+            "exterior": [
+              [74.1,7.6],
+              [77.0,4.7],
+              [94.1,4.7],
+              [97.0,7.6],
+              [97.0,12.9],
+              [94.1,15.8],
+              [77.0,15.8],
+              [74.1,12.9]
+            ],
+            "furos": []
+          }
+        ],
+        "area_terreo_xz": [
+          {
+            "exterior": [
+              [60.6,16.25],
+              [60.6,13.0],
+              [60.5,13.0],
+              [59.1,11.6],
+              [59.1,8.4],
+              [60.5,7.0],
+              [64.7,7.0],
+              [66.1,8.4],
+              [66.1,11.6],
+              [64.7,13.0],
+              [64.6,13.0],
+              [64.6,14.6352],
+              [70.5852,8.65],
+              [74.1,8.65],
+              [74.1,7.6],
+              [77.0,4.7],
+              [94.1,4.7],
+              [97.0,7.6],
+              [97.0,8.0],
+              [102.9355,8.0],
+              [109.1355,14.2],
+              [113.45,14.2],
+              [113.45,11.3],
+              [113.4,11.3],
+              [112.0,9.9],
+              [112.0,6.7],
+              [113.4,5.3],
+              [117.6,5.3],
+              [119.0,6.7],
+              [119.0,9.9],
+              [117.6,11.3],
+              [117.55,11.3],
+              [117.55,14.2],
+              [120.6355,14.2],
+              [122.3,15.8645],
+              [122.3,13.5],
+              [123.7,12.1],
+              [127.9,12.1],
+              [129.3,13.5],
+              [129.3,16.7],
+              [127.9,18.1],
+              [127.9,21.4645],
+              [128.7,22.2645],
+              [128.7,28.9],
+              [132.7,32.9],
+              [132.7,46.0],
+              [128.7,50.0],
+              [113.3,50.0],
+              [109.3,46.0],
+              [109.3,32.9],
+              [113.3,28.9],
+              [123.7,28.9],
+              [123.7,24.3355],
+              [118.5645,19.2],
+              [114.3,19.2],
+              [114.3,21.4],
+              [109.5,21.4],
+              [109.5,19.2],
+              [107.0645,19.2],
+              [106.0196,18.1551],
+              [99.3,17.0875],
+              [99.3,18.7],
+              [94.5,18.7],
+              [94.5,15.4],
+              [94.1,15.8],
+              [82.3,15.8],
+              [82.3,21.0],
+              [82.25,21.0],
+              [82.25,29.3],
+              [94.0,29.3],
+              [97.5,32.8],
+              [97.5,43.4],
+              [94.0,46.9],
+              [78.6,46.9],
+              [75.1,43.4],
+              [75.1,32.8],
+              [77.55,30.35],
+              [77.55,21.45],
+              [72.1734,21.45],
+              [64.15,29.4734],
+              [64.15,37.95],
+              [56.2,37.95],
+              [56.2,45.7],
+              [53.6,48.3],
+              [38.5,48.3],
+              [31.7,43.0],
+              [31.7,35.6],
+              [39.2,29.1],
+              [44.35,29.1],
+              [44.35,24.8852],
+              [51.05,18.1852],
+              [51.05,15.3],
+              [51.0,15.3],
+              [49.6,13.9],
+              [49.6,10.7],
+              [51.0,9.3],
+              [55.2,9.3],
+              [56.6,10.7],
+              [56.6,13.9],
+              [55.2,15.3],
+              [55.15,15.3],
+              [55.15,16.25]
+            ],
+            "furos": [
+              [
+                [55.0148,21.15],
+                [49.25,26.9148],
+                [49.25,29.1],
+                [52.2,29.1],
+                [56.2,33.1],
+                [56.2,33.25],
+                [59.45,33.25],
+                [59.45,21.15]
+              ],
+              [
+                [77.7,16.75],
+                [77.7,15.8],
+                [77.0,15.8],
+                [74.75,13.55],
+                [72.6148,13.55],
+                [65.0148,21.15],
+                [64.15,21.15],
+                [64.15,22.8266],
+                [70.2266,16.75]
+              ]
+            ]
+          }
+        ],
+        "ceus": [
+          "CEU_B_DEF",
+          "CEU_C_DEF"
+        ]
+      },
+      "neutro": {
+        "area_terreo_xz": [
+          {
+            "exterior": [
+              [58.997,68.5],
+              [37.6721,48.1068],
+              [37.9198,47.8478],
+              [38.5,48.3],
+              [45.1086,48.3],
+              [61.003,63.5],
+              [71.9001,63.5],
+              [71.9001,68.5]
+            ],
+            "furos": []
+          },
+          {
+            "exterior": [
+              [157.2,46.977],
+              [149.677,54.5],
+              [141.2999,54.5],
+              [141.2999,49.3],
+              [147.523,49.3],
+              [152.0,44.823],
+              [152.0,42.9],
+              [132.7,42.9],
+              [132.7,35.1],
+              [158.1,35.1],
+              [158.1,42.9],
+              [157.2,42.9]
+            ],
+            "furos": []
+          },
+          {
+            "exterior": [
+              [74.6659,55.4],
+              [67.2,47.861],
+              [67.2,53.6321],
+              [69.4577,54.7748],
+              [67.7423,58.1655],
+              [63.4,55.9679],
+              [63.4,54.5],
+              [61.1,54.5],
+              [60.1,55.5],
+              [55.9,55.5],
+              [54.5,54.1],
+              [54.5,50.9],
+              [55.9,49.5],
+              [60.1,49.5],
+              [61.1,50.5],
+              [63.4,50.5],
+              [63.4,45.7],
+              [62.8,45.7],
+              [61.6,44.5],
+              [56.2,44.5],
+              [56.2,40.7],
+              [61.6,40.7],
+              [61.6,40.5],
+              [62.8,39.3],
+              [67.6,39.3],
+              [68.8,40.5],
+              [68.8,43.792],
+              [76.3341,51.4],
+              [83.95,51.4],
+              [83.95,46.9],
+              [87.85,46.9],
+              [87.85,51.4],
+              [94.4001,51.4],
+              [94.4001,55.4]
+            ],
+            "furos": []
+          },
+          {
+            "exterior": [
+              [103.1,57.0],
+              [106.9,57.0],
+              [106.9,57.7001],
+              [103.1,57.7001]
+            ],
+            "furos": []
+          }
+        ],
+        "ceus": [
+          "CEU_C_ATQ"
+        ]
+      },
+      "barreiras": [
+        {
+          "id": "ATQ_A1",
+          "rota": "A1",
+          "lado": "ATQ",
+          "tracado_xz": [
+            [71.9,63.5],
+            [71.9,68.5]
+          ],
+          "y_base": 0,
+          "fecha_escada": false
+        },
+        {
+          "id": "DEF_A1",
+          "rota": "A1",
+          "lado": "DEF",
+          "tracado_xz": [
+            [45.10857,48.3],
+            [38.5,48.3],
+            [37.91982,47.8478]
+          ],
+          "y_base": 0,
+          "fecha_escada": false
+        },
+        {
+          "id": "ATQ_A2",
+          "rota": "A2",
+          "lado": "ATQ",
+          "tracado_xz": [
+            [67.74225,58.16549],
+            [69.45765,54.77471]
+          ],
+          "y_base": 0,
+          "fecha_escada": false
+        },
+        {
+          "id": "DEF_A2",
+          "rota": "A2",
+          "lado": "DEF",
+          "tracado_xz": [
+            [56.2,40.7],
+            [56.2,44.5]
+          ],
+          "y_base": 0,
+          "fecha_escada": false
+        },
+        {
+          "id": "ATQ_B1",
+          "rota": "B1",
+          "lado": "ATQ",
+          "tracado_xz": [
+            [94.4,51.4],
+            [94.4,55.4]
+          ],
+          "y_base": 0,
+          "fecha_escada": false
+        },
+        {
+          "id": "DEF_B1",
+          "rota": "B1",
+          "lado": "DEF",
+          "tracado_xz": [
+            [87.85,46.9],
+            [83.95,46.9]
+          ],
+          "y_base": 0,
+          "fecha_escada": false
+        },
+        {
+          "id": "ATQ_C1",
+          "rota": "C1",
+          "lado": "ATQ",
+          "tracado_xz": [
+            [103.1,57.7],
+            [106.9,57.7]
+          ],
+          "y_base": 0,
+          "fecha_escada": false
+        },
+        {
+          "id": "DEF_C1",
+          "rota": "C1",
+          "lado": "DEF",
+          "tracado_xz": [
+            [112.5,43.7],
+            [119.0,43.7]
+          ],
+          "y_base": 4.5,
+          "fecha_escada": true
+        },
+        {
+          "id": "ATQ_C2",
+          "rota": "C2",
+          "lado": "ATQ",
+          "tracado_xz": [
+            [141.3,49.3],
+            [141.3,54.5]
+          ],
+          "y_base": 0,
+          "fecha_escada": false
+        },
+        {
+          "id": "DEF_C2",
+          "rota": "C2",
+          "lado": "DEF",
+          "tracado_xz": [
+            [132.7,35.1],
+            [132.7,42.9]
+          ],
+          "y_base": 0,
+          "fecha_escada": false
+        }
+      ],
+      "temporizador_s": null,
+      "transparente": true,
+      "bloquear_passagem": true,
+      "bloquear_disparos": true,
+      "bloquear_habilidades_que_atravessem": true,
+      "liberacao": "Evento único de largada. Desativar as dez barreiras, liberar a escada do C e o portal P3. Manter o escudo fixo na pista e a contenção externa na brecha.",
+      "visibilidade": "Somente paredes e curvas bloqueiam a visão. Barreira transparente em toda a largura e altura útil de cada limite. Comparar por piso. O piso inclinado substitui sua projeção plana."
+    },
+    "portais": [
+      {
+        "id": "P1",
+        "rota": "C para A pela defesa",
+        "entrada_xyz": [125.8,0.0,15.1],
+        "arcos": [
+          "C01-001",
+          "C01-002"
+        ],
+        "normal_entrada_graus": 0,
+        "centro_sala_xyz": [53.1,0.0,12.3],
+        "destino_xyz": [51.5,0.0,11.0],
+        "plataforma": "C02-001",
+        "sala_xz": [
+          {
+            "exterior": [
+              [49.6,10.7],
+              [51.0,9.3],
+              [55.2,9.3],
+              [56.6,10.7],
+              [56.6,13.9],
+              [55.2,15.3],
+              [51.0,15.3],
+              [49.6,13.9]
+            ],
+            "furos": []
+          }
+        ],
+        "paredes_ate_teto_xz": [
+          [
+            [49.6,12.4],
+            [53.5,12.4]
+          ],
+          [
+            [52.5,13.8],
+            [56.6,13.8]
+          ],
+          [
+            [50.9,15.3],
+            [52.0,15.3]
+          ],
+          [
+            [54.2,15.3],
+            [55.3,15.3]
+          ]
+        ],
+        "espessura_parede_m": 0.14,
+        "botao": "C03-001",
+        "porta": "C04-001",
+        "saida_xyz": [53.1,0.0,16.2],
+        "preparacao": "defesa",
+        "gatilho_lpa_m": [1.8,0.65,2.6],
+        "sentido_unico": true
+      },
+      {
+        "id": "P2",
+        "rota": "A para C pela defesa",
+        "entrada_xyz": [62.6,0.0,10.0],
+        "arcos": [
+          "C01-003",
+          "C01-004"
+        ],
+        "normal_entrada_graus": 0,
+        "centro_sala_xyz": [115.5,0.0,8.3],
+        "destino_xyz": [113.9,0.0,7.0],
+        "plataforma": "C02-002",
+        "sala_xz": [
+          {
+            "exterior": [
+              [112.0,6.7],
+              [113.4,5.3],
+              [117.6,5.3],
+              [119.0,6.7],
+              [119.0,9.9],
+              [117.6,11.3],
+              [113.4,11.3],
+              [112.0,9.9]
+            ],
+            "furos": []
+          }
+        ],
+        "paredes_ate_teto_xz": [
+          [
+            [112.0,8.4],
+            [115.9,8.4]
+          ],
+          [
+            [114.9,9.8],
+            [119.0,9.8]
+          ],
+          [
+            [113.3,11.3],
+            [114.4,11.3]
+          ],
+          [
+            [116.6,11.3],
+            [117.7,11.3]
+          ]
+        ],
+        "espessura_parede_m": 0.14,
+        "botao": "C03-002",
+        "porta": "C04-002",
+        "saida_xyz": [115.5,0.0,12.2],
+        "preparacao": "defesa",
+        "gatilho_lpa_m": [1.8,0.65,2.6],
+        "sentido_unico": true
+      },
+      {
+        "id": "P3",
+        "rota": "A para C pelo ataque",
+        "entrada_xyz": [58.0,0.0,52.5],
+        "arcos": [
+          "C01-005",
+          "C01-006"
+        ],
+        "normal_entrada_graus": 90,
+        "centro_sala_xyz": [120.9,0.0,54.6],
+        "destino_xyz": [119.3,0.0,53.3],
+        "plataforma": "C02-003",
+        "sala_xz": [
+          {
+            "exterior": [
+              [117.4,53.0],
+              [118.8,51.6],
+              [123.0,51.6],
+              [124.4,53.0],
+              [124.4,56.2],
+              [123.0,57.6],
+              [118.8,57.6],
+              [117.4,56.2]
+            ],
+            "furos": []
+          }
+        ],
+        "paredes_ate_teto_xz": [
+          [
+            [117.4,54.7],
+            [121.3,54.7]
+          ],
+          [
+            [120.3,56.1],
+            [124.4,56.1]
+          ],
+          [
+            [118.7,57.6],
+            [119.8,57.6]
+          ],
+          [
+            [122.0,57.6],
+            [123.1,57.6]
+          ]
+        ],
+        "espessura_parede_m": 0.14,
+        "botao": "C03-003",
+        "porta": "C04-003",
+        "saida_xyz": [120.9,0.0,58.5],
+        "preparacao": "neutro",
+        "gatilho_lpa_m": [1.8,0.65,2.6],
+        "sentido_unico": true
+      }
+    ]
+  },
+  "validacao": {
+    "teste_2d": {
+      "linhas": 74816,
+      "visiveis": 0,
+      "amostragem_maxima_m": 0.1,
+      "folga_m": 0.35,
+      "metodo": "Segmentos entre limites da planta projetada, incluindo o nível superior, sem oclusão de adereços. Área aberta ampliada em 35 cm para a verificação."
+    },
+    "pendencias": [
+      "Conferir divisão, malhas, UVs, textura e triângulos reais após exportação.",
+      "Testar nas duas direções em 3D, incluindo câmera, salto, agachamento, portas, efeitos e alturas.",
+      "Verificar as três rampas, a escada, as quedas, os portais, a passagem e as interações nas coberturas.",
+      "Medir desempenho no celular com cenário, personagens, armas e efeitos. O orçamento é de produção, não uma medição de desempenho."
+    ]
+  }
+}

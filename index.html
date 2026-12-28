@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612272251">
+<link rel="stylesheet" href="style.css?v=202612281134">
 </head>
 <body>
 <div id="look"></div>
@@ -58,6 +58,7 @@
 <div class="ctl" data-id="freelook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/><path d="M19 3.5a9 9 0 0 1 2.2 4.2M5 3.5a9 9 0 0 0-2.2 4.2"/></svg><span>Câmera</span></div>
 <div class="ctl rotb" data-id="rotL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 3v5h5"/></svg><span>Girar</span></div>
 <div class="ctl rotb" data-id="rotR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 3v5h-5"/></svg><span>Girar</span></div>
+<div class="ctl" data-id="item3" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16.5 6.5 19.5l1-6.5L3 9l6-1z"/></svg><span>Item 3</span></div>
 <div class="ctl" data-id="item2" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16.5 6.5 19.5l1-6.5L3 9l6-1z"/></svg><span>Item 2</span></div>
 <div class="ctl" data-id="item" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16.5 6.5 19.5l1-6.5L3 9l6-1z"/></svg><span>Item</span></div>
 <div class="ctl" data-id="gswap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg></div>
@@ -101,6 +102,17 @@
     <button class="mode" id="pbCampo" type="button"><b>Campo de treinamento</b><span>Bonecos inimigos e aliados para testar armas e itens.</span></button>
   </div>
   <div class="acts"><button class="btn g" id="pbBack" type="button">Voltar</button></div>
+</div></div>
+<!-- X1: jogar -->
+<div class="ov" id="pX1"><div class="card wide">
+  <h2>X1</h2>
+  <div class="modes x1modes">
+    <div class="mode x1m" data-m="x1"><b>X1 (1 contra 1)</b><span>Você contra um. Vence quem fizer 5 abates (ou quem tiver mais em 5 min).</span><div class="x1acts"><button class="btn" type="button" data-go="bots">Treino contra bot</button><button class="btn g" type="button" data-go="on">Jogar online</button></div></div>
+    <div class="mode x1m" data-m="ffa6"><b>Todos contra todos (até 6)</b><span>Cada um por si. Vence quem fizer 10 abates (ou quem tiver mais em 5 min).</span><div class="x1acts"><button class="btn" type="button" data-go="bots">Treino contra bots</button><button class="btn g" type="button" data-go="on">Jogar online</button></div></div>
+  </div>
+  <div class="opt"><span>Itens da partida: escolha até 3 dos seus 4 · <b id="x1ItN">3/3</b></span><div id="x1Items" class="x1items"></div>
+  <p class="whint">Sem dinheiro: as armas são grátis e cada item recarrega sozinho. Comum (cinza) 5 s · Raro 12 s · Épico 25 s · Lendário 40 s. Itens com mais de um uso têm cargas: cada uma volta no seu tempo. Os itens só valem no treino contra bots (como no Plante a Bomba).</p></div>
+  <div class="acts"><button class="btn g" id="x1Equip" type="button">Trocar os 4 itens</button><button class="btn g" id="x1Back" type="button">Voltar</button></div>
 </div></div>
 <div class="ov" id="pRooms"><div class="card">
   <h2>Jogar online</h2>
@@ -199,8 +211,8 @@
       <label class="opt"><span>Máximo de jogadores</span><select id="oMax"><option>2</option><option>4</option><option>6</option><option>8</option><option>10</option></select></label>
     </div>
   </div>
-  <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button><button data-v="bomba">Plante a bomba</button><button data-v="mmb">Mata-mata estilo bomba</button><button data-v="zombi">Zumbis 3×3</button><button data-v="ctf">Capturar a bandeira</button><button data-v="dom">Domínio</button><button data-v="rei">Caça ao rei</button><button data-v="infec">Infecção</button><button data-v="coop">Sobrevivência</button></div><p id="modeDesc" class="mdesc"></p></div>
-  <div class="opt" id="oMapW"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button><button data-v="navio">Navio</button><button data-v="neve">Neve</button><button data-v="shopping">Shopping</button><button data-v="lua">Base Lunar</button><button data-v="represa">Represa</button><button data-v="fazenda">Fazenda</button><button data-v="metro">Metrô</button><button data-v="kepler">Estação Kepler</button><button data-v="vespera">Véspera</button><button data-v="nacar">Nácar</button><button data-v="castelo">Castelo</button><button data-v="custom">Meu mapa</button></div></div>
+  <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button><button data-v="bomba">Plante a bomba</button><button data-v="mmb">Mata-mata estilo bomba</button><button data-v="zombi">Zumbis 3×3</button><button data-v="ctf">Capturar a bandeira</button><button data-v="dom">Domínio</button><button data-v="rei">Caça ao rei</button><button data-v="infec">Infecção</button><button data-v="coop">Sobrevivência</button><button data-v="x1">X1 (1 contra 1)</button><button data-v="ffa6">Todos contra todos (até 6)</button></div><p id="modeDesc" class="mdesc"></p></div>
+  <div class="opt" id="oMapW"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button><button data-v="navio">Navio</button><button data-v="neve">Neve</button><button data-v="shopping">Shopping</button><button data-v="lua">Base Lunar</button><button data-v="represa">Represa</button><button data-v="fazenda">Fazenda</button><button data-v="metro">Metrô</button><button data-v="kepler">Estação Kepler</button><button data-v="vespera">Véspera</button><button data-v="nacar">Nácar</button><button data-v="castelo">Castelo</button><button data-v="custom">Meu mapa</button><button data-v="nacar1">Nácar 1 · Bomb A</button><button data-v="nacar2">Nácar 2 · Bomb B</button><button data-v="nacar3">Nácar 3 · Bomb C</button><button data-v="vespera1">Véspera 1 · andares 1 e 2</button><button data-v="vespera2">Véspera 2 · 3º andar</button><button data-v="kepler1">Kepler 1</button><button data-v="kepler2">Kepler 2</button></div></div>
   <div class="opt"><span>Dificuldade dos bots</span><div class="seg" id="oDiff"><button data-v="facil">Fácil</button><button data-v="medio">Médio</button><button data-v="dificil">Difícil</button></div></div>
   <div class="grid2">
     <label class="opt"><span id="oSizeL">Jogadores por time</span><select id="oSize"></select></label>
@@ -359,14 +371,14 @@
   <div class="acts"><button class="btn" id="endAgain">Jogar de novo</button><button class="btn g" id="endReplay">Ver melhor jogada</button><button class="btn g" id="endMenu">Menu</button></div>
 </div></div>
 
-<script src="js/three.min.js?v=202612272251"></script>
-<script src="js/GLTFLoader.js?v=202612272251"></script>
-<script src="js/SkeletonUtils.js?v=202612272251"></script>
-<script src="js/peerjs.min.js?v=202612272251"></script>
-<script src="js/kepler_data.js?v=202612272251"></script>
-<script src="js/vespera_data.js?v=202612272251"></script>
-<script src="js/vespera_pieces.js?v=202612272251"></script>
-<script src="js/nacar_data.js?v=202612272251"></script>
-<script src="js/game.js?v=202612272251"></script>
+<script src="js/three.min.js?v=202612281134"></script>
+<script src="js/GLTFLoader.js?v=202612281134"></script>
+<script src="js/SkeletonUtils.js?v=202612281134"></script>
+<script src="js/peerjs.min.js?v=202612281134"></script>
+<script src="js/kepler_data.js?v=202612281134"></script>
+<script src="js/vespera_data.js?v=202612281134"></script>
+<script src="js/vespera_pieces.js?v=202612281134"></script>
+<script src="js/nacar_data.js?v=202612281134"></script>
+<script src="js/game.js?v=202612281134"></script>
 </body>
 </html>

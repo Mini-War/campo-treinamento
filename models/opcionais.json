@@ -29,17 +29,22 @@
   "img/nacar/Nacar_T04_Pista_C.jpg",
   "img/nacar/Nacar_T05_Rampa.jpg",
   "img/nacar/Nacar_T06_Tela_Holografica.jpg",
+  "img/nacar/Nacar_T07_Navegacao.jpg",
+  "img/nacar/Nacar_T08_Armas_Frota.jpg",
+  "img/nacar/Nacar_T09_Rachaduras.png",
+  "img/nacar/Nacar_T10_Janela_Vidro.png",
+  "img/vespera/Vespera_T05_Rachaduras.png",
+  "img/ruptura/Ruptura_T01_Destrocos.jpg",
+  "img/ruptura/Ruptura_T02_Rocha.jpg",
+  "img/ruptura/Ruptura_T03_Madeira.jpg",
+  "img/ruptura/Ruptura_T04_Campo.png",
+  "img/ruptura/Ruptura_T05_Borda_Rasgada.jpg",
   "img/ruptura/Vesp_crate.jpg",
   "img/ruptura/Vesp_metal.jpg",
   "img/ruptura/Vesp_parede.jpg",
   "img/ruptura/Vesp_perigo.jpg",
   "img/ruptura/Vesp_piso.jpg",
   "img/ruptura/Vesp_step.jpg",
-  "img/ruptura/Vesp_teto.jpg",
-  "img/ruptura/Ruptura_T01_Destrocos.jpg",
-  "img/ruptura/Ruptura_T02_Rocha.jpg",
-  "img/ruptura/Ruptura_T03_Madeira.jpg",
-  "img/ruptura/Ruptura_T04_Campo.png",
-  "img/ruptura/Ruptura_T05_Borda_Rasgada.jpg"
+  "img/ruptura/Vesp_teto.jpg"
  ]
 }

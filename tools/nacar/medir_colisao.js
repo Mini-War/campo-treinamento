@@ -76,17 +76,37 @@ const {chromium}=require(process.env.PW||'playwright');
        if(!(yc>ya)||yc-ya<.04){ya=B.a;yc=B.c}else{ya=Math.max(B.a,ya-.02);yc=Math.min(B.c,yc+.02)}if(B.a-y0<.05)ya=B.a;// a faixa de baixo sempre vai até o chão
        res.push([fr(cu2*cs-cw2*sn),fr(cu2*sn+cw2*cs),d,fu(Math.max(.05,(o.u[1]-o.u[0])/2-EN)),fu(Math.max(.05,(o.w[1]-o.w[0])/2-EN)),fr(Math.max(0,ya-yb)),fr(yc-yb)])}}
    return res}
-  if(MAP==='nacar'){const PCS={A01:[.4,.2,.08,.01],A02:[.45,.25,.08],A03:[.4,.15,.15,.04,null,.03],A04:[.5,.12,.1],B01:[.4,.25,.1],B02:[.4,.12,.05],B03:[.4,.3,.1],C01:[.4,.3,.12],D02:[.4,.35,.2]};
+  // colunas (para peça fina e inclinada, como a nave A04): grade no giro de menor área; cada célula vira uma caixa da altura de baixo até a de cima do desenho
+  // nela (embaixo da asa fica livre até a asa); células vizinhas com alturas parecidas se juntam
+  function fitCols(P,cell,tol){let y0=1e9;for(const q of P)y0=Math.min(y0,q[1]);
+    let best=null;for(let d=0;d<180;d+=1){const r=d*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(let i=0;i<P.length;i+=7){const q=P[i],u=q[0]*cs+q[2]*sn,w=-q[0]*sn+q[2]*cs;if(u<u0)u0=u;if(u>u1)u1=u;if(w<v0)v0=w;if(w>v1)v1=w}const ar=(u1-u0)*(v1-v0);if(!best||ar<best.ar)best={ar,d}}
+    const d=best.d,r=d*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);const C=new Map();
+    for(const q of P){const u=q[0]*cs+q[2]*sn,w=-q[0]*sn+q[2]*cs,i=Math.floor(u/cell),j=Math.floor(w/cell),k=i+','+j;let c=C.get(k);if(!c){c={i,j,u0:1e9,u1:-1e9,w0:1e9,w1:-1e9,ya:1e9,yc:-1e9,n:0};C.set(k,c)}
+      c.n++;if(u<c.u0)c.u0=u;if(u>c.u1)c.u1=u;if(w<c.w0)c.w0=w;if(w>c.w1)c.w1=w;if(q[1]<c.ya)c.ya=q[1];if(q[1]>c.yc)c.yc=q[1]}
+    const L=[...C.values()].filter(c=>c.n>=3);for(const c of L){if(c.ya-y0<.3)c.ya=y0;if(c.yc-c.ya<.06)c.yc=c.ya+.06}
+    // lado com célula vizinha vai até a divisa (sem fresta entre colunas); lado de fora fica justo no desenho
+    {const K=new Set(L.map(c=>c.i+','+c.j));for(const c of L){if(K.has((c.i-1)+','+c.j))c.u0=c.i*cell;if(K.has((c.i+1)+','+c.j))c.u1=(c.i+1)*cell;if(K.has(c.i+','+(c.j-1)))c.w0=c.j*cell;if(K.has(c.i+','+(c.j+1)))c.w1=(c.j+1)*cell}}
+    // junta ao longo de u (mesma linha j), alturas parecidas e vizinhas
+    L.sort((a,b)=>a.j-b.j||a.i-b.i);const R=[];for(const c of L){const l=R[R.length-1];if(l&&l.j===c.j&&c.i===l.i+1&&Math.abs(l.ya-c.ya)<tol&&Math.abs(l.yc-c.yc)<tol){l.i=c.i;l.u1=Math.max(l.u1,c.u1);l.w0=Math.min(l.w0,c.w0);l.w1=Math.max(l.w1,c.w1);l.ya=Math.min(l.ya,c.ya);l.yc=Math.max(l.yc,c.yc)}else R.push(Object.assign({},c))}
+    // linhas vizinhas iguais
+    const R2=[];for(const c of R){const l=R2.find(o=>o.j2===c.j-1&&o.ia===c.ia0&&Math.abs(o.u0-c.u0)<cell*.6&&Math.abs(o.u1-c.u1)<cell*.6&&Math.abs(o.ya-c.ya)<tol&&Math.abs(o.yc-c.yc)<tol);c.ia0=Math.floor(c.u0/cell);
+      if(l){l.j2=c.j;l.w1=Math.max(l.w1,c.w1);l.u0=Math.min(l.u0,c.u0);l.u1=Math.max(l.u1,c.u1);l.ya=Math.min(l.ya,c.ya);l.yc=Math.max(l.yc,c.yc)}else R2.push(Object.assign({j2:c.j,ia:c.ia0},c))}
+    const fr=x=>Math.round(x*100)/100,fu=x=>Math.ceil(x*100)/100,out=[];
+    for(const o of R2){const cu=(o.u0+o.u1)/2,cw=(o.w0+o.w1)/2;out.push([fr(cu*cs-cw*sn),fr(cu*sn+cw*cs),d,fu(Math.max(.04,(o.u1-o.u0)/2)),fu(Math.max(.04,(o.w1-o.w0)/2)),fr(o.ya-y0),fr(o.yc-y0)])}
+    return out}
+  if(MAP==='nacar'){const PCS={A01:[.4,.12,.08,.025],A02:[.45,.25,.08],A03:[.4,.15,.15,.04,null,.03],A04:[.5,.12,.1],B01:[.4,.25,.1],B02:[.4,.12,.05],B03:[.4,.3,.1],C01:[.4,.3,.12],D02:[.4,.35,.2]};
    for(const pc in PCS){const grp=g.world.children.find(o=>o.userData&&o.userData.peca===pc&&!o.userData.esp);if(!grp)continue;const m=grp.children.find(o=>o.userData.folha);if(!m)continue;
-     out[pc]=fit(sample(m.geometry,v=>[v.x*m.scale.x,v.y*m.scale.y,v.z*m.scale.z]),PCS[pc])}}
+     const P_=sample(m.geometry,v=>[v.x*m.scale.x,v.y*m.scale.y,v.z*m.scale.z]);out[pc]=pc==='A04'?fitCols(P_,.25,.1):pc==='A01'?fitCols(P_,.2,.08):fit(P_,PCS[pc])}}
   else if(PROPS){// peças kProp com colisão (Kepler, caixas da Véspera): cada uma medida no lugar, chave fi:nó:x:z
    g.world.updateMatrixWorld(true);for(const grp of g.world.children){const key=grp.userData&&grp.userData.kp;if(!key||out[key])continue;let mesh=null;grp.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(!mesh)continue;
-     const x=grp.position.x,y=grp.position.y,z=grp.position.z;out[key]=fit(sample(mesh.geometry,v=>{v.applyMatrix4(mesh.matrixWorld);return [v.x-x,v.y-y,v.z-z]}),[.4,.25,.1],0)}}
+     const x=grp.position.x,y=grp.position.y,z=grp.position.z;let L_=fit(sample(mesh.geometry,v=>{v.applyMatrix4(mesh.matrixWorld);return [v.x-x,v.y-y,v.z-z]}),[.4,.25,.1],0);
+     // caixinha solta no alto (ponta fina na altura da cabeça, sem nada colado embaixo): sai — o boneco parava sem ver o desenho (QA R3-02)
+     L_=L_.filter(q=>{if(q[3]*q[4]*4>=.2||q[5]<1.2)return true;return L_.some(o=>o!==q&&Math.abs(o[6]-q[5])<.06&&Math.hypot(o[0]-q[0],o[1]-q[1])<Math.max(o[3],o[4])+Math.max(q[3],q[4]))});out[key]=L_}}
   else{const PC=window.VESPERA_PIECES,FI={A:31,B:32,C:33,D:34,E:30,F:35},SOL={'sólido':1,'escalada':1,'base V3':1,'núcleo':1,'parede':1,'vão':1},byP={},M4=new T.Matrix4();
    for(const q of PC)(byP[q[1]]=byP[q[1]]||[]).push(q);
    for(const q of PC){const [id,pc,f,x,y,z,giro,L,P_,A_,ob,col,ap]=q;if(!SOL[col]||ap||(pc[0]==='F'&&pc!=='F01')||pc==='B06'||pc==='F06')continue;const key=pc+'|'+L+'|'+P_+'|'+A_;if(out[key])continue;
      const src=g.KPF.nodes[FI[pc[0]]+':'+pc];if(!src)continue;const im=g.world.children.find(o=>o.isInstancedMesh&&o.geometry===src.geometry);if(!im)continue;im.getMatrixAt(byP[pc].indexOf(q),M4);
      const r=giro*Math.PI/180,c=Math.cos(r),s_=Math.sin(r);
-     out[key]=fit(sample(src.geometry,v=>{v.applyMatrix4(M4);const dx=v.x-x,dz=v.z-z;return [dx*c-dz*s_,v.y-y,dx*s_+dz*c]}),pc==='B05'?[.4,.2,.06,.04,.85]:col==='núcleo'?[.5,.15,.08]:(col==='vão'||col==='parede')?[.5,.3,.12]:[.4,.2,.06],0)}}
+     out[key]=fit(sample(src.geometry,v=>{v.applyMatrix4(M4);const dx=v.x-x,dz=v.z-z;return [dx*c-dz*s_,v.y-y,dx*s_+dz*c]}),pc==='B05'?[.4,.2,.06,.04,.85]:col==='núcleo'?[.4,.15,.08,.04,null,.03]:(col==='vão'||col==='parede')?[.5,.3,.12]:[.4,.2,.06],0)}}
   return out},[MAP,PROPS]);
  const name=PROPS?'KCOL2_'+MAP:MAP==='nacar'?'NACAR_COL2':'VCOL2';console.log('const '+name+'='+JSON.stringify(r)+';');for(const k in r)console.error(k,r[k].length,'caixas',[...new Set(r[k].map(q=>q[5]+'-'+q[6]))].length,'faixas');await b.close()})();

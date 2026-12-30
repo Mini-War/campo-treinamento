@@ -1,5 +1,95 @@
 # Modo X1 e Todos contra todos (até 6)
 
+## Atualização 2: correções do teste no celular
+
+### Itens que não apareciam para usar
+- **Causa provável:** o usuário jogou **online**. Na 1ª versão, os itens com recarga eram desligados online (`itemsOn()` só valia no treino local). Assim, não aparecia botão nenhum.
+- No treino local, testei no celular (viewport 915×412 deitado, toque, `pointer: coarse`): os 3 botões aparecem e os toques funcionam. Por exemplo, Sapatos ficou em [4,8 s], Barreira entrou em modo colocar e Drone abriu. Fotos: `13_hud_celular.png` e `14_barra_e_itens.png`.
+- **Agora online também tem itens.** Valem os que mexem só no próprio jogador ou só na própria tela: Sapatos, Super salto, Âncora, Marca de retorno, Teletransporte, Drone, Raio-X e Sentinela (`ONLINE_ITEMS`).
+- Os que criam coisa no mapa (barreira, torreta, fumaça, portal, fios, estação, invisibilidade, escudo…) aparecem como "Só no treino". O efeito deles ainda não passa pela rede.
+- Os itens são os escolhidos na tela do JOGAR, sem precisar escolher de novo. A loja dos 30 s só mostra "Seus itens nesta partida", para lembrar, com o número do botão e a recarga.
+- Bug de quem não usa itens: o Drone, o Raio-X e a Sentinela agora reconhecem inimigo também online.
+
+### Preparação de 30 s (`ARENA_PREP`)
+- A loja abre sozinha, com contagem grande ("Preparação · 29").
+- Ninguém anda, atira nem se machuca, e cada um fica no seu nascimento.
+- **"Pronto"** fecha a loja. No treino a partida começa na hora. Online, começa quando todos apertam "Pronto": o anfitrião junta os "prontos" e avisa todo mundo.
+- Testado com 2 navegadores: com 1 pronto, o tempo continuou (28,9 s); com os 2 prontos, foi para 0 nos dois.
+- Os bots escolhem na hora.
+- Depois de renascer, o botão Loja reabre a troca rápida por 10 s (`ARENA_SHOP_AFTER`).
+- Foto: `12_preparacao_30s.png`.
+
+### Renascer
+- Quem morre fica fora do mapa até **RESPAWN_MAX = 15 s**, com a loja aberta: barra de armas, granada e lembrete dos itens.
+- Contagem grande ("Renascer em 12") e botão **"Pronto · volta em N s"**. O botão só funciona depois de **RESPAWN_MIN = 3 s**.
+- Volta quando aperta Pronto ou quando o tempo acaba, no ponto mais longe e fora da visão dos inimigos vivos.
+- Enquanto espera, fica a câmera de quem o eliminou e depois a de espectador. Online, os outros veem o jogador sumir e aparecer de novo.
+- **Bots:** voltam num tempo sorteado entre 5 e 15 s (`BOT_RESPAWN`).
+- Se alguém chegar aos 5 ou 10 abates enquanto outro está na tela de renascer, a partida termina normalmente: testado, aparece "Você venceu!".
+- Foto: `15_renascer.png`.
+
+### Barra de armas (estilo Minecraft)
+- Embaixo da tela, 5 quadrados: **3 principais, 1 pistola e a faca**.
+- A barra se monta na loja (30 s ou renascer): toca num quadrado (1–3 = principais, 4 = pistola) e depois na arma. A faca já vem. Fica guardada em `S.x1Hot`.
+- Na partida, tocar num quadrado troca a arma com a espera de troca (SWAP_T). O selecionado fica com borda clara, e cada quadrado mostra o ícone, o número e a munição.
+- Cada arma guarda a sua munição: trocar não recarrega.
+- **PC:** teclas 1–5 e a rodinha do mouse. O botão "Trocar arma" passa para a próxima.
+- Em 3ª pessoa, a principal das costas é a última principal usada. A lista antiga de armas (canto de cima) some nesses modos.
+- A barra fica centralizada embaixo e **não encosta em nenhum botão do layout padrão**: medi em 915×412, 900×415 (2340×1080 ÷ 2,6) e 740×360. Ela pode ser arrastada na edição de HUD, como os outros elementos (`data-hid="hot"`).
+- Só nesses modos: o Plante a Bomba continua com principal, pistola e faca. Os bots escolhem sozinhos.
+
+### Troca de arma com espera para todos
+- `swapOn` vale para **todos os personagens e modos**, inclusive bots e `?anim=velha`.
+- Nos personagens sem esqueleto, a arma abaixa e sobe no tempo da troca, tanto em 3ª pessoa quanto na arma da 1ª pessoa.
+- Durante a troca não dá para atirar, como na fase 4.
+
+### Nascimentos e espaço
+- **16 nascimentos** por sub-mapa (eram 8), espalhados ao máximo, no chão e longe das barreiras.
+- **Começo do X1:** os 2 pontos mais longe entre si e sem se ver.
+- **Começo do Todos contra todos:** cada um no ponto mais longe dos já usados, evitando quem se vê.
+- **Renascer:** o ponto mais longe dos inimigos vivos e fora da visão deles.
+- Ao nascer, o jogador fica virado para o lado mais aberto que não seja o do inimigo. Antes, todos olhavam para o meio da área e por isso davam de cara um com o outro.
+- **Nácar 1 ficou maior:** agora vai do corredor norte (z −33) até o começo do Long A (z 20). Ganhou a sala e o corredor ao norte e o pedaço do Long A. As outras áreas já eram grandes.
+
+Medição (10 começos de X1 e 3 de Todos contra todos com 6, por sub-mapa):
+
+| Sub-mapa | Nascimentos (antes → depois) | X1: distância no começo, mediana (antes → depois) | X1: se vendo no começo | Todos contra todos: menor distância (antes → depois) | Todos contra todos: pares se vendo de 15 (antes → depois) |
+|---|---|---|---|---|---|
+| nacar1 | 8 → 16 | 19.2 m → 46.8 m | 0/10 → 0/10 | 10.7 m → 10.3 m | 6.0/15 → 0.0/15 |
+| nacar2 | 8 → 16 | 25.8 m → 44 m | 0/10 → 0/10 | 13.2 m → 8.6 m | 3.3/15 → 1.0/15 |
+| nacar3 | 8 → 16 | 19 m → 51.9 m | 0/10 → 0/10 | 14.5 m → 11.7 m | 3.7/15 → 2.0/15 |
+| vespera1 | 8 → 16 | 54 m → 76.2 m | 0/10 → 0/10 | 24.2 m → 25 m | 0.0/15 → 0.0/15 |
+| vespera2 | 8 → 16 | 43 m → 85.5 m | 0/10 → 0/10 | 25.2 m → 25.5 m | 0.0/15 → 0.0/15 |
+| kepler1 | 8 → 16 | 74.9 m → 105.4 m | 0/10 → 0/10 | 28.9 m → 33.5 m | 0.0/15 → 0.0/15 |
+| kepler2 | 8 → 16 | 42.2 m → 118.3 m | 0/10 → 0/10 | 29.5 m → 32.1 m | 0.0/15 → 0.0/15 |
+
+O "antes" foi medido na versão anterior, rodando ao lado. No X1 a distância no começo dobrou ou mais. No Nácar, o Todos contra todos ficou com bem menos gente se vendo ao nascer. Vistas de cima novas: `07_topo_*.png`.
+
+### Testes desta atualização
+- **Celular (915×412, 900×415 e 740×360):**
+  - preparação com a barra;
+  - barra trocando: principal 3 com espera (sw ativo, depois some), pistola e faca;
+  - item 1 com recarga;
+  - morte com "Pronto (espere 1)" desabilitado e, depois de 3 s, liberado;
+  - renascer pelo Pronto.
+  - ERR [].
+- **Online (2 navegadores + PeerJS local):**
+  - listas separadas;
+  - sala de Todos contra todos;
+  - "Pronto" dos dois encerra a preparação;
+  - itens online: o kit padrão leva Sapatos e Drone;
+  - barra ativa nos dois.
+- **Bordas:** Nácar 1 (maior), Nácar 2 e Véspera 2 com 0 saídas.
+- **Partidas:**
+  - Todos contra todos com 6 e `?anim=velha`: 0 vezes fora da área, ERR [];
+  - X1 até 5 abates: "Você venceu!".
+- **Regressão:**
+  - `modes.js bomba vespera 12`, `modes.js bomba nacar 12` e `modes_rig.js mmb lua 12`: ERR [];
+  - `items3.js`: ERROS [];
+  - `campo3.js`: ERROS []. O "reviveu" saiu falso, mas sai falso também na versão de antes desta atualização (o boneco que atira interrompe o reviver), então não é efeito daqui.
+
+---
+
 ## Como funciona
 - **Menu:** o botão **Modo** agora passa por 3 opções: **Plante a Bomba → X1 → Outros modos**. No X1 o cenário mostra **um personagem só, no centro**, e as setinhas embaixo passam por **todos** os personagens liberados, soldados e aliens juntos, com o mesmo bloqueio por nível de antes. A escolha fica guardada à parte (`S.charX1`), sem mexer no soldado nem no alien dos outros modos. Fotos: `01_menu_x1.png` e `01b_menu_x1_alien.png`.
 - **JOGAR no X1** abre a tela com as 2 opções (`02_play_x1.png`):

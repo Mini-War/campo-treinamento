@@ -21,12 +21,12 @@ const MODES=['tdm','dm','bomba','mmb','zombi','ctf','dom','rei','infec','coop','
 MODED.x1='Um contra um, com o tiro do Plante a Bomba. Sem dinheiro: armas grátis e até 3 itens que recarregam sozinhos. Vence quem fizer 5 abates (ou mais abates em 5 min).';
 MODED.ffa6='Cada um por si, até 6 jogadores, com o tiro do Plante a Bomba. Sem dinheiro: armas grátis e até 3 itens que recarregam sozinhos. Vence quem fizer 10 abates (ou mais abates em 5 min).';
 // X1 e Todos contra todos (até 6): sub-mapas = um pedaço de um mapa grande, fechado com barreiras de energia azul.
-// r: retângulos da área [x0,z0,x1,z1,yMin,yMax] (pés do jogador); sp: escadas em caracol (Véspera) do andar indicado ficam de fora
+// r: retângulos da área [x0,z0,x1,z1,yMin,yMax] (pés do jogador); sp: escadas em caracol (Véspera) do 2º andar ficam de fora (1 = só o buraco no 3º andar; 2 = barreira azul na boca da escada, logo depois do 2º degrau)
 const SUBMAPS={
   nacar1:{base:'nacar',n:'Nácar 1',d:'Bomb A · Cabine',r:[[-60,-33,-19,28,-5,8]]},
   nacar2:{base:'nacar',n:'Nácar 2',d:'Bomb B · Motor',r:[[-17,-34,9,16,-5,8]]},
   nacar3:{base:'nacar',n:'Nácar 3',d:'Bomb C · Hangar',r:[[17,-22,45,17,-5,8],[12,4,17,17,-5,8],[45,-5,69,14,-5,8]]},
-  vespera1:{base:'vespera',n:'Véspera 1',d:'1º e 2º andar',r:[[-60,-60,60,60,-6,14.5]],sp:1},
+  vespera1:{base:'vespera',n:'Véspera 1',d:'1º e 2º andar',r:[[-60,-60,60,60,-6,14.5]],sp:2},
   vespera2:{base:'vespera',n:'Véspera 2',d:'3º andar',r:[[-60,-60,60,60,14.5,40]],sp:1},
   kepler1:{base:'kepler',n:'Kepler 1',d:'Metade de cima',r:[[-80,-80,80,-.5,-20,60]]},
   kepler2:{base:'kepler',n:'Kepler 2',d:'Metade de baixo',r:[[-80,.5,80,80,-20,60]]}};
@@ -750,8 +750,10 @@ function container(x,y,z,rx,col){ // contêiner 6 x 2.6 x 2.5 (rx = deitado ao l
   for(let i=-2;i<=2;i++){const r=new T.Mesh(boxGeo(rx?2.56:.08,2.3,rx?.08:2.56),mat);r.position.set(rx?0:i*1.1,0,rx?i*1.1:0);m.add(r)}
   return m;
 }
-function pine(x,z,h){
+function pine(x,z,h,copa){
   const g=new T.Group();g.position.set(x,0,z);world.add(g);
+  // copa: cada cone vira 3 caixas em degrau (bala e boneco param na folhagem), só nos pinheiros dentro da área de jogo
+  if(copa)for(let i=0;i<3;i++){const R=h*(.32-i*.07),yb=h*(.38+i*.2)-h*.2,H=h*.4;for(let k=0;k<3;k++){const f=(k+.5)/3,w=R*(1-f)*.8;boxes.push({minX:x-w,maxX:x+w,minY:yb+H*k/3,maxY:yb+H*(k+1)/3,minZ:z-w,maxZ:z+w,mt:'crate'})}}
   const tr=new T.Mesh(new T.CylinderGeometry(.18,.25,h*.35,7),M(0x5a3d26,{roughness:.9}));tr.position.y=h*.175;g.add(tr);
   for(let i=0;i<3;i++){const c=new T.Mesh(new T.ConeGeometry(h*(.32-i*.07),h*.4,8),M(0x2f5d3a,{roughness:.9}));c.position.y=h*(.38+i*.2);g.add(c);
     const s=new T.Mesh(new T.ConeGeometry(h*(.2-i*.05),h*.14,8),M(0xf4f8fb,{roughness:1}));s.position.y=h*(.5+i*.2);g.add(s)}
@@ -1093,12 +1095,16 @@ function buildVespera(){
   for(const [k,x0,y0,z0,x1,y1,z1] of D.steps)B(x0,y0,z0,x1,y1,z1,k==='cr'?'crate':'metal');
   // escadas em caracol: mastro no meio e corrimão por fora (segura o boneco; bala passa)
   for(const sp of D.spirals||[]){const n=sp.n_,per=n/sp.turns,rise=8/n,y0=F[sp.f];B(sp.x-sp.rm,y0,sp.z-sp.rm,sp.x+sp.rm,y0+9,sp.z+sp.rm,'metal');
-    for(let st=2;st<n-2;st++){const a=((st%per)+.5)/per*Math.PI*2,r=sp.r-.08,x=sp.x+r*Math.sin(a),z=sp.z+r*Math.cos(a),y=y0+(st+1)*rise;B(x-.1,y-.3,z-.1,x+.1,y+1.0,z+.1,'metal');boxes[boxes.length-1].nb=1}}
+    for(let st=2;st<n-2;st++){if(st===15)continue;// no degrau 15 o corrimão desenhado tem um vão (QA M-21): sem poste invisível ali
+      const a=((st%per)+.5)/per*Math.PI*2,r=sp.r-.08,x=sp.x+r*Math.sin(a),z=sp.z+r*Math.cos(a),y=y0+(st+1)*rise;B(x-.1,y-.3,z-.1,x+.1,y+1.0,z+.1,'metal');boxes[boxes.length-1].nb=1}}
   for(const [f,x0,y0,z0,x1,y1,z1] of D.ductCeil)B(x0,y0,z0,x1,y1,z1,'wall');
   for(const [f,k,x0,y0,z0,x1,y1,z1] of D.tunnels||[])B(x0,y0,z0,x1,y1,z1,'metal');
   for(const [f,x,z,w,h] of D.doors){const y=F[f],L=Math.max(w,h);if(w>=h){for(const sx of [-1,1])B(x+sx*L/2-.2,y,z-.35,x+sx*L/2+.2,y+3.4,z+.35,'metal')}else{for(const sz of [-1,1])B(x-.35,y,z+sz*L/2-.2,x+.35,y+3.4,z+sz*L/2+.2,'metal')}}
   // peças da Tripo (montagem 1.1): uma cópia de cada peça desenhada de uma vez (InstancedMesh) + colisão simples pelo tipo
   const perF=[0,0,0],skip=vPieces(D,F,B);
+  // janela B06 (3º andar): a moldura vem do modelo, mas o vidro não aparecia e a caixa segurava bala e boneco no "nada" (QA M-22): desenha o vidro
+  for(const q of window.VESPERA_PIECES||[]){if(q[1]!=='B06')continue;const [id,pc,f,x,y,z,giro,L,P_,A_]=q;const g=new T.Mesh(new T.PlaneGeometry(L*.9,A_),new T.MeshStandardMaterial({color:0x9fdcff,transparent:true,opacity:.22,roughness:.1,metalness:.2,side:T.DoubleSide,depthWrite:false}));
+    g.position.set(x,y+A_/2,z);g.rotation.y=giro*Math.PI/180;world.add(g)}
   D.crates.forEach(([f,x,z,w,d,k],i)=>{const y=F[f];perF[f]++;if(skip(f,perF[f],x,z))return;
     if(k==='p'||k==='A'||k==='B'){   // pilar da A2 e núcleos dos alvos: cilindros com colisão
       const r=Math.min(w,d)/2,h=k==='p'?4.7:3.6,col=k==='A'?0xff7a2a:k==='B'?0x3aa8ff:0x9aa6b8;box(x,y,z,r*1.95,h,r*1.95,null,{nomesh:true,mt:"metal"});
@@ -1317,6 +1323,8 @@ const NACAR_SHEET='models/nacar/Nacar_16_Tripo.glb',NACAR_SHEET_NOS={A01:4,A02:2
 const NACAR_MAPGLB='models/mapas/nacar.glb',NACAR_MAPGLB_OFF=[-90,0,-39];
 // colisão medida na malha do Tripo (faixas por altura, caixas locais [x0,x1,z0,z1,y0,y1] já na escala do lpa_m)
 const NACAR_COL={A04:[[-2.42,-2.24,-3.4,-2.55,0,1],[-2.74,-.4,-2.55,-1.7,0,1],[-1.45,.61,-1.7,-.85,0,1],[-1.41,1.16,-.85,0,0,1],[-1.55,2.24,0,.85,0,1],[-1.78,2.49,.85,1.7,0,1],[-2.13,2.13,1.7,2.55,0,1],[-2.47,-1.67,2.55,3.4,0,1],[-2.23,1.63,-3.4,-2.55,1,2.1],[-2.11,1.71,-2.55,-1.7,1,2.1],[-1.32,2.33,-1.7,-.85,1,2.1],[-1.25,2.57,-.85,0,1,2.1],[-1.37,2.62,0,.85,1,2.1],[-1.42,1.3,.85,1.7,1,2.1]]};
+// colisão girada medida na folha (tools/nacar/medir_colisao.js): por peça, caixas locais [cx,cz,ângulo°,meia-larg,meia-esp,y0,y1] em faixas de altura (segue o desenho, também na diagonal)
+const NACAR_COL2={"A01":[[0.72,-0.64,144,0.16,0.45,0,0.2],[-0.05,0.01,144,0.76,0.52,0,0.2],[-0.96,0.38,144,0.12,0.29,0,0.2],[0.19,-0.08,144,0.8,0.56,0.2,0.4],[-0.77,0.37,144,0.17,0.36,0.2,0.4],[0.09,0.05,145,1.16,0.56,0.4,0.6],[0.92,-0.62,144,0.16,0.4,0.6,0.8],[-0.09,0.16,144,1.04,0.52,0.6,0.8],[0.27,-0.34,142,0.84,0.32,0.8,1],[-0.63,0.27,142,0.17,0.24,0.8,1],[-0.9,0.57,142,0.16,0.32,0.8,1],[-0.16,-0.17,143,1.2,0.16,1,1.2],[0.44,-0.63,142,0.13,0.16,1.2,1.4],[0.08,-0.19,142,0.37,0.29,1.2,1.4],[-0.57,0.21,142,0.32,0.2,1.2,1.4],[0.31,-0.48,145,0.12,0.16,1.4,1.6],[0.08,-0.18,145,0.16,0.29,1.4,1.6],[-0.42,0.08,145,0.32,0.2,1.4,1.6]],"A02":[[-0.51,-0.55,38,0.16,0.72,0,0.28],[-0.12,-0.35,38,0.2,0.64,0,0.28],[0.34,0.11,38,0.36,0.72,0,0.28],[-0.52,-0.24,44,0.16,0.88,0.28,0.55],[-0.14,0.35,44,0.45,1.04,0.28,0.55],[0.57,0.65,44,0.2,0.76,0.28,0.55],[-0.95,-0.69,47,0.2,1,0.55,0.83],[-0.15,-0.12,47,0.68,1.36,0.55,0.83],[0.62,0.47,47,0.2,1.2,0.55,0.83],[1.03,0.74,47,0.2,1.08,0.55,0.83],[-1.06,-0.79,52,0.2,0.96,0.83,1.1],[-0.16,-0.28,52,0.68,1.36,0.83,1.1],[0.72,0.26,52,0.2,1,0.83,1.1],[-0.52,1.02,52,0.05,0.05,0.83,1.1],[1.17,0.51,52,0.2,0.8,0.83,1.1],[0.09,1.15,52,0.05,0.05,0.83,1.1]],"A03":[[1.29,-1.26,136,0.25,1.17,0,0.61],[-0.04,-0.04,136,1.48,2,0,0.61],[-1.44,1.1,136,0.25,1.28,0,0.61],[1.29,-1.05,136,0.2,1.32,0.61,0.76],[0.17,-0.25,136,1.08,1.84,0.61,0.76],[-0.78,0.78,136,0.25,1.76,0.61,0.76],[-1.26,1.03,136,0.2,1.28,0.61,0.76],[1.19,-0.93,138,0.25,1.36,0.76,0.91],[-0.04,-0.03,138,1.2,1.68,0.76,0.91],[-1.2,0.95,138,0.25,1.16,0.76,0.91],[-0.03,-1.35,92,0.2,0.73,0.91,1.06],[-0.04,0.01,92,1.08,1.4,0.91,1.06],[-0.01,1.37,92,0.2,0.68,0.91,1.06],[-0.98,-0.51,31,0.52,0.32,1.06,1.21],[-0.05,-1.35,31,0.17,0.25,1.06,1.21],[-1.26,0.58,31,0.2,0.28,1.06,1.21],[-0.07,-0.38,31,0.24,0.92,1.06,1.21],[-1.04,0.76,31,0.05,0.17,1.06,1.21],[0.26,0.14,31,0.25,1.36,1.06,1.21],[1.25,-0.57,31,0.16,0.25,1.06,1.21],[1.04,0.47,31,0.52,0.29,1.06,1.21],[0.02,1.4,31,0.12,0.25,1.06,1.21],[-1.29,-0.67,31,0.25,0.25,1.21,1.36],[-0.08,-1.44,31,0.17,0.25,1.21,1.36],[-0.81,-0.39,31,0.25,0.4,1.21,1.36],[-1.35,0.6,31,0.21,0.33,1.21,1.36],[-0.02,0,31,0.56,1.44,1.21,1.36],[1.27,-0.58,31,0.17,0.29,1.21,1.36],[0.78,0.38,31,0.25,0.41,1.21,1.36],[0.03,1.47,31,0.17,0.29,1.21,1.36],[1.26,0.67,31,0.25,0.24,1.21,1.36],[-1.38,-0.76,31,0.2,0.28,1.36,1.51],[-0.14,-1.5,31,0.08,0.29,1.36,1.51],[-0.95,-0.45,31,0.25,0.41,1.36,1.51],[-1.45,0.6,31,0.13,0.29,1.36,1.51],[-0.47,-0.25,31,0.2,1.52,1.36,1.51],[-0.02,0.01,31,0.25,0.8,1.36,1.51],[0.43,0.28,31,0.2,1.52,1.36,1.51],[1.43,-0.61,31,0.12,0.25,1.36,1.51],[0.95,0.41,31,0.25,0.41,1.36,1.51],[0.1,1.53,31,0.09,0.29,1.36,1.51],[1.38,0.71,31,0.2,0.28,1.36,1.51],[-1.45,-0.77,31,0.2,0.28,1.51,1.66],[-0.16,-1.58,31,0.08,0.29,1.51,1.66],[-1,-0.5,31,0.25,0.45,1.51,1.66],[-1.56,0.66,31,0.13,0.29,1.51,1.66],[-0.48,-0.28,31,0.25,1.56,1.51,1.66],[0,0.01,31,0.25,0.92,1.51,1.66],[0.48,0.3,31,0.25,1.56,1.51,1.66],[1.5,-0.63,31,0.08,0.25,1.51,1.66],[1.06,0.41,31,0.25,0.41,1.51,1.66],[0.09,1.65,31,0.05,0.29,1.51,1.66],[1.45,0.78,31,0.2,0.29,1.51,1.66],[-1.47,-0.8,31,0.25,0.32,1.66,1.82],[-0.15,-1.6,31,0.09,0.32,1.66,1.82],[-0.99,-0.52,31,0.25,0.49,1.66,1.82],[-1.55,0.64,31,0.13,0.32,1.66,1.82],[-0.47,-0.3,31,0.24,1.6,1.66,1.82],[0.01,-0.01,31,0.25,0.96,1.66,1.82],[0.49,0.28,31,0.25,1.6,1.66,1.82],[1.55,-0.62,31,0.12,0.29,1.66,1.82],[1.03,0.47,31,0.24,0.52,1.66,1.82],[0.13,1.65,31,0.08,0.32,1.66,1.82],[1.49,0.79,31,0.25,0.32,1.66,1.82],[-1.59,-0.82,30,0.25,0.37,1.82,2.12],[-0.18,-1.67,30,0.08,0.37,1.82,2.12],[-1.05,-0.56,30,0.28,0.56,1.82,2.12],[-1.65,0.71,30,0.16,0.36,1.82,2.12],[-0.51,-0.29,30,0.25,1.64,1.82,2.12],[0.01,0.01,30,0.28,1.08,1.82,2.12],[0.51,0.34,30,0.25,1.68,1.82,2.12],[1.61,-0.68,30,0.13,0.32,1.82,2.12],[1.07,0.57,30,0.29,0.64,1.82,2.12],[0.12,1.73,30,0.05,0.36,1.82,2.12],[1.59,0.87,30,0.25,0.32,1.82,2.12],[-1.43,-0.73,30,0.49,0.33,2.12,2.27],[-0.23,-1.84,30,0.05,0.13,2.12,2.27],[-1.8,0.71,30,0.08,0.33,2.12,2.27],[-0.72,-0.37,30,0.25,1.8,2.12,2.27],[-0.13,-0.26,30,0.25,1.28,2.12,2.27],[0.12,0.34,30,0.2,1.28,2.12,2.27],[0.67,0.43,30,0.25,1.8,2.12,2.27],[1.74,-0.7,30,0.05,0.29,2.12,2.27],[1.44,0.78,30,0.44,0.37,2.12,2.27],[-1.46,-0.77,30,0.52,0.36,2.27,2.57],[-0.23,-1.86,30,0.05,0.32,2.27,2.57],[-1.85,0.71,30,0.13,0.4,2.27,2.57],[-0.71,-0.38,30,0.24,1.84,2.27,2.57],[-0.1,-0.31,30,0.25,1.28,2.27,2.57],[0.28,0.14,30,0.25,1.64,2.27,2.57],[1.05,-0.06,30,0.24,1.24,2.27,2.57],[0.03,1.7,30,0.24,0.41,2.27,2.57],[1.78,-0.61,30,0.05,0.25,2.27,2.57],[1.51,0.81,30,0.45,0.41,2.27,2.57],[-1.58,-0.86,29,0.4,0.52,2.57,3.03],[-0.33,-1.81,29,0.05,0.29,2.57,3.03],[-1.88,0.66,29,0.17,0.49,2.57,3.03],[-0.03,-1.69,29,0.24,0.4,2.57,3.03],[-1.05,0.16,29,0.24,1.24,2.57,3.03],[0.01,-0.03,29,0.53,1.76,2.57,3.03],[1.02,-0.11,29,0.24,1.2,2.57,3.03],[-0.01,1.74,29,0.24,0.44,2.57,3.03],[1.83,-0.67,29,0.13,0.4,2.57,3.03],[1.57,0.88,29,0.41,0.52,2.57,3.03],[0.37,1.72,29,0.05,0.16,2.57,3.03],[-1.53,-0.82,30,0.37,0.48,3.03,3.18],[-0.06,-1.68,30,0.33,0.37,3.03,3.18],[-1.86,0.71,30,0.13,0.37,3.03,3.18],[-1,0.09,30,0.25,1.24,3.03,3.18],[-0.07,-0.39,30,0.25,1.32,3.03,3.18],[-1.26,1.19,30,0.05,0.09,3.03,3.18],[1.21,-1.17,30,0.05,0.08,3.03,3.18],[0.04,0.46,30,0.2,1.28,3.03,3.18],[0.97,-0.11,30,0.25,1.2,3.03,3.18],[0.04,1.66,30,0.32,0.4,3.03,3.18],[1.76,-0.67,30,0.08,0.32,3.03,3.18],[1.51,0.8,30,0.37,0.45,3.03,3.18],[-1.33,-0.69,29,0.52,0.41,3.18,3.33],[-0.3,-1.72,29,0.13,0.37,3.18,3.33],[-1.71,0.65,29,0.2,0.4,3.18,3.33],[-0.54,-0.3,29,0.28,1.72,3.18,3.33],[-0.03,0.03,29,0.24,0.96,3.18,3.33],[0.49,0.32,29,0.29,1.76,3.18,3.33],[1.63,-0.66,29,0.16,0.37,3.18,3.33],[1.04,0.57,29,0.25,0.29,3.18,3.33],[0.27,1.7,29,0.13,0.36,3.18,3.33],[1.55,0.81,29,0.25,0.41,3.18,3.33],[-1.25,-0.61,28,0.52,0.41,3.33,3.48],[-0.31,-1.6,28,0.17,0.37,3.33,3.48],[-1.61,0.66,28,0.25,0.4,3.33,3.48],[-0.49,-0.25,28,0.24,1.64,3.33,3.48],[0.49,-1.4,28,0.05,0.08,3.33,3.48],[0,0.02,28,0.25,0.84,3.33,3.48],[-0.44,1.37,28,0.05,0.17,3.33,3.48],[0.5,0.28,28,0.25,1.64,3.33,3.48],[1.52,-0.63,28,0.16,0.37,3.33,3.48],[1.4,0.71,28,0.36,0.41,3.33,3.48],[0.3,1.58,28,0.12,0.33,3.33,3.48],[-1.39,-0.66,25,0.25,0.44,3.48,3.63],[-1.7,0.47,25,0.05,0.25,3.48,3.63],[-0.86,-0.37,25,0.28,1.52,3.48,3.63],[-0.25,-0.17,25,0.29,1.44,3.48,3.63],[0.55,0.29,25,0.56,1.52,3.48,3.63],[1.62,-0.49,25,0.05,0.13,3.48,3.63],[1.33,0.7,25,0.25,0.44,3.48,3.63],[-1.23,-0.65,26,0.25,0.45,3.63,3.78],[-1.53,0.41,26,0.05,0.25,3.63,3.78],[-0.01,0.04,26,1.08,1.4,3.63,3.78],[1.47,-0.35,26,0.05,0.16,3.63,3.78],[1.21,0.63,26,0.2,0.44,3.63,3.78],[1.19,-0.29,149,0.25,0.76,3.78,3.94],[-0.08,0.01,149,0.92,1.32,3.78,3.94],[-1.33,0.34,149,0.25,0.72,3.78,3.94],[-1,-0.73,42,0.25,1.29,3.94,4.09],[-0.06,0.02,42,0.88,1.36,3.94,4.09],[0.89,0.76,42,0.25,1.28,3.94,4.09],[1.02,-0.83,140,0.25,1.4,4.09,4.99],[-0.11,0,140,1.08,1.56,4.09,4.99],[-1.23,0.84,140,0.24,1.24,4.09,4.99],[-0.87,-0.88,46,0.25,1.29,4.99,5.15],[-0.04,0.04,46,0.92,1.48,4.99,5.15],[0.85,0.91,46,0.25,1.21,4.99,5.15],[0.73,-0.91,130,0.25,1.13,5.15,5.3],[0.31,-0.48,130,0.28,1.4,5.15,5.3],[-0.14,-0.07,130,0.25,1.25,5.15,5.3],[-0.43,0.47,130,0.28,1.36,5.15,5.3],[-0.88,0.87,130,0.25,1.13,5.15,5.3],[0.56,-0.56,137,0.25,1.04,5.3,5.45],[-0.05,0.07,137,0.56,0.76,5.3,5.45],[-0.72,0.64,137,0.24,1.04,5.3,5.45],[0.11,-0.82,117,0.25,0.32,5.45,5.6],[-0.05,0.03,117,0.52,0.56,5.45,5.6],[-0.2,0.86,117,0.21,0.32,5.45,5.6]],"A04":[[-1.1,0.97,122,0.52,0.2,0,0.12],[-1.12,0.91,12,0.2,0.52,0.12,0.23],[-0.78,0.85,12,0.05,0.32,0.12,0.23],[0.6,0.33,12,0.16,0.09,0.12,0.23],[2.06,2.11,12,0.05,0.08,0.12,0.23],[2.14,1.9,153,0.2,0.12,0.23,0.35],[1.02,-0.31,153,0.2,0.29,0.23,0.35],[0.61,0.03,153,0.25,0.32,0.23,0.35],[-0.99,0.85,153,0.28,0.25,0.23,0.35],[-2.57,3.22,153,0.21,0.13,0.23,0.35],[0.87,-0.18,108,0.44,0.28,0.35,0.47],[-2.12,2.55,108,0.45,0.29,0.35,0.47],[-0.86,-1.53,45,0.2,0.49,0.47,0.58],[-1.59,1.35,45,0.12,1.2,0.47,0.58],[0.81,-0.14,45,0.2,0.29,0.47,0.58],[-1.48,1.86,45,0.25,1.48,0.47,0.58],[2.37,1.47,45,0.2,0.32,0.47,0.58],[2.51,1.25,172,0.2,0.45,0.58,0.7],[2.09,1.18,172,0.13,0.49,0.58,0.7],[0.97,-0.19,172,0.05,0.09,0.58,0.7],[0.76,0.32,172,0.2,0.64,0.58,0.7],[0.28,0.67,172,0.25,0.37,0.58,0.7],[-0.27,0.75,172,0.25,0.6,0.58,0.7],[-0.64,-1.58,172,0.2,0.41,0.58,0.7],[-0.75,1.06,172,0.2,0.84,0.58,0.7],[-1.05,-1.36,172,0.16,0.33,0.58,0.7],[-1.24,1.29,172,0.25,1,0.58,0.7],[-1.76,1.64,172,0.24,0.96,0.58,0.7],[-2.21,2.15,172,0.21,0.6,0.58,0.7],[-2.97,-2.1,172,0.05,0.05,0.58,0.7],[2.58,0.95,169,0.2,0.52,0.7,0.82],[2.05,0.97,169,0.25,0.6,0.7,0.82],[1.47,0.67,169,0.2,0.28,0.7,0.82],[1.1,-0.19,169,0.05,0.17,0.7,0.82],[0.84,0.18,169,0.25,0.72,0.7,0.82],[0.27,0.17,169,0.25,0.93,0.7,0.82],[-0.34,-0.24,169,0.2,1.52,0.7,0.82],[-0.8,0.1,169,0.25,1.68,0.7,0.82],[-1.24,0.59,169,0.2,1.52,0.7,0.82],[-1.63,1.28,169,0.24,1,0.7,0.82],[-2.06,1.81,169,0.21,0.64,0.7,0.82],[-2.85,-2.24,169,0.21,0.13,0.7,0.82],[2.65,0.79,170,0.2,0.52,0.82,0.93],[2.11,0.72,170,0.25,0.68,0.82,0.93],[1.42,-0.01,170,0.25,0.96,0.82,0.93],[0.84,-0.27,170,0.2,1.08,0.82,0.93],[0.31,-0.3,170,0.25,1.28,0.82,0.93],[-0.24,-0.2,170,0.25,1.52,0.82,0.93],[-0.72,0.08,170,0.2,1.64,0.82,0.93],[-1.21,0.33,170,0.25,1.64,0.82,0.93],[-1.64,1.1,170,0.24,0.96,0.82,0.93],[-2.66,-2.38,170,0.32,0.16,0.82,0.93],[-1.96,1.6,170,0.09,0.52,0.82,0.93],[2.72,0.6,171,0.2,0.52,0.93,1.05],[2.19,0.61,171,0.25,0.6,0.93,1.05],[1.52,-0.1,171,0.25,1.17,0.93,1.05],[0.93,-0.45,171,0.2,1.2,0.93,1.05],[0.39,-0.53,171,0.25,1.44,0.93,1.05],[-0.15,-0.4,171,0.25,1.56,0.93,1.05],[-0.64,-0.12,171,0.2,1.68,0.93,1.05],[-1.2,-0.36,171,0.25,2.08,0.93,1.05],[-1.58,0.8,171,0.24,1,0.93,1.05],[-1.64,-0.81,171,0.05,0.2,0.93,1.05],[-2.09,-2.4,171,0.24,0.4,0.93,1.05],[-2.63,-2.48,171,0.21,0.24,0.93,1.05],[2.75,0.43,170,0.2,0.52,1.05,1.17],[2.21,0.4,170,0.25,0.56,1.05,1.17],[1.57,-0.26,170,0.2,1.08,1.05,1.17],[0.99,-0.56,170,0.25,1.24,1.05,1.17],[0.17,-0.58,170,0.49,1.56,1.05,1.17],[-0.57,-0.41,170,0.2,1.76,1.05,1.17],[-1.13,-0.6,170,0.25,2.12,1.05,1.17],[-1.66,-0.62,170,0.2,2.32,1.05,1.17],[-1.57,1.51,170,0.05,0.13,1.05,1.17],[-2.48,-2.51,170,0.21,0.32,1.05,1.17],[2.77,0.29,169,0.2,0.49,1.17,1.28],[2.27,0.22,169,0.2,0.56,1.17,1.28],[1.58,-0.79,169,0.2,1.28,1.17,1.28],[1.08,-0.65,169,0.25,1.16,1.17,1.28],[0.29,-0.74,169,0.44,1.48,1.17,1.28],[-0.47,-0.63,169,0.25,1.76,1.17,1.28],[-1.02,-0.77,169,0.2,2.16,1.17,1.28],[-1.51,-0.76,169,0.21,2.32,1.17,1.28],[-1.45,1.23,169,0.05,0.28,1.17,1.28],[-2.35,-2.55,169,0.2,0.4,1.17,1.28],[-1.8,-2.71,73,0.44,0.57,1.28,1.4],[-0.55,-2.3,73,0.25,1.32,1.28,1.4],[0.18,-1.69,73,0.49,1.68,1.28,1.4],[0.1,-0.87,73,0.2,1.52,1.28,1.4],[0.09,-0.36,73,0.2,1.52,1.28,1.4],[0.77,0.23,73,0.49,2.16,1.28,1.4],[2.79,0.4,73,0.2,0.29,1.28,1.4],[-1.69,-2.78,71,0.44,0.57,1.4,1.52],[0.52,-2.74,71,0.16,0.4,1.4,1.52],[-1.15,-2.2,71,0.2,0.49,1.4,1.52],[0.3,-1.9,71,0.49,1.69,1.4,1.52],[0.32,-1.1,71,0.2,1.6,1.4,1.52],[0.12,-0.48,71,0.25,1.44,1.4,1.52],[2.58,-0.57,71,0.05,0.2,1.4,1.52],[0.17,0.05,71,0.2,1.4,1.4,1.52],[2.56,-0.27,71,0.21,0.33,1.4,1.52],[-0.03,0.58,71,0.17,0.96,1.4,1.52],[2.79,0.16,71,0.2,0.25,1.4,1.52],[-1.56,-2.83,68,0.44,0.49,1.52,1.63],[0.6,-2.93,68,0.2,0.52,1.52,1.63],[-1.03,-2.27,68,0.2,0.29,1.52,1.63],[0.44,-2.04,68,0.49,1.64,1.52,1.63],[0.43,-1.22,68,0.2,1.64,1.52,1.63],[0.27,-0.64,68,0.2,1.36,1.52,1.63],[0.34,-0.15,68,0.2,1.25,1.52,1.63],[2.69,-0.32,68,0.44,0.2,1.52,1.63],[0.05,0.4,68,0.13,0.76,1.52,1.63],[-1.44,-3.12,66,0.2,0.49,1.63,1.75],[0.77,-3.28,66,0.05,0.08,1.63,1.75],[-1.21,-2.7,66,0.2,0.37,1.63,1.75],[0.61,-2.85,66,0.25,0.64,1.63,1.75],[0.56,-2.26,66,0.2,1.4,1.63,1.75],[0.59,-1.71,66,0.25,1.6,1.63,1.75],[0.67,-1.13,66,0.25,1.36,1.63,1.75],[0.34,-0.41,66,0.2,1,1.63,1.75],[2.67,-0.58,66,0.44,0.16,1.63,1.75],[0.13,0.12,66,0.12,0.52,1.63,1.75],[-1.21,-3.21,59,0.2,0.44,1.75,1.87],[-0.94,-2.99,59,0.05,0.25,1.75,1.87],[0.6,-2.99,59,0.12,0.52,1.75,1.87],[0.73,-2.55,59,0.25,0.88,1.75,1.87],[1.06,-2.14,59,0.2,0.96,1.75,1.87],[1.09,-1.55,59,0.25,1.24,1.75,1.87],[1.6,-1.49,59,0.05,0.05,1.75,1.87],[0.67,-0.7,59,0.2,0.76,1.75,1.87],[2.52,-1.11,59,0.16,0.08,1.75,1.87],[2.68,-0.69,59,0.2,0.16,1.75,1.87],[-0.99,-3.28,47,0.2,0.37,1.87,1.98],[-0.63,-3.18,47,0.05,0.17,1.87,1.98],[0.54,-2.75,47,0.2,0.56,1.87,1.98],[0.96,-2.42,47,0.25,0.64,1.87,1.98],[1.43,-2.15,47,0.2,0.56,1.87,1.98],[0.77,-1.27,47,0.05,0.13,1.87,1.98],[1.67,-1.83,47,0.13,0.44,1.87,1.98],[0.82,-1.04,47,0.13,0.16,1.87,1.98],[2.53,-1.15,47,0.17,0.05,1.87,1.98],[-0.71,-3.31,33,0.2,0.25,1.98,2.1],[-0.33,-3.31,33,0.05,0.05,1.98,2.1],[0.69,-2.6,33,0.25,0.49,1.98,2.1],[1.61,-2.33,33,0.12,0.2,1.98,2.1]],"B01":[[0,0.05,152,0.8,0.49,0,1]],"B02":[[-0.01,-0.03,168,0.68,0.49,0,0.26],[-0.04,-0.02,168,0.68,0.49,0.26,0.51],[0.01,0.02,49,0.52,0.49,0.51,1.28],[-0.14,-0.06,24,0.37,0.49,1.28,1.53],[0.44,0.11,24,0.16,0.4,1.28,1.53],[-0.01,0.01,39,0.56,0.52,1.53,1.79],[-0.13,-0.06,36,0.37,0.52,1.79,2.04],[0.37,0.2,36,0.13,0.44,1.79,2.04],[0,0.02,20,0.52,0.44,2.04,2.3]],"B03":[[-0.01,-0.02,169,1.36,0.25,0,0.3],[-0.04,-0.02,169,1.32,0.2,0.3,0.6],[-0.05,-0.01,169,1.28,0.16,0.6,0.9],[-0.09,-0.01,169,1.24,0.16,0.9,1.2]],"C01":[[-0.24,0.11,117,0.41,0.32,0,0.6],[-0.24,0.12,19,0.29,0.29,0.6,0.9],[-0.32,0.11,113,0.2,0.2,0.9,1.2],[-0.3,0.16,3,0.29,0.2,1.2,2.1],[-0.34,0.09,134,0.32,0.2,2.1,2.4],[-0.19,0.03,154,0.37,0.2,2.4,2.7],[0.52,-0.27,164,0.16,0.12,2.7,3],[-0.04,-0.02,164,0.36,0.2,2.7,3],[0.48,-0.24,163,0.16,0.12,3,3.3],[-0.03,0,163,0.33,0.2,3,3.3],[0.12,-0.08,142,0.37,0.16,3.3,3.6]],"D02":[[-0.01,0.03,27,0.32,0.2,0,0.35],[0,0.02,27,0.29,0.16,0.35,0.7],[0.02,0,0,0.2,0.08,0.7,2.1],[0,-0.02,172,0.2,0.08,2.1,3.15],[0.14,0.01,1,0.16,0.05,3.15,3.5]]};
 const NAC={doors:[],portals:[],shell:[],mm:[],cd:0};
 const glbExists=(url,cb)=>{if(!gltfLoader)return;opcHas(url,()=>cb())};
 function nacPip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,zi]=pts[i],[xj,zj]=pts[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins}return ins}
@@ -1795,27 +1803,28 @@ function buildNacar(){
       for(let k=0;k<n;k++){const t=(k+.5)/n,p=alongX?W_(lx0+lenX*t,(lz0+lz1)/2):W_((lx0+lx1)/2,lz0+lenZ*t),e=Math.max(h,len/n/2*.95);const hx=alongX?e:h,hz=alongX?h:e;
         const ex=Math.abs(c)*hx+Math.abs(s_)*hz,ez=Math.abs(s_)*hx+Math.abs(c)*hz,m=Math.min(ex,ez);const q=B(p[0]-m,y0,p[1]-m,p[0]+m,y1,p[1]+m,mt);NAC.mm.push([q.minX,q.minZ,q.maxX,q.maxZ])}};
     const full=mt=>rect(-L/2,L/2,-P_/2,P_/2,y,y+A_,mt);
-    if(pc==='A01'){bx(g,L,A_*.8,P_,mats.body);const sc=bx(g,L*.86,.08,P_*.7,mats.cyan,0,A_*.8,.05);sc.rotation.x=-.35;bx(g,L*.12,A_,P_*.6,mats.chit,-L/2+L*.06);bx(g,L*.12,A_,P_*.6,mats.chit,L/2-L*.06);full('metal')}
-    else if(pc==='A02'){const m=cy(g,1,A_*.85,mats.chit,0,0,0,6);m.scale.set(L/2,1,P_/2);const t=cy(g,1,.08,mats.cyan,0,A_*.85,0,6);t.scale.set(L/2*.9,1,P_/2*.9);rect(-L/2*.8,L/2*.8,-P_/2*.85,P_/2*.85,y,y+A_,'metal')}
+    const col2=mt=>{const Lc=NACAR_COL2[pc];if(!Lc)return false;for(const [cx0,cz,ad,hl,ht,y0,y1] of Lc){const cx=esp?-cx0:cx0,a=(esp?180-ad:ad)*Math.PI/180,p=W_(cx,cz);const q=obb(p[0],p[1],a-r,hl,ht,y+y0,y+y1,mt);boxes.push(q);if(y1-y0>.3&&y0<1)NAC.mm.push([q.minX,q.minZ,q.maxX,q.maxZ])}return true};
+    if(pc==='A01'){bx(g,L,A_*.8,P_,mats.body);const sc=bx(g,L*.86,.08,P_*.7,mats.cyan,0,A_*.8,.05);sc.rotation.x=-.35;bx(g,L*.12,A_,P_*.6,mats.chit,-L/2+L*.06);bx(g,L*.12,A_,P_*.6,mats.chit,L/2-L*.06);col2('metal')||full('metal')}
+    else if(pc==='A02'){const m=cy(g,1,A_*.85,mats.chit,0,0,0,6);m.scale.set(L/2,1,P_/2);const t=cy(g,1,.08,mats.cyan,0,A_*.85,0,6);t.scale.set(L/2*.9,1,P_/2*.9);col2('metal')||rect(-L/2*.8,L/2*.8,-P_/2*.85,P_/2*.85,y,y+A_,'metal')}
     else if(pc==='A03'){const R=Math.min(L,P_)/2;cy(g,R,.6,mats.dark,0,0,0,24);cy(g,R*.72,A_-1.2,mats.cyan,0,.6,0,24);for(const yy of [1.4,3.2])cy(g,R*.8,.35,mats.lav,0,yy,0,24);cy(g,R*.95,.6,mats.dark,0,A_-.6,0,24);
       for(let k=0;k<6;k++){const a=k/6*Math.PI*2;bx(g,.25,A_*.7,.25,mats.lime,Math.cos(a)*R*.86,.6,Math.sin(a)*R*.86)}
-      for(const [a,b] of [[.92,.38],[.38,.92],[.7,.7]])rect(-R*a,R*a,-R*b,R*b,y,y+A_,'metal');const l=new T.PointLight(0x7cf0ff,1.1,16);l.position.set(x,3,z);world.add(l)}
+      if(!col2('metal'))for(const [a,b] of [[.92,.38],[.38,.92],[.7,.7]])rect(-R*a,R*a,-R*b,R*b,y,y+A_,'metal');const l=new T.PointLight(0x7cf0ff,1.1,16);l.position.set(x,3,z);world.add(l)}
     else if(pc==='A04'){bx(g,1.5,1.5,P_,mats.chit,0,.35);bx(g,.9,.6,1.8,mats.cyan,0,1.85,P_*.18);bx(g,L,.25,2.4,mats.body,0,.95,-.4);bx(g,.5,1.0,1.6,mats.lav,-L/2+.3,.6,-.9);bx(g,.5,1.0,1.6,mats.lav,L/2-.3,.6,-.9);
       for(const sx of [-.45,.45])cy(g,.32,.1,mats.lime,sx,1.0,-P_/2-.05,10).rotation.x=Math.PI/2;
-      for(const [a,b,c_,d,y0,y1] of NACAR_COL.A04)rect(a,b,c_,d,y+y0,y+y1,'metal')}
-    else if(pc==='B01'){bx(g,L,A_,P_,mats.chit);bx(g,L+.02,.08,P_+.02,mats.lime,0,A_*.7);full('crate')}
-    else if(pc==='B02'){bx(g,L,A_,P_,mats.dark);bx(g,L*.8,.06,.02,mats.cyan,0,A_*.75,P_/2);full('metal')}
-    else if(pc==='B03'){bx(g,L,A_,P_,mats.lav);bx(g,L*.9,.1,P_+.02,mats.lime,0,A_-.25);full('metal')}
+      if(!col2('metal'))for(const [a,b,c_,d,y0,y1] of NACAR_COL.A04)rect(a,b,c_,d,y+y0,y+y1,'metal')}
+    else if(pc==='B01'){bx(g,L,A_,P_,mats.chit);bx(g,L+.02,.08,P_+.02,mats.lime,0,A_*.7);col2('crate')||full('crate')}
+    else if(pc==='B02'){bx(g,L,A_,P_,mats.dark);bx(g,L*.8,.06,.02,mats.cyan,0,A_*.75,P_/2);col2('metal')||full('metal')}
+    else if(pc==='B03'){bx(g,L,A_,P_,mats.lav);bx(g,L*.9,.1,P_+.02,mats.lime,0,A_-.25);col2('metal')||full('metal')}
     else if(pc==='B04'){cy(g,L/2,A_,mats.cyan,0,0,0,14);cy(g,L/2+.04,.15,mats.dark,0,0,0,14);cy(g,L/2+.04,.15,mats.dark,0,A_-.15,0,14);rect(-L/2*.85,L/2*.85,-P_/2*.85,P_/2*.85,y,y+A_,'metal')}
     else if(pc==='C01'){const po=-sg*.4;bx(g,.6,1.6,P_,mats.chit,po,0,0);const tor=new T.Mesh(new T.TorusGeometry(2.1,.28,8,12,Math.PI/2),mats.chit);tor.position.set(sg*1.7,1.5,0);if(sg>0)tor.rotation.z=Math.PI/2;tor.userData.sub=1;g.add(tor);
-      rect(sg>0?-.62:-.1,sg>0?.1:.62,-.25,.38,y,y+2.4,'metal')}
+      col2('metal')||rect(sg>0?-.62:-.1,sg>0?.1:.62,-.25,.38,y,y+2.4,'metal')}
     else if(pc==='C02'){cy(g,L/2,A_,mats.cyan,0,0,0,24).material=new T.MeshStandardMaterial({color:0x2a5a7a,emissive:0x2ab8d8,emissiveIntensity:.5,roughness:.3})}
     else if(pc==='C03'){bx(g,L,A_,P_,mats.lime)}
     else if(pc==='C04'){bx(g,L,A_,P_,mats.dark);bx(g,L*.9,.12,P_+.02,mats.lime,0,A_*.55);
       const b=B(x-L/2,0,z-P_/2,x+L/2,A_,z+P_/2,'metal');B(x-L/2,A_,z-.07,x+L/2,TT,z+.07,'wall');const lint=new T.Mesh(boxGeo(L,TT-A_,.14),parede);lint.position.set(x,A_+(TT-A_)/2,z);shell(lint);
       const p=D.portais.find(q=>q.porta===id);NAC.doors.push({g,b,y0:y,o:0,t:0,x,z,sala:p?p.sala:null});NAC.mm.push([b.minX,b.minZ,b.maxX,b.maxZ])}
     else if(pc==='D01'){bx(g,L,A_*.4,P_,mats.chit);bx(g,L,A_*.6,.18,mats.body,0,A_*.4,-P_/2+.09);full('crate')}
-    else if(pc==='D02'){bx(g,L,A_,P_,mats.body);bx(g,.08,A_*.8,.02,mats.lime,0,A_*.1,P_/2)}
+    else if(pc==='D02'){bx(g,L,A_,P_,mats.body);bx(g,.08,A_*.8,.02,mats.lime,0,A_*.1,P_/2);col2('metal')}
     else if(pc==='D03'){bx(g,L,A_,P_,mats.lamp)}
     else if(pc==='D04'){const m=new T.Mesh(new T.PlaneGeometry(L,P_),mats.lime);m.rotation.x=-Math.PI/2;m.position.y=A_+.02;m.userData.sub=1;g.add(m)}
   }
@@ -2448,7 +2457,7 @@ function buildDam(){
   // pontes (por baixo dá para passar abaixado... não: dá para passar em pé, é alta)
   for(const z of [-20,16]){box(0,1.82,z,8.6,.2,3,metal);for(const sd of [-1,1])box(0,2.02,z+sd*1.45,8.6,1,.1,yel,{nocol:false})}
   // comporta no meio (passarela por cima)
-  box(0,1.82,2,8.6,.2,2.4,conc);for(const sd of [-1,1]){box(sd*3.2,0,2,1,6,2.4,conc2,{nocol:true});box(sd*3.2,1.82,2,1,.2,2.4,conc2,{nocol:true})}box(0,5.4,2,7.4,.6,2.4,conc2,{nocol:true});
+  box(0,1.82,2,8.6,.2,2.4,conc);for(const sd of [-1,1]){box(sd*3.2,0,2,1,6,2.4,conc2);box(sd*3.2,1.82,2,1,.2,2.4,conc2,{nocol:true})}box(0,5.4,2,7.4,.6,2.4,conc2);
   // vila dos trabalhadores (oeste, ataque)
   const house=(x,z,w,d,doors)=>{const g=q=>doors.filter(a=>a[0]===q).map(a=>[a[1]-.85,a[1]+.85]);
     wallX(x-w/2,x+w/2,z-d/2,Y,3,.25,brick,g('s').map(([a,b])=>[x+a,x+b]));wallX(x-w/2,x+w/2,z+d/2,Y,3,.25,brick,g('n').map(([a,b])=>[x+a,x+b]));
@@ -2478,7 +2487,7 @@ function buildDam(){
   // defesa (leste)
   for(const [x,z] of [[36,-10],[36,10],[42,-14],[42,14]])propBox(ENV+'SackTrench_Small.gltf',x,Y,z,2.4,1.1,1,{ry:Math.PI/2});
   for(const [x,z] of [[24,-8],[24,8],[32,0],[8,-18],[8,18],[30,-12],[30,12]])propBox(ENV+'Crate.gltf',x,Y,z,1.3,1.3,1.3);
-  for(const [x,z] of [[42,-28],[44,22],[-44,-28],[-44,28],[20,30],[-24,30]])pine(x,z,rnd(5,7));
+  for(const [x,z] of [[42,-28],[44,22],[-44,-28],[-44,28],[20,30],[-24,30]])pine(x,z,rnd(5,7),1);
   for(const s_ of [-1,1]){const pad=new T.Mesh(new T.PlaneGeometry(8,20),Basic(TEAMC[s_<0?0:1],{transparent:true,opacity:.18,depthWrite:false}));pad.rotation.x=-Math.PI/2;pad.position.set(s_*40,Y+.03,0);world.add(pad)}
   TSPAWNS=[[[-42,-6],[-42,0],[-42,6],[-38,-8],[-38,8],[-40,-3],[-40,3]].map(([x,z])=>({x,y:Y,z})),
            [[40,-6],[40,0],[40,6],[43,-9],[43,9],[38,-3],[38,3]].map(([x,z])=>({x,y:Y,z}))];
@@ -2555,7 +2564,7 @@ function buildMetro(){
   // mezanino (nível de cima) nas laterais, com chão sólido por baixo
   box(0,0,-20,X*2,C,12,tile2);box(0,0,20,X*2,C,12,tile2);
   // escadas da plataforma para o mezanino
-  for(const [x,sd] of [[-26,-1],[14,-1],[-16,1],[24,1]]){steps(x,sd*7,'z',sd,P,P,14,.3,.5,2.6,tile2);box(x-1.4,P,sd*10,.15,4.4,7,yel,{nocol:true});box(x+1.4,P,sd*10,.15,4.4,7,yel,{nocol:true})}
+  for(const [x,sd] of [[-26,-1],[14,-1],[-16,1],[24,1]]){steps(x,sd*7,'z',sd,P,P,14,.3,.5,2.6,tile2);box(x-1.4,P,sd*10,.15,4.4,7,yel);box(x+1.4,P,sd*10,.15,4.4,7,yel)}
   // passarela sobre os trilhos
   box(0,C-.3,0,8,.3,28,tile);for(const sd of [-1,1])box(sd*4,C,0,.15,1.1,28,glass);
   // trens parados
@@ -2599,8 +2608,8 @@ function buildCastle(){
   // muralhas com caminho em cima (y=5)
   const W1=19.6,Z1=15.6,H=5;
   wallX(-W1,W1,-Z1,0,H,1.2,stone,[[-8.5,-6,2.6]]);wallX(-W1,W1,Z1,0,H,1.2,stone,[[5,9,3.2]]);wallZ(-Z1,Z1,-W1,0,H,1.2,stone,[[-2,2,3.6]]);wallZ(-Z1,Z1,W1,0,H,1.2,stone,[[-2,2,3.6]]);
-  for(const [x1,x2,z] of [[-W1,W1,-Z1],[-W1,W1,Z1]])for(let x=x1+.6;x<x2;x+=1.6)box(x,H,z+(z<0?-.4:.4),.7,.8,.4,stone,{nocol:true});
-  for(const [z1,z2,x] of [[-Z1,Z1,-W1],[-Z1,Z1,W1]])for(let z=z1+.6;z<z2;z+=1.6)box(x+(x<0?-.4:.4),H,z,.4,.8,.7,stone,{nocol:true});
+  for(const [x1,x2,z] of [[-W1,W1,-Z1],[-W1,W1,Z1]])for(let x=x1+.6;x<x2;x+=1.6)box(x,H,z+(z<0?-.4:.4),.7,.8,.4,stone);
+  for(const [z1,z2,x] of [[-Z1,Z1,-W1],[-Z1,Z1,W1]])for(let z=z1+.6;z<z2;z+=1.6)box(x+(x<0?-.4:.4),H,z,.4,.8,.7,stone);
   for(const sd of [-1,1]){box(0,H,sd*(Z1+.9),2*W1+2.4,1.1,.3,stone);box(sd*(W1+.9),H,0,.3,1.1,2*Z1+2.4,stone)}
   // torres nos cantos
   for(const [x,z] of [[-W1,-Z1],[W1,-Z1],[-W1,Z1],[W1,Z1]]){box(x,0,z,4,7,4,stone2);const r=new T.Mesh(new T.ConeGeometry(3,3,4),roofM);r.rotation.y=Math.PI/4;r.position.set(x,8.5,z);world.add(r)}
@@ -2617,7 +2626,7 @@ function buildCastle(){
   {const r=new T.Mesh(new T.ConeGeometry(7.4,4,4),roofM);r.rotation.y=Math.PI/4;r.position.set(0,14,0);world.add(r)}
   // pátio: poço, barracas, arsenal (local B no nordeste)
   cylCol(-11,0,8,1.2,1,stone,14);
-  for(const [x,z,c] of [[-12,-9,0xc0392b],[-6,10,0x2e86c1],[8,10,0x27ae60]]){box(x,0,z,3,1,1.4,wood);const t=new T.Mesh(new T.ConeGeometry(2.2,1.2,4),M(c));t.rotation.y=Math.PI/4;t.position.set(x,2.6,z);world.add(t);for(const sd of [-1,1])box(x+sd*1.3,0,z,.15,2.1,.15,wood,{nocol:true})}
+  for(const [x,z,c] of [[-12,-9,0xc0392b],[-6,10,0x2e86c1],[8,10,0x27ae60]]){box(x,0,z,3,1,1.4,wood);const t=new T.Mesh(new T.ConeGeometry(2.2,1.2,4),M(c));t.rotation.y=Math.PI/4;t.position.set(x,2.6,z);world.add(t);for(const sd of [-1,1])box(x+sd*1.3,0,z,.15,2.1,.15,wood)}
   wallX(10,17.8,-8,0,3.2,.3,stone2,[[12.5,14.5]]);wallZ(-14.4,-8,10,0,3.2,.3,stone2,[[-12,-10]]);box(14,3.2,-11.2,8.2,.25,6.8,roofM);
   for(const [x,z] of [[16,-13],[12,-13.4]])box(x,0,z,1.6,1.4,.8,wood);box(16.6,0,-9.6,.8,1.8,1.4,wood);
   // bandeiras
@@ -2917,9 +2926,26 @@ function areaWall(ax,az,bx,bz,y){const L=Math.hypot(bx-ax,bz-az);if(L<.2)return 
   for(const yy of [.03,H-.03]){const e=new T.Mesh(boxGeo(L,.06,.06),Basic(0x8fdcff));e.position.y=yy-H/2;m.add(e)}
   const b=obbSeg(ax,az,bx,bz,.3,0,y-1.2,top+.05,'barreira');b.area=1;boxes.push(b);bgDirty();
   AREA.meshes.push(m);AREA.gates.push({ax,az,bx,bz,y,top});return b}
+// borda da área sem barreira (na frente de balcão, canto, rampa: lugares que a rede dos bots não cruza): anda pela borda e fecha todo vão por onde o boneco passaria.
+// Roda na montagem e de novo quando os modelos com colisão terminam de carregar (a colisão provisória deles pode tampar um vão).
+function areaSeal(near){const gateHas=(x,z,y)=>AREA.gates.some(g=>{if(y<g.y-1.3||y>g.top)return false;const L=Math.hypot(g.bx-g.ax,g.bz-g.az),ux=(g.bx-g.ax)/L,uz=(g.bz-g.az)/L,t=(x-g.ax)*ux+(z-g.az)*uz;return t>-.2&&t<L+.2&&Math.abs((x-g.ax)*uz-(z-g.az)*ux)<.5});
+   for(const r of AREA.r)for(const [ax_,v,nx,nz] of [[1,r[0],-1,0],[1,r[2],1,0],[0,r[1],0,-1],[0,r[3],0,1]]){
+     if(ax_?Math.abs(v)>=BOUNDS.x-.5:Math.abs(v)>=BOUNDS.z-.5)continue;const a0=Math.max(ax_?r[1]:r[0],ax_?-BOUNDS.z:-BOUNDS.x),a1=Math.min(ax_?r[3]:r[2],ax_?BOUNDS.z:BOUNDS.x);
+     const NE=near.filter(n=>Math.abs((ax_?n.x:n.z)-v)<2.6),S_=[];
+     for(let t=a0+.2;t<a1-.2;t+=.4){const ys=[];for(const n of NE){if(Math.abs((ax_?n.z:n.x)-t)>1.3)continue;if(!ys.some(y=>Math.abs(y-n.y)<1.2))ys.push(n.y)}
+       for(const y0 of ys){const pix=ax_?v-nx*.5:t,piz=ax_?t:v-nz*.5,pox=ax_?v+nx*.5:t,poz=ax_?t:v+nz*.5;if(inAreaXZ(pox,poz))continue;
+         const gi=groundAt(pix,piz,y0+.6,.1);if(Math.abs(gi-y0)>.8||blockedAt(pix,piz,gi,.3,1.6)||!inArea(pix,gi,piz))continue;if(blockedAt(ax_?v:t,ax_?t:v,gi,.25,1.6))continue;
+         if(gateHas(ax_?v:t,ax_?t:v,gi))continue;S_.push({t,y:gi})}}
+     S_.sort((a,b)=>a.t-b.t);const used=new Array(S_.length).fill(false);
+     for(let i=0;i<S_.length;i++){if(used[i])continue;const g=[S_[i]];used[i]=true;for(let j=i+1;j<S_.length;j++){if(used[j])continue;const l=g[g.length-1];if(S_[j].t-l.t>.9)break;if(Math.abs(S_[j].y-l.y)<.7&&Math.abs(S_[j].y-g[0].y)<.7){g.push(S_[j]);used[j]=true}}
+       const q0=g[0].t-.5,q1=g[g.length-1].t+.5,y=Math.min(...g.map(e=>e.y));if(ax_)areaWall(v,q0,v,q1,y);else areaWall(q0,v,q1,v,y)}}}
 function areaBuild(def){
   AREA={def,r:def.r,x:[],meshes:[],gates:[]};
-  if(def.sp&&window.VESPERA_DATA){const D=VESPERA_DATA;for(const sp of D.spirals||[])if(sp.f===1)AREA.x.push({x:sp.x,z:sp.z,r:sp.r+.3,y0:D.F[1]+.3,y1:99})}
+  if(def.sp&&window.VESPERA_DATA){const D=VESPERA_DATA;for(const sp of D.spirals||[])if(sp.f===1){
+    if(def.sp===1){AREA.x.push({x:sp.x,z:sp.z,r:sp.r+.3,y0:D.F[1]+.3,y1:99});continue}
+    // boca do caracol: barreira do mastro até fora do corrimão, entre o 2º e o 3º degrau (os 2 primeiros ficam livres, ninguém fica preso no pé da escada)
+    const a=2/(sp.n_/sp.turns)*Math.PI*2,ux=Math.sin(a),uz=Math.cos(a);areaWall(sp.x+ux*sp.rm,sp.z+uz*sp.rm,sp.x+ux*(sp.r+.4),sp.z+uz*(sp.r+.4),D.F[1]);
+    AREA.x.push({x:sp.x,z:sp.z,r:sp.r+.3,y0:D.F[1]+.55,y1:99})}}
   const N=NAV.nodes,M0=NAV.main,ins=N.map(n=>n.c===M0&&inArea(n.x,n.y,n.z)),st=NAV.st;
   // 1) passagens: ligações da rede dos bots que saem da área
   const edge=[],loc=[];
@@ -2937,6 +2963,8 @@ function areaBuild(def){
   for(const L of grp.values()){L.sort((a,b)=>a.q-b.q);let s0=0;for(let i=1;i<=L.length;i++){if(i<L.length&&L[i].q-L[i-1].q<st*1.6)continue;const seg=L.slice(s0,i);s0=i;
     const q0=seg[0].q-.7,q1=seg[seg.length-1].q+.7,y=Math.min(...seg.map(e=>e.y)),e=seg[0];
     if(e.ax)areaWall(e.v,q0,e.v,q1,y);else areaWall(q0,e.v,q1,e.v,y)}}
+  // 2b) vãos da borda que a rede dos bots não cruza
+  areaSeal(N.filter(n=>ins[n.i]));AREA.t0=time;
   // 3) passagens dentro do retângulo (escada para o andar proibido, caracol, beirada): barreira atravessada no caminho
   const used=new Array(loc.length).fill(false);
   for(let i=0;i<loc.length;i++){if(used[i])continue;const cl=[loc[i]];used[i]=true;
@@ -2973,7 +3001,10 @@ function arenaStartSpots(){const P=fighters.filter(f=>f===me||f.kind==='bot'),S_
 function arenaFace(f){if(!AREA)return;const o=new T.Vector3(f.pos.x,f.pos.y+1.5,f.pos.z),en=fighters.filter(e=>e!==f&&e.alive&&enemyOf(f,e));let best=f.yaw,bv=-1e9;
   for(let k=0;k<16;k++){const a=k/16*Math.PI*2,d=new T.Vector3(-Math.sin(a),0,-Math.cos(a)),L=Math.min(25,rayWorld(o,d,25));let v=L;
     for(const e of en){const dx=e.pos.x-f.pos.x,dz=e.pos.z-f.pos.z,dl=Math.hypot(dx,dz)||1;const c=(d.x*dx+d.z*dz)/dl;if(c>.5&&dl<45)v-=30*c}if(v>bv){bv=v;best=a}}f.yaw=best}
-function areaTick(){if(!AREA)return;const k=.5+Math.sin(time*3)*.08;for(const m of AREA.meshes){m.material.opacity=k;if(m.material.map)m.material.map.offset.y=(time*.15)%1}
+function areaTick(){if(!AREA)return;
+  if(!AREA.sealed&&time>(AREA.t0||0)+1&&!Object.values(KPF.st).includes(1)){AREA.sealed=1;const n0=AREA.gates.length;areaSeal(NAV.mainNodes);const G2=AREA.gates.slice(n0);
+    if(G2.length){const sx=(a,b,g)=>{const d1=(g.bx-g.ax)*(a.z-g.az)-(g.bz-g.az)*(a.x-g.ax),d2=(g.bx-g.ax)*(b.z-g.az)-(g.bz-g.az)*(b.x-g.ax),d3=(b.x-a.x)*(g.az-a.z)-(b.z-a.z)*(g.ax-a.x),d4=(b.x-a.x)*(g.bz-a.z)-(b.z-a.z)*(g.bx-a.x);return d1*d2<0&&d3*d4<0};
+      for(const n of NAV.nodes)n.nb=n.nb.filter(j=>{const m=NAV.nodes[j];return !G2.some(g=>Math.max(n.y,m.y)>g.y-1&&Math.min(n.y,m.y)<g.top&&sx(n,m,g))})}}const k=.5+Math.sin(time*3)*.08;for(const m of AREA.meshes){m.material.opacity=k;if(m.material.map)m.material.map.offset.y=(time*.15)%1}
   for(const f of fighters){if(!f.alive||f.kind==='remote')continue;if(inArea(f.pos.x,f.pos.y,f.pos.z)){if(f.ground&&!f.mantle)(f._safe||(f._safe=new T.Vector3())).copy(f.pos);continue}
     // saiu por teleporte, portal, corda...: volta para o último lugar seguro
     if(f.pull){if(f.pull.line)scene.remove(f.pull.line);f.pull=null}
@@ -4781,7 +4812,9 @@ function moveFighter(f,vx,vz,jump,fly,dt){
   if(f.stance===0&&!f.mantle&&ceilAt(f.pos.x,f.pos.z,f.pos.y,.3)-f.pos.y<1.8){f.stance=1;f.autoCr=1}   // teto baixo (duto): agacha sozinho
   else if(f.autoCr&&f.stance===1&&ceilAt(f.pos.x,f.pos.z,f.pos.y,.45)-f.pos.y>1.85){f.stance=0;f.autoCr=0}
   pushOut(f.pos,.42,f.pos.y,bodyH(f));
-  for(const v of VEH){if(f.veh===v)continue;const dx=f.pos.x-v.x,dz=f.pos.z-v.z,d=Math.hypot(dx,dz);if(d<1.7&&d>.01&&Math.abs(f.pos.y-v.y)<1.6){f.pos.x=v.x+dx/d*1.7;f.pos.z=v.z+dz/d*1.7}}
+  // veículo empurra pelo retângulo do desenho (bote 1,9 × 4,8 m; jipe 2,5 × 3,9 m), não por um círculo grande
+  for(const v of VEH){if(f.veh===v)continue;const dx=f.pos.x-v.x,dz=f.pos.z-v.z;if(Math.abs(f.pos.y-v.y)>=1.6||dx*dx+dz*dz>16)continue;const c=Math.cos(v.yaw),sn=Math.sin(v.yaw),lx=dx*c-dz*sn,lz=dx*sn+dz*c,ex=(v.boat?.95:1.25)+.42,ez=(v.boat?2.4:1.95)+.42;
+    if(Math.abs(lx)<ex&&Math.abs(lz)<ez){let nx=lx,nz=lz;if(ex-Math.abs(lx)<ez-Math.abs(lz))nx=lx<0?-ex:ex;else nz=lz<0?-ez:ez;f.pos.x=v.x+nx*c+nz*sn;f.pos.z=v.z-nx*sn+nz*c}}
   f.pos.x=clamp(f.pos.x,-BOUNDS.x,BOUNDS.x);f.pos.z=clamp(f.pos.z,-BOUNDS.z,BOUNDS.z);
   const wasFly=f.flying;
   f.flying=fly&&G.fly&&!f.zombie&&f.fuel>0&&!f.ground;

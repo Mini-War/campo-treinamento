@@ -1,27 +1,1063 @@
 {
-  "_doc": "Juntas medidas na malha (tools/rig/measure.py), em fração da altura (altura do modelo = 1). x = lado esquerdo do personagem (+X no Blender; o direito é espelhado), y = frente/trás (frente = -Y no Blender = +Z no glTF), z = altura. rotZ: giro em graus para deixar a frente em -Y (Soldado 4 precisará de 90/-90). height: altura final em metros.",
-  "sold1": {
-    "src": "models/tripo/sold1.glb", "out": "models/rig/sold1_rig.glb", "height": 1.9, "rotZ": 0,
-    "joints": {
-      "Hips": [0, 0.0, 0.33], "Spine": [0, 0.0, 0.38], "Spine1": [0, 0.0, 0.435], "Spine2": [0, 0.0, 0.49],
-      "Neck": [0, 0.0, 0.585], "Head": [0, 0.0, 0.62], "HeadTop": [0, 0.0, 1.0],
-      "LeftShoulder": [0.05, 0.0, 0.53], "LeftArm": [0.195, -0.005, 0.52], "LeftForeArm": [0.28, -0.01, 0.445],
-      "LeftHand": [0.325, -0.02, 0.385], "LeftHandEnd": [0.365, -0.015, 0.315],
-      "LeftUpLeg": [0.09, 0.0, 0.30], "LeftLeg": [0.11, -0.005, 0.185], "LeftFoot": [0.13, 0.0, 0.075],
-      "LeftToeBase": [0.13, -0.09, 0.03], "LeftToeEnd": [0.13, -0.16, 0.03]
-    },
-    "rigid": {"head_z": 0.605, "neck_z": 0.57, "chest_z": [0.45, 0.565], "belt_z": [0.29, 0.355], "torso_r": 0.19}
+ "_doc": "Juntas medidas na malha (tools/rig/measure.py), em fração da altura (altura do modelo = 1). x = lado esquerdo do personagem (+X no Blender; o direito é espelhado), y = frente/trás (frente = -Y no Blender = +Z no glTF), z = altura. rotZ: giro em graus para deixar a frente em -Y (Soldado 4 precisará de 90/-90). height: altura final em metros.",
+ "sold1": {
+  "src": "models/tripo/sold1.glb",
+  "out": "models/rig/sold1_rig.glb",
+  "height": 1.9,
+  "rotZ": 0,
+  "joints": {
+   "Hips": [
+    0,
+    0.0,
+    0.33
+   ],
+   "Spine": [
+    0,
+    0.0,
+    0.38
+   ],
+   "Spine1": [
+    0,
+    0.0,
+    0.435
+   ],
+   "Spine2": [
+    0,
+    0.0,
+    0.49
+   ],
+   "Neck": [
+    0,
+    0.0,
+    0.585
+   ],
+   "Head": [
+    0,
+    0.0,
+    0.62
+   ],
+   "HeadTop": [
+    0,
+    0.0,
+    1.0
+   ],
+   "LeftShoulder": [
+    0.05,
+    0.0,
+    0.53
+   ],
+   "LeftArm": [
+    0.195,
+    -0.005,
+    0.52
+   ],
+   "LeftForeArm": [
+    0.28,
+    -0.01,
+    0.445
+   ],
+   "LeftHand": [
+    0.325,
+    -0.02,
+    0.385
+   ],
+   "LeftHandEnd": [
+    0.365,
+    -0.015,
+    0.315
+   ],
+   "LeftUpLeg": [
+    0.09,
+    0.0,
+    0.3
+   ],
+   "LeftLeg": [
+    0.11,
+    -0.005,
+    0.185
+   ],
+   "LeftFoot": [
+    0.13,
+    0.0,
+    0.075
+   ],
+   "LeftToeBase": [
+    0.13,
+    -0.09,
+    0.03
+   ],
+   "LeftToeEnd": [
+    0.13,
+    -0.16,
+    0.03
+   ]
   },
-  "alien1": {
-    "src": "models/tripo/alien1.glb", "out": "models/rig/alien1_rig.glb", "height": 1.9, "rotZ": 0,
-    "joints": {
-      "Hips": [0, -0.03, 0.32], "Spine": [0, -0.03, 0.37], "Spine1": [0, -0.035, 0.43], "Spine2": [0, -0.04, 0.49],
-      "Neck": [0, -0.04, 0.59], "Head": [0, -0.04, 0.625], "HeadTop": [0, -0.04, 1.0],
-      "LeftShoulder": [0.05, -0.04, 0.525], "LeftArm": [0.21, -0.01, 0.515], "LeftForeArm": [0.268, -0.02, 0.435],
-      "LeftHand": [0.30, -0.03, 0.37], "LeftHandEnd": [0.33, -0.045, 0.29],
-      "LeftUpLeg": [0.09, -0.03, 0.29], "LeftLeg": [0.11, -0.05, 0.17], "LeftFoot": [0.13, -0.05, 0.075],
-      "LeftToeBase": [0.13, -0.12, 0.025], "LeftToeEnd": [0.13, -0.18, 0.02]
-    },
-    "rigid": {"head_z": 0.61, "neck_z": 0.575, "chest_z": [0.45, 0.565], "belt_z": [0.28, 0.345], "torso_r": 0.19}
+  "rigid": {
+   "head_z": 0.605,
+   "neck_z": 0.57,
+   "chest_z": [
+    0.45,
+    0.565
+   ],
+   "belt_z": [
+    0.29,
+    0.355
+   ],
+   "torso_r": 0.19
   }
+ },
+ "alien1": {
+  "src": "models/tripo/alien1.glb",
+  "out": "models/rig/alien1_rig.glb",
+  "height": 1.9,
+  "rotZ": 0,
+  "joints": {
+   "Hips": [
+    0,
+    -0.03,
+    0.32
+   ],
+   "Spine": [
+    0,
+    -0.03,
+    0.37
+   ],
+   "Spine1": [
+    0,
+    -0.035,
+    0.43
+   ],
+   "Spine2": [
+    0,
+    -0.04,
+    0.49
+   ],
+   "Neck": [
+    0,
+    -0.04,
+    0.59
+   ],
+   "Head": [
+    0,
+    -0.04,
+    0.625
+   ],
+   "HeadTop": [
+    0,
+    -0.04,
+    1.0
+   ],
+   "LeftShoulder": [
+    0.05,
+    -0.04,
+    0.525
+   ],
+   "LeftArm": [
+    0.21,
+    -0.01,
+    0.515
+   ],
+   "LeftForeArm": [
+    0.268,
+    -0.02,
+    0.435
+   ],
+   "LeftHand": [
+    0.3,
+    -0.03,
+    0.37
+   ],
+   "LeftHandEnd": [
+    0.33,
+    -0.045,
+    0.29
+   ],
+   "LeftUpLeg": [
+    0.09,
+    -0.03,
+    0.29
+   ],
+   "LeftLeg": [
+    0.11,
+    -0.05,
+    0.17
+   ],
+   "LeftFoot": [
+    0.13,
+    -0.05,
+    0.075
+   ],
+   "LeftToeBase": [
+    0.13,
+    -0.12,
+    0.025
+   ],
+   "LeftToeEnd": [
+    0.13,
+    -0.18,
+    0.02
+   ]
+  },
+  "rigid": {
+   "head_z": 0.61,
+   "neck_z": 0.575,
+   "chest_z": [
+    0.45,
+    0.565
+   ],
+   "belt_z": [
+    0.28,
+    0.345
+   ],
+   "torso_r": 0.19
+  }
+ },
+ "sold2": {
+  "src": "models/tripo/sold2.glb",
+  "out": "models/rig/sold2_rig.glb",
+  "height": 1.9,
+  "rotZ": 0.0,
+  "joints": {
+   "Hips": [
+    0.0,
+    -0.043,
+    0.27
+   ],
+   "Spine": [
+    0.0,
+    -0.043,
+    0.344
+   ],
+   "Spine1": [
+    0.0,
+    -0.043,
+    0.417
+   ],
+   "Spine2": [
+    0.0,
+    -0.043,
+    0.49
+   ],
+   "Neck": [
+    0.0,
+    -0.043,
+    0.585
+   ],
+   "Head": [
+    0.0,
+    -0.043,
+    0.62
+   ],
+   "HeadTop": [
+    0.0,
+    -0.043,
+    1.0
+   ],
+   "LeftShoulder": [
+    0.05,
+    -0.043,
+    0.53
+   ],
+   "LeftArm": [
+    0.198,
+    0.083,
+    0.507
+   ],
+   "LeftForeArm": [
+    0.216,
+    0.059,
+    0.444
+   ],
+   "LeftHand": [
+    0.214,
+    0.034,
+    0.381
+   ],
+   "LeftHandEnd": [
+    0.214,
+    0.009,
+    0.311
+   ],
+   "LeftUpLeg": [
+    0.089,
+    -0.043,
+    0.24
+   ],
+   "LeftLeg": [
+    0.155,
+    0.03,
+    0.163
+   ],
+   "LeftFoot": [
+    0.135,
+    0.029,
+    0.075
+   ],
+   "LeftToeBase": [
+    0.135,
+    -0.031,
+    0.03
+   ],
+   "LeftToeEnd": [
+    0.135,
+    -0.081,
+    0.03
+   ]
+  },
+  "rigid": {
+   "head_z": 0.605,
+   "neck_z": 0.57,
+   "chest_z": [
+    0.432,
+    0.565
+   ],
+   "belt_z": [
+    0.21,
+    0.275
+   ],
+   "torso_r": 0.19
+  }
+ },
+ "sold3": {
+  "src": "models/tripo/sold3.glb",
+  "out": "models/rig/sold3_rig.glb",
+  "height": 1.9,
+  "rotZ": 0.0,
+  "joints": {
+   "Hips": [
+    0.0,
+    0.005,
+    0.345
+   ],
+   "Spine": [
+    0.0,
+    0.005,
+    0.389
+   ],
+   "Spine1": [
+    0.0,
+    0.005,
+    0.439
+   ],
+   "Spine2": [
+    0.0,
+    0.005,
+    0.49
+   ],
+   "Neck": [
+    0.0,
+    0.005,
+    0.585
+   ],
+   "Head": [
+    0.0,
+    0.005,
+    0.62
+   ],
+   "HeadTop": [
+    0.0,
+    0.005,
+    1.0
+   ],
+   "LeftShoulder": [
+    0.05,
+    0.005,
+    0.53
+   ],
+   "LeftArm": [
+    0.203,
+    0.027,
+    0.53
+   ],
+   "LeftForeArm": [
+    0.274,
+    -0.023,
+    0.457
+   ],
+   "LeftHand": [
+    0.324,
+    -0.072,
+    0.384
+   ],
+   "LeftHandEnd": [
+    0.357,
+    -0.103,
+    0.324
+   ],
+   "LeftUpLeg": [
+    0.067,
+    0.005,
+    0.315
+   ],
+   "LeftLeg": [
+    0.153,
+    -0.07,
+    0.2
+   ],
+   "LeftFoot": [
+    0.109,
+    -0.071,
+    0.075
+   ],
+   "LeftToeBase": [
+    0.109,
+    -0.126,
+    0.03
+   ],
+   "LeftToeEnd": [
+    0.109,
+    -0.17,
+    0.03
+   ]
+  },
+  "rigid": {
+   "head_z": 0.605,
+   "neck_z": 0.57,
+   "chest_z": [
+    0.454,
+    0.565
+   ],
+   "belt_z": [
+    0.305,
+    0.37
+   ],
+   "torso_r": 0.19
+  }
+ },
+ "sold5": {
+  "src": "models/tripo/sold5.glb",
+  "out": "models/rig/sold5_rig.glb",
+  "height": 1.9,
+  "rotZ": 0.0,
+  "joints": {
+   "Hips": [
+    0.0,
+    -0.048,
+    0.27
+   ],
+   "Spine": [
+    0.0,
+    -0.048,
+    0.344
+   ],
+   "Spine1": [
+    0.0,
+    -0.048,
+    0.417
+   ],
+   "Spine2": [
+    0.0,
+    -0.048,
+    0.49
+   ],
+   "Neck": [
+    0.0,
+    -0.048,
+    0.585
+   ],
+   "Head": [
+    0.0,
+    -0.048,
+    0.62
+   ],
+   "HeadTop": [
+    0.0,
+    -0.048,
+    1.0
+   ],
+   "LeftShoulder": [
+    0.05,
+    -0.048,
+    0.53
+   ],
+   "LeftArm": [
+    0.226,
+    -0.038,
+    0.53
+   ],
+   "LeftForeArm": [
+    0.302,
+    -0.072,
+    0.46
+   ],
+   "LeftHand": [
+    0.358,
+    -0.107,
+    0.39
+   ],
+   "LeftHandEnd": [
+    0.394,
+    -0.129,
+    0.327
+   ],
+   "LeftUpLeg": [
+    0.14,
+    -0.048,
+    0.24
+   ],
+   "LeftLeg": [
+    0.17,
+    0.006,
+    0.163
+   ],
+   "LeftFoot": [
+    0.154,
+    -0.081,
+    0.075
+   ],
+   "LeftToeBase": [
+    0.154,
+    -0.142,
+    0.03
+   ],
+   "LeftToeEnd": [
+    0.154,
+    -0.193,
+    0.03
+   ]
+  },
+  "rigid": {
+   "head_z": 0.605,
+   "neck_z": 0.57,
+   "chest_z": [
+    0.432,
+    0.565
+   ],
+   "belt_z": [
+    0.225,
+    0.29
+   ],
+   "torso_r": 0.19
+  }
+ },
+ "alien2": {
+  "src": "models/tripo/alien2.glb",
+  "out": "models/rig/alien2_rig.glb",
+  "height": 1.9,
+  "rotZ": 0.0,
+  "joints": {
+   "Hips": [
+    0.0,
+    -0.078,
+    0.325
+   ],
+   "Spine": [
+    0.0,
+    -0.078,
+    0.373
+   ],
+   "Spine1": [
+    0.0,
+    -0.083,
+    0.431
+   ],
+   "Spine2": [
+    0.0,
+    -0.088,
+    0.49
+   ],
+   "Neck": [
+    0.0,
+    -0.088,
+    0.59
+   ],
+   "Head": [
+    0.0,
+    -0.088,
+    0.625
+   ],
+   "HeadTop": [
+    0.0,
+    -0.088,
+    1.0
+   ],
+   "LeftShoulder": [
+    0.05,
+    -0.088,
+    0.525
+   ],
+   "LeftArm": [
+    0.207,
+    -0.004,
+    0.53
+   ],
+   "LeftForeArm": [
+    0.27,
+    -0.041,
+    0.437
+   ],
+   "LeftHand": [
+    0.313,
+    -0.078,
+    0.344
+   ],
+   "LeftHandEnd": [
+    0.339,
+    -0.1,
+    0.277
+   ],
+   "LeftUpLeg": [
+    0.14,
+    -0.078,
+    0.295
+   ],
+   "LeftLeg": [
+    0.109,
+    -0.103,
+    0.19
+   ],
+   "LeftFoot": [
+    0.146,
+    -0.092,
+    0.075
+   ],
+   "LeftToeBase": [
+    0.146,
+    -0.145,
+    0.03
+   ],
+   "LeftToeEnd": [
+    0.146,
+    -0.189,
+    0.03
+   ]
+  },
+  "rigid": {
+   "head_z": 0.61,
+   "neck_z": 0.575,
+   "chest_z": [
+    0.446,
+    0.57
+   ],
+   "belt_z": [
+    0.285,
+    0.35
+   ],
+   "torso_r": 0.19
+  }
+ },
+ "alien3": {
+  "src": "models/tripo/alien3.glb",
+  "out": "models/rig/alien3_rig.glb",
+  "height": 1.9,
+  "rotZ": 0.0,
+  "joints": {
+   "Hips": [
+    0.0,
+    -0.05,
+    0.26
+   ],
+   "Spine": [
+    0.0,
+    -0.05,
+    0.334
+   ],
+   "Spine1": [
+    0.0,
+    -0.055,
+    0.412
+   ],
+   "Spine2": [
+    0.0,
+    -0.06,
+    0.49
+   ],
+   "Neck": [
+    0.0,
+    -0.06,
+    0.59
+   ],
+   "Head": [
+    0.0,
+    -0.06,
+    0.625
+   ],
+   "HeadTop": [
+    0.0,
+    -0.06,
+    1.0
+   ],
+   "LeftShoulder": [
+    0.05,
+    -0.06,
+    0.525
+   ],
+   "LeftArm": [
+    0.206,
+    0.029,
+    0.53
+   ],
+   "LeftForeArm": [
+    0.267,
+    -0.017,
+    0.454
+   ],
+   "LeftHand": [
+    0.309,
+    -0.064,
+    0.379
+   ],
+   "LeftHandEnd": [
+    0.335,
+    -0.092,
+    0.314
+   ],
+   "LeftUpLeg": [
+    0.132,
+    -0.05,
+    0.23
+   ],
+   "LeftLeg": [
+    0.135,
+    -0.009,
+    0.158
+   ],
+   "LeftFoot": [
+    0.196,
+    -0.107,
+    0.075
+   ],
+   "LeftToeBase": [
+    0.196,
+    -0.159,
+    0.03
+   ],
+   "LeftToeEnd": [
+    0.196,
+    -0.202,
+    0.03
+   ]
+  },
+  "rigid": {
+   "head_z": 0.61,
+   "neck_z": 0.575,
+   "chest_z": [
+    0.427,
+    0.57
+   ],
+   "belt_z": [
+    0.16,
+    0.225
+   ],
+   "torso_r": 0.19
+  }
+ },
+ "alien4": {
+  "src": "models/tripo/alien4.glb",
+  "out": "models/rig/alien4_rig.glb",
+  "height": 1.9,
+  "rotZ": 0.0,
+  "joints": {
+   "Hips": [
+    0.0,
+    -0.035,
+    0.365
+   ],
+   "Spine": [
+    0.0,
+    -0.035,
+    0.397
+   ],
+   "Spine1": [
+    0.0,
+    -0.04,
+    0.443
+   ],
+   "Spine2": [
+    0.0,
+    -0.045,
+    0.49
+   ],
+   "Neck": [
+    0.0,
+    -0.045,
+    0.59
+   ],
+   "Head": [
+    0.0,
+    -0.045,
+    0.625
+   ],
+   "HeadTop": [
+    0.0,
+    -0.045,
+    1.0
+   ],
+   "LeftShoulder": [
+    0.05,
+    -0.045,
+    0.525
+   ],
+   "LeftArm": [
+    0.211,
+    -0.01,
+    0.53
+   ],
+   "LeftForeArm": [
+    0.285,
+    -0.055,
+    0.458
+   ],
+   "LeftHand": [
+    0.339,
+    -0.1,
+    0.387
+   ],
+   "LeftHandEnd": [
+    0.374,
+    -0.128,
+    0.327
+   ],
+   "LeftUpLeg": [
+    0.118,
+    -0.035,
+    0.335
+   ],
+   "LeftLeg": [
+    0.163,
+    -0.063,
+    0.21
+   ],
+   "LeftFoot": [
+    0.148,
+    -0.073,
+    0.075
+   ],
+   "LeftToeBase": [
+    0.148,
+    -0.146,
+    0.03
+   ],
+   "LeftToeEnd": [
+    0.148,
+    -0.206,
+    0.03
+   ]
+  },
+  "rigid": {
+   "head_z": 0.61,
+   "neck_z": 0.575,
+   "chest_z": [
+    0.458,
+    0.57
+   ],
+   "belt_z": [
+    0.325,
+    0.39
+   ],
+   "torso_r": 0.19
+  }
+ },
+ "alien5": {
+  "src": "models/tripo/alien5.glb",
+  "out": "models/rig/alien5_rig.glb",
+  "height": 1.9,
+  "rotZ": 0.0,
+  "joints": {
+   "Hips": [
+    0.0,
+    0.032,
+    0.26
+   ],
+   "Spine": [
+    0.0,
+    0.032,
+    0.334
+   ],
+   "Spine1": [
+    0.0,
+    0.027,
+    0.412
+   ],
+   "Spine2": [
+    0.0,
+    0.022,
+    0.49
+   ],
+   "Neck": [
+    0.0,
+    0.022,
+    0.59
+   ],
+   "Head": [
+    0.0,
+    0.022,
+    0.625
+   ],
+   "HeadTop": [
+    0.0,
+    0.022,
+    1.0
+   ],
+   "LeftShoulder": [
+    0.05,
+    0.022,
+    0.525
+   ],
+   "LeftArm": [
+    0.217,
+    -0.089,
+    0.524
+   ],
+   "LeftForeArm": [
+    0.297,
+    0.01,
+    0.451
+   ],
+   "LeftHand": [
+    0.357,
+    0.11,
+    0.377
+   ],
+   "LeftHandEnd": [
+    0.391,
+    0.163,
+    0.336
+   ],
+   "LeftUpLeg": [
+    0.132,
+    0.032,
+    0.23
+   ],
+   "LeftLeg": [
+    0.108,
+    -0.078,
+    0.158
+   ],
+   "LeftFoot": [
+    0.194,
+    -0.083,
+    0.075
+   ],
+   "LeftToeBase": [
+    0.194,
+    -0.151,
+    0.03
+   ],
+   "LeftToeEnd": [
+    0.194,
+    -0.206,
+    0.03
+   ]
+  },
+  "rigid": {
+   "head_z": 0.61,
+   "neck_z": 0.575,
+   "chest_z": [
+    0.427,
+    0.57
+   ],
+   "belt_z": [
+    0.045,
+    0.11
+   ],
+   "torso_r": 0.19
+  }
+ },
+ "sold4": {
+  "src": "models/tripo/sold4.glb",
+  "out": "models/rig/sold4_rig.glb",
+  "height": 1.9,
+  "rotZ": -90.0,
+  "joints": {
+   "Hips": [
+    0.0,
+    0.05,
+    0.27
+   ],
+   "Spine": [
+    0.0,
+    0.05,
+    0.344
+   ],
+   "Spine1": [
+    0.0,
+    0.05,
+    0.417
+   ],
+   "Spine2": [
+    0.0,
+    0.05,
+    0.49
+   ],
+   "Neck": [
+    0.0,
+    0.05,
+    0.585
+   ],
+   "Head": [
+    0.0,
+    0.05,
+    0.62
+   ],
+   "HeadTop": [
+    0.0,
+    0.05,
+    1.0
+   ],
+   "LeftShoulder": [
+    0.05,
+    0.05,
+    0.53
+   ],
+   "LeftArm": [
+    0.213,
+    -0.023,
+    0.53
+   ],
+   "LeftForeArm": [
+    0.288,
+    -0.027,
+    0.466
+   ],
+   "LeftHand": [
+    0.342,
+    -0.03,
+    0.401
+   ],
+   "LeftHandEnd": [
+    0.378,
+    -0.033,
+    0.336
+   ],
+   "LeftUpLeg": [
+    0.14,
+    0.05,
+    0.24
+   ],
+   "LeftLeg": [
+    0.17,
+    -0.076,
+    0.163
+   ],
+   "LeftFoot": [
+    0.162,
+    -0.04,
+    0.075
+   ],
+   "LeftToeBase": [
+    0.162,
+    -0.131,
+    0.03
+   ],
+   "LeftToeEnd": [
+    0.162,
+    -0.206,
+    0.03
+   ]
+  },
+  "rigid": {
+   "head_z": 0.605,
+   "neck_z": 0.57,
+   "chest_z": [
+    0.432,
+    0.565
+   ],
+   "belt_z": [
+    0.115,
+    0.18
+   ],
+   "torso_r": 0.19
+  }
+ }
 }

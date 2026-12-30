@@ -3054,7 +3054,10 @@ const RIG={file:'models/rig/anims_padrao.glb',src:null,st:0,wait:[],
   meta:{"Idle":[1,"f",2.5,0,0],"Walk_F":[1,"l",1.3333,0.483,0.0],"Walk_B":[1,"l",1.3333,0.483,0.4],"Walk_L":[1,"l",1.3333,0.498,0.0],"Walk_R":[1,"l",1.3333,0.477,0.0],"Jog_F":[1,"l",0.9333,1.317,0.9286],"Jog_B":[1,"l",0.9333,1.317,0.5],"Jog_L":[1,"l",0.9333,1.266,0.9286],"Jog_R":[1,"l",0.9333,1.259,0.9286],"Sprint_F":[1,"l",0.6667,2.183,0.85],"Crouch_Idle":[1,"l",2.9333,0,0],"Crouch_F":[1,"l",2.0,0.448,0.0],"Crouch_B":[1,"l",2.0,0.448,0.3667],"Crouch_L":[1,"l",2.0,0.399,0.0167],"Crouch_R":[1,"l",2.0,0.385,0.0],"Jump_Start":[0,"l",1.0,0,0],"Jump_Loop":[1,"l",2.5,0,0],"Jump_Land":[0,"l",1.2667,0,0],"Slide_Start":[0,"l",0.8333,0,0],"Slide":[1,"l",2.0,0,0],"Death":[0,"f",2.4,0,0],"Hit":[0,"u",0.3333,0,0],"Roll":[0,"f",1.4667,0,0],"Jet_Idle":[1,"l",1.6,0,0],"Jet_F":[1,"l",1.6,0,0],"Jet_B":[1,"l",1.6,0,0],"Jet_L":[1,"l",1.6,0,0],"Jet_R":[1,"l",1.6,0,0],"Stop":[0,"l",0.5,0,0],"Start":[0,"l",0.3333,0,0],"Prone_Idle":[1,"l",1.0,0,0],"Prone_Crawl":[1,"l",1.2,1.2,0],"Rifle_Hold":[1,"u",3.0,0,0],"Pistol_Hold":[1,"u",3.0,0,0],"Rifle_Shoot":[0,"u",0.2667,0,0],"Pistol_Shoot":[0,"u",0.2667,0,0],"Rifle_Reload":[0,"u",2.0,0,0],"Pistol_Reload":[0,"u",1.6667,0,0],"Pistol_Idle":[1,"u",1.6667,0,0],"Knife":[0,"u",1.5333,0,0],"Throw":[0,"u",1.3333,0,0],"Punch":[0,"u",0.8667,0,0],"Zombie_Arms":[1,"u",1.3333,0,0],"TPose":[0,"f",0.0333,0,0]},
   upAlso:['Idle','Walk_F','Jog_F','Sprint_F','Jump_Loop','Jump_Start','Crouch_Idle','Crouch_F','Slide'],
   stat:{ms:0,n:0,frames:0,updates:0}};
-CHARS.sold1.rig='models/rig/sold1_rig.glb';CHARS.alien1.rig='models/rig/alien1_rig.glb';
+// rig fase 5: os 10 personagens com esqueleto (o kind:'parts' antigo continua como reserva para ?anim=velha)
+for(const id of ['sold1','sold2','sold3','sold4','sold5','alien1','alien2','alien3','alien4','alien5'])if(CHARS[id])CHARS[id].rig='models/rig/'+id+'_rig.glb';
+// braços da 1ª pessoa emprestados do nível 1 do mesmo lado (braços colados na arma, capa ou tentáculos atrapalham o recorte)
+for(const id of ['sold2','sold4','alien5'])if(CHARS[id])CHARS[id].fpAlt=1;
 const rigOn=()=>S.rigAnim!==false&&!/[?&]anim=velha/.test(location.search);
 const rigFor=id=>{const C=CHARS[id];return !!(C&&C.rig&&!C.rigFail&&rigOn()&&gltfLoader)};
 function rigLoadAnims(cb){if(RIG.st>=2){cb();return}RIG.wait.push(cb);if(RIG.st)return;RIG.st=1;const t0=performance.now();
@@ -3125,8 +3128,8 @@ function rigPose(f,h,dt){
   const an=Math.atan2(vs,vf);let wF=Math.max(0,Math.cos(an)),wB=Math.max(0,-Math.cos(an)),wR=Math.max(0,Math.sin(an)),wL=Math.max(0,-Math.sin(an));
   {const p=2;wF**=p;wB**=p;wR**=p;wL**=p;const sm=wF+wB+wR+wL||1;wF/=sm;wB/=sm;wR/=sm;wL/=sm}
   // estados e eventos
-  if(f.alive&&!R.alive){R.deadT=0;R.landT=R.jumpT=R.stopT=R.startT=R.shotT=R.hitT=R.thrT=9;R.lx=NaN}
-  if(!f.alive&&R.alive)R.deadT=0;R.alive=f.alive;
+  if(f.alive&&!R.alive){R.deadT=0;R.landT=R.jumpT=R.stopT=R.startT=R.shotT=R.hitT=R.thrT=9;R.lx=NaN;R.dv=null;h.body.rotation.y=0;h.body.position.x=h.body.position.z=0;rigDropClear(h)}
+  if(!f.alive&&R.alive){R.deadT=0;if(rigOn()){R.dv=rigDeathPick(f,h);rigDropGun(f,h,R.dv)}}R.alive=f.alive;
   const sl=f.alive&&f.slide&&f.slide.t>0;
   if(!f.ground&&!f.flying){if(R.ground&&(f.vy||0)>2)R.jumpT=0;R.air+=dt}else{if(!R.ground&&R.air>.2&&!f.flying)R.landT=0;if(f.ground)R.air=0}
   if(f.flying)R.air=0;const air=!f.ground&&!f.flying&&(R.jumpT<9||R.air>.18);R.ground=f.ground||f.flying;
@@ -3148,7 +3151,7 @@ function rigPose(f,h,dt){
       add(lt,pre+g+'_F',w*wF*wMove);add(lt,pre+g+'_B',w*wB*wMove);add(lt,pre+g+'_L',w*wL*wMove);add(lt,pre+g+'_R',w*wR*wMove)}};
   const ramp=(x,a,b)=>clamp((x-a)/(b-a),0,1);
   let upLoco=0;
-  if(mode==='dead')add(lt,'Death',1);
+  if(mode==='dead'){const k=R.dv?R.dv.k:'tras';if(k==='frente'){add(lt,'Crouch_Idle',1-ramp(R.deadT,.12,.35));add(lt,'Prone_Idle',ramp(R.deadT,.12,.35))}else if(k==='colapso')add(lt,'Crouch_Idle',1);else add(lt,'Death',1)}
   else if(mode==='jet'){const m=ramp(s,.5,4);add(lt,'Jet_Idle',1-m);add(lt,'Jet_F',m*wF);add(lt,'Jet_B',m*wB);add(lt,'Jet_L',m*wL);add(lt,'Jet_R',m*wR)}
   else if(mode==='slide'){R.slA=slideAng(f);R.slBk=Math.abs(R.slA)>2.05;
     if(R.slBk){const t=R.slT;if(t<.1)add(lt,'Jump_Start',1);else if(t<.48)add(lt,'Jump_Loop',1);else{const k=ramp(t,.48,.62);add(lt,'Jump_Land',1-k*.4);add(lt,'Crouch_Idle',k*.4)}}  // para trás: impulso com um pulinho
@@ -3170,10 +3173,10 @@ function rigPose(f,h,dt){
   let cyc=0,nat=0,wsum=0;for(const n in L){const a=L[n],m=M[n];if(a.w>0&&m[3]>0){cyc+=a.w*m[3]*m[2];nat+=a.w/m[2];wsum+=a.w}}
   if(wsum>0){cyc/=wsum;nat/=wsum;let cad=s/Math.max(.05,cyc);cad=clamp(cad,nat*.6,3.0);R.ph=(R.ph+dt*cad)%1}
   for(const n in L){const a=L[n];if(!a.enabled)continue;const m=M[n];
-    a.time=m[3]>0?((R.ph+m[4])%1)*m[2]:n==='Death'?Math.min(R.deadT,m[2]-.001):n==='Jump_Start'?Math.min(.12+R.jumpT*1.5,m[2]-.001):n==='Jump_Land'?Math.min(otime,m[2]-.001):n==='Stop'||n==='Start'?Math.min(otime,m[2]-.001):n==='Slide_Start'?Math.min(R.slT*1.6,m[2]-.001):mode==='slide'&&R.slBk&&n==='Jump_Start'?Math.min(.15+R.slT*3,m[2]-.001):mode==='slide'&&R.slBk&&n==='Jump_Land'?Math.min((R.slT-.48)*2.2,m[2]-.001):(R.t*(n.startsWith('Jet')?1:1))%m[2]}
+    a.time=m[3]>0?((R.ph+m[4])%1)*m[2]:n==='Death'?Math.min(rigDeathClipT(R),m[2]-.001):n==='Jump_Start'?Math.min(.12+R.jumpT*1.5,m[2]-.001):n==='Jump_Land'?Math.min(otime,m[2]-.001):n==='Stop'||n==='Start'?Math.min(otime,m[2]-.001):n==='Slide_Start'?Math.min(R.slT*1.6,m[2]-.001):mode==='slide'&&R.slBk&&n==='Jump_Start'?Math.min(.15+R.slT*3,m[2]-.001):mode==='slide'&&R.slBk&&n==='Jump_Land'?Math.min((R.slT-.48)*2.2,m[2]-.001):(R.t*(n.startsWith('Jet')?1:1))%m[2]}
   // ---- camada do tronco ----
   const Wp=WEAP[f.prim]||{};let upClip=null,upTime=0;
-  if(mode==='dead')add(ut,'Death',1);
+  if(mode==='dead'){const k=R.dv?R.dv.k:'tras';if(k==='frente'||k==='colapso'){add(ut,'Hit',1-ramp(R.deadT,.1,.4));add(ut,'Idle',ramp(R.deadT,.1,.4))}else add(ut,'Death',1)}
   else if(f.zombie)add(ut,'Zombie_Arms',1);
   else if(f.cur==='prim'&&!(f.use&&f.use.place)){const pist=Wp.cat==='pist'||Wp.dualSm||f.prim==='dual';add(ut,pist?'Pistol_Hold':'Rifle_Hold',1);
     if(f.reload>0){const Rt=(Wp.shell&&f.shellRl?Wp.shell:Wp.reload||1)*((f.fx&&f.fx.rel)||1),k=clamp(1-f.reload/Rt,0,1);upClip=pist?'Pistol_Reload':'Rifle_Reload';upTime=k;ut[upClip]=6}
@@ -3187,7 +3190,7 @@ function rigPose(f,h,dt){
   if(f.alive&&R.hitT<.33&&!upClip){upClip='Hit';upTime=R.hitT/.33;ut.Hit=.8}
   rigW(U,ut,dt,upClip?20:12);
   for(const n in U){const a=U[n];if(!a.enabled)continue;const m=M[n];
-    a.time=n===upClip?Math.min(upTime*m[2],m[2]-.001):n==='Death'?Math.min(R.deadT,m[2]-.001):m[3]>0?((R.ph+m[4])%1)*m[2]:R.t%m[2]}
+    a.time=n===upClip?Math.min(upTime*m[2],m[2]-.001):n==='Death'?Math.min(rigDeathClipT(R),m[2]-.001):m[3]>0?((R.ph+m[4])%1)*m[2]:R.t%m[2]}
   h.mixer.update(dt);
   // rig fase 2: passada lateral mais curta e baixa (as botas subiam demais), pé de apoio mais firme
   {const lat=(wL+wR)*(mode==='stand'||mode==='crouch'?1:0)*ramp(s,.3,1.2);if(lat>.02&&h.q0)for(const bn of RIG_LEGB){const b=h.B[bn],q=h.q0[bn];if(b&&q)b.quaternion.slerp(q,(bn.endsWith('Foot')?.35:.5)*lat)}}
@@ -3208,13 +3211,19 @@ function rigPose(f,h,dt){
   }
   // inclinação do corpo: curvas (giro x velocidade) e aceleração/freada; no jetpack inclina para onde vai
   const kk=Math.min(1,dt*7);let tz=0,tx=0,py=0;
+  if(!f.alive&&R.dv){// rig fase 5: queda conforme a direção do tiro (para frente, para trás, de lado, explosão) sem atravessar parede
+    const dv=R.dv,u=R.deadT,e_=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+    if(dv.k==='frente'){const kd=e_((u-.08)/.45);tx=-Math.PI/2*kd+Math.sin(clamp((u-.53)/.25,0,1)*Math.PI)*.06;py=.3*kd}
+    else if(dv.k==='colapso'){py=-.04*e_(u/.4);tx=.18*e_(u/.5)}
+    if(dv.k==='lado')h.body.rotation.y+=(dv.s*1.25-h.body.rotation.y)*Math.min(1,dt*10);
+    if(dv.k==='boom'){const a=e_(u/.5),arc=Math.sin(clamp(u/.5,0,1)*Math.PI)*.55;h.body.position.x=dv.lx*dv.D*a;h.body.position.z=dv.lz*dv.D*a;py=arc}}
   if(f.alive){if(mode==='jet'){tx=-clamp(vf/7,-1,1)*.35;tz=-clamp(vs/7,-1,1)*.35}
     else if(mode==='prone'){const e_=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},kd=e_((R.prT-.05)/.27);tx=-Math.PI/2*kd;py=.32*kd}
     else if(R.upT<.5&&(mode==='stand'||mode==='crouch')){const e_=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},ku=1-e_(R.upT/.34);tx=-Math.PI/2*ku;py=.32*ku}
     else if(mode==='slide'&&R.slBk){const t=R.slT;tx=-.22;py=Math.sin(clamp((t-.08)/.42,0,1)*Math.PI)*.38}
     else if(mode==='slide'){tz=-Math.sin(clamp(R.slA,-1.6,1.6))*.18}
     else if(mode==='stand'||mode==='crouch'){tz=clamp(-R.yawRate*s*.012,-.22,.22)-clamp(vs/7,-1,1)*.05;tx=clamp(-R.acc*.018,-.12,.1)}}
-  h.body.rotation.x+=(tx-h.body.rotation.x)*Math.min(1,dt*(mode==='prone'||R.upT<.5?18:6));h.body.rotation.z+=(tz-h.body.rotation.z)*kk;h.body.position.y+=(py-h.body.position.y)*Math.min(1,dt*(mode==='slide'&&R.slBk?20:9));
+  h.body.rotation.x+=(tx-h.body.rotation.x)*Math.min(1,dt*(mode==='prone'||R.upT<.5||(R.dv&&!f.alive)?18:6));h.body.rotation.z+=(tz-h.body.rotation.z)*kk;h.body.position.y+=(py-h.body.position.y)*Math.min(1,dt*(mode==='slide'&&R.slBk?20:R.dv&&!f.alive&&R.dv.k==='boom'?30:9));
   RIG.stat.ms+=performance.now()-t0;RIG.stat.updates++;
   return true}
 // arma presa à mão direita (e esquerda para armas duplas): o encaixe segue a palma e aponta para a mira
@@ -3320,16 +3329,22 @@ function fp2Render(){if(!FP2.on||!FPV.g||FPV.g.parent!==FP2.cam)return;fp2Sync()
 const ARMB=new Set(['LeftShoulder','RightShoulder','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','RightHandWeapon']);
 const VM={gs:.75,as:.95,shR:[.42,-.62,-.05],shL:[-.4,-.62,-.25],hip:[.2,-.2,-.46],eye:.12};
 function vmArmsBuild(C){
+  // rig fase 5: personagem com poucos triângulos de braço (Soldado 2 segura a arma colada no corpo) usa os braços do nível 1 do mesmo lado
+  const altC=()=>{const a=CHARS[/sold/.test(C.rig||'')?'sold1':'alien1'];return a&&a.rigSrc&&a!==C?a:null};if((C.fpAlt||(C.fpArmTris!=null&&C.fpArmTris<1200))&&altC())return vmArmsBuild(altC());
   const root=T.SkeletonUtils.clone(C.rigSrc.scene),B={},meshes=[];root.traverse(o=>{if(o.isBone)B[o.name]=o;if(o.isSkinnedMesh)meshes.push(o)});
+  root.updateMatrixWorld(true);const segs=[];for(const sd of ['Left','Right']){const P=n=>B[sd+n]&&B[sd+n].getWorldPosition(new T.Vector3());const a=P('Arm'),e=P('ForeArm'),hd=P('Hand');if(a&&e&&hd){const he=hd.clone().add(hd.clone().sub(e).multiplyScalar(.9));segs.push([a,e],[e,hd],[hd,he])}}
+  const segD=(p)=>{let m=1e9;for(const [a,b] of segs){const ab=_k[4].copy(b).sub(a),t=clamp(_k[5].copy(p).sub(a).dot(ab)/Math.max(1e-6,ab.lengthSq()),0,1);m=Math.min(m,_k[5].copy(a).addScaledVector(ab,t).distanceTo(p))}return m};
   C.fpArmGeo=C.fpArmGeo||{};
   for(const m of meshes){m.frustumCulled=false;const key=m.name+':'+m.geometry.uuid;let geo=C.fpArmGeo[key];
     if(!geo){const g=m.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,arm=m.skeleton.bones.map(b=>ARMB.has(b.name));
       const nw=sw.normalized?(sw.array instanceof Uint8Array?255:sw.array instanceof Uint16Array?65535:1):1;
       const wA=i=>{const I=[si.getX(i),si.getY(i),si.getZ(i),si.getW(i)],Wt=[sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)];let s=0;for(let j=0;j<4;j++)if(arm[I[j]])s+=Wt[j]/nw;return s};
       const idx=g.index?g.index.array:null,n=idx?idx.length:g.attributes.position.count,keep=[];
-      for(let t=0;t<n;t+=3){const a=idx?idx[t]:t,b=idx?idx[t+1]:t+1,c=idx?idx[t+2]:t+2;if(wA(a)>.9&&wA(b)>.9&&wA(c)>.9)keep.push(a,b,c)}
+      const pos=g.attributes.position,near=i=>segD(_k[6].fromBufferAttribute(pos,i).applyMatrix4(m.matrixWorld))<.17*C.height/1.9;   // tira capas/tentáculos presos aos braços (Alien 5)
+      for(let t=0;t<n;t+=3){const a=idx?idx[t]:t,b=idx?idx[t+1]:t+1,c=idx?idx[t+2]:t+2;if(wA(a)>.9&&wA(b)>.9&&wA(c)>.9&&near(a)&&near(b)&&near(c))keep.push(a,b,c)}
       geo=new T.BufferGeometry();for(const k in g.attributes)geo.setAttribute(k,g.attributes[k]);geo.setIndex(keep);geo.boundingSphere=new T.Sphere(new T.Vector3(),50);C.fpArmGeo[key]=geo;C.fpArmTris=(C.fpArmTris||0)+keep.length/3}
     m.geometry=geo}
+  if(C.fpArmTris<1200&&altC())return vmArmsBuild(altC());
   root.updateMatrixWorld(true);const rest={},wp=o=>o.getWorldPosition(new T.Vector3()),wq=o=>o.getWorldQuaternion(new T.Quaternion());
   for(const sd of ['Left','Right']){const A=B[sd+'Arm'],F=B[sd+'ForeArm'],H=B[sd+'Hand'];if(!A||!F||!H)return null;
     const iA=wq(A).invert(),iF=wq(F).invert(),iH=wq(H).invert(),front=new T.Vector3(0,0,1),inw=new T.Vector3(sd==='Left'?-1:1,0,0),fd=wp(H).sub(wp(F)).normalize();
@@ -3505,7 +3520,7 @@ function vmTick(dt){const W_=WEAP[me.prim],an=FPV.sm,V=FPV.arms,piv=FPV.piv,st=F
   if(!gs||!an.userData.ready||!V){if(V)V.root.visible=false;return}
   V.root.visible=true;
   // material igual ao do corpo (mesma cor/tinta)
-  if(!V.mat||V.matSrc!==me.model){let mt=null;me.model.inner.traverse(o=>{if(!mt&&o.isSkinnedMesh)mt=o.material});if(mt){for(const m of V.meshes)m.material=mt;V.mat=mt;V.matSrc=me.model}}
+  if(V.char===CHARS[me.char]&&(!V.mat||V.matSrc!==me.model)){let mt=null;me.model.inner.traverse(o=>{if(!mt&&o.isSkinnedMesh)mt=o.material});if(mt){for(const m of V.meshes)m.material=mt;V.mat=mt;V.matSrc=me.model}}
   FPV.g.updateMatrixWorld(true);V.root.updateMatrixWorld(true);
   const L2W=v=>an.localToWorld(v),DIR=v=>v.transformDirection(an.matrixWorld),C2W=v=>FPV.g.localToWorld(v);
   const k=gs.k,mm=an.userData.mag,wrap=an.userData.wrap;
@@ -3640,7 +3655,7 @@ function rigHang(h,bn,gunK,side,make){const B=h.B[bn];if(!B||!gunK||!WEAP[gunK]|
 function rigCarry(f,h,dt){if(!rigOn()||!f.alive&&!h.g.visible)return;const vs=swapOn(f)?swVis(f):{slot:f.slot,L:0,r:1},bw=(h.rs&&h.rs.bA)||0;
   const vk=vs.slot==='mel'?null:slotGun(f,vs.slot),vc=vs.slot==='mel'?'sword':'prim',key=(vk||'')+'|'+vc;
   if(h.visKey!==key){h.visKey=key;setHeroWeapon(h,vk&&WEAP[vk]?vk:f.prim,vc,f.mel,f.shield&&vs.slot===f.slot)}
-  const hide=bw>.5;for(const k in h.guns)h.guns[k].visible=!hide&&vc==='prim'&&k===(vk||f.prim);for(const k in h.melee)h.melee[k].visible=!hide&&vc==='sword'&&k===f.mel;if(h.sword)h.sword.visible=!hide&&vc==='sword'&&f.mel==='sword';
+  const hide=bw>.5||(!f.alive&&!!h.dropG);for(const k in h.guns)h.guns[k].visible=!hide&&vc==='prim'&&k===(vk||f.prim);for(const k in h.melee)h.melee[k].visible=!hide&&vc==='sword'&&k===f.mel;if(h.sword)h.sword.visible=!hide&&vc==='sword'&&f.mel==='sword';
   if(vs.L>0){const Le=vs.L*vs.L*(3-2*vs.L);h.arms[1].quaternion.multiply(_rq.setFromEuler(_rE.set(-1.3*Le,0,.3*Le)))}
   // costas e coldre
   const mg=f.main&&!isShield(f.main)&&WEAP[f.main]?f.main:null,sec=f.sec,side=h.side;
@@ -3649,6 +3664,29 @@ function rigCarry(f,h,dt){if(!rigOn()||!f.alive&&!h.g.visible)return;const vs=sw
   if(h.holG&&h.holG.userData.k!==sec){h.holG.parent.remove(h.holG);h.holG=null}
   if(!h.holG&&sec)h.holG=rigHang(h,'RightUpLeg',sec,side,()=>{const lp=h.B.RightUpLeg.getWorldPosition(new T.Vector3());h.body.worldToLocal(lp);const br=new T.Vector3(0,-1,-.15).normalize(),z=new T.Vector3(1,0,0),x=br.clone().negate(),y=z.clone().cross(x).normalize();return {x,y,z,p:lp.add(new T.Vector3(.17,-.12,0))}});
   if(h.backG)h.backG.visible=f.alive&&(vs.slot!=='main'||hide);if(h.holG)h.holG.visible=f.alive&&(vs.slot!=='sec'||hide)}
+// ===== rig fase 5: morte com variações (direção e força do tiro, tiro na cabeça, explosão), arma caindo da mão =====
+// f.dieInfo vem do killFighter (direção de quem atirou → vítima, cabeça, explosão). Sem informação (jogador online), direção aleatória.
+function rigDeathPick(f,h){const d=f.dieInfo&&time-(f.dieInfo.t||0)<1?f.dieInfo:{},sy=Math.sin(f.yaw),cy=Math.cos(f.yaw);let hx=d.x,hz=d.z;
+  if(hx==null||!isFinite(hx)){const a=Math.random()*6.283;hx=Math.cos(a);hz=Math.sin(a)}
+  const fwd=-hx*sy-hz*cy,rgt=hx*cy-hz*sy,s=rgt>=0?1:-1;
+  let k=d.boom?'boom':Math.abs(rgt)>Math.abs(fwd)*1.2?'lado':fwd>0?'frente':'tras';if(d.head&&k==='tras')k='cabeca';
+  const chest=new T.Vector3(f.pos.x,f.pos.y+.8,f.pos.z),dirOf=k_=>k_==='frente'?new T.Vector3(-sy,0,-cy):k_==='lado'?new T.Vector3(cy*s*.9+sy*.45,0,-sy*s*.9+cy*.45).normalize():k_==='boom'?new T.Vector3(hx,0,hz):new T.Vector3(sy,0,cy);
+  const free=k_=>rayWorld(chest,dirOf(k_),1.6)>1.4;
+  if(!free(k)){const alt=['tras','frente','lado'].find(q=>q!==k&&free(q));k=alt||'colapso'}
+  const out={k,s,head:!!d.head};
+  if(k==='boom'){const dw=dirOf('boom'),D=clamp(rayWorld(chest,dw,1.6)-.45,0,1.1);out.D=D;out.lx=hx*cy-hz*sy;out.lz=hx*sy+hz*cy;// direção no espaço do corpo
+    {const lx=dw.x*Math.cos(-f.yaw)+dw.z*Math.sin(-f.yaw),lz=-dw.x*Math.sin(-f.yaw)+dw.z*Math.cos(-f.yaw);out.lx=lx;out.lz=lz}}
+  return out}
+function rigDeathClipT(R){const u=R.deadT,k=R.dv?R.dv.k:'';return k==='cabeca'?.75+u*1.6:k==='boom'?.9+Math.max(0,u-.3)*1.3:k==='tras'||k==='lado'?.55+u*1.2:u}
+// a arma solta da mão e cai no chão (cópia da arma da mão com física simples)
+function rigDropGun(f,h,dv){rigDropClear(h);const g=h.guns&&h.guns[f.prim];if(!g||!g.visible||f.cur!=='prim')return;g.updateMatrixWorld(true);const c=g.clone(true);g.matrixWorld.decompose(c.position,c.quaternion,c.scale);scene.add(c);
+  const sy=Math.sin(f.yaw),cy=Math.cos(f.yaw),k=dv&&dv.k==='boom'?2.5:1;c.userData.v=new T.Vector3((Math.random()-.5)*1.2-sy*.6*k,1.8*k,(Math.random()-.5)*1.2-cy*.6*k);c.userData.w=new T.Vector3((Math.random()-.5)*6,(Math.random()-.5)*4,(Math.random()-.5)*6);c.userData.f=f;h.dropG=c;g.visible=false;DROPGUNS.push(c)}
+function rigDropClear(h){if(h.dropG){scene.remove(h.dropG);const i=DROPGUNS.indexOf(h.dropG);if(i>=0)DROPGUNS.splice(i,1);h.dropG=null}}
+const DROPGUNS=[],DEADV={t:0,p:null};
+function dropGunsTick(dt){for(const c of DROPGUNS){const v=c.userData.v;if(!v)continue;const gy=groundAt(c.position.x,c.position.z,c.position.y+.3,.1)+.05;
+  v.y-=14*dt;c.position.addScaledVector(v,dt);const w=c.userData.w;c.rotation.x+=w.x*dt;c.rotation.y+=w.y*dt;c.rotation.z+=w.z*dt;
+  if(c.position.y<=gy){c.position.y=gy;if(Math.abs(v.y)>1.5){v.y=-v.y*.3;v.x*=.5;v.z*=.5;w.multiplyScalar(.4)}else{c.userData.v=null;const e=new T.Euler().setFromQuaternion(c.quaternion,'YXZ');c.rotation.set(0,e.y,0);c.rotateX(Math.PI/2);c.rotateY(Math.PI/2)}}   // deitada no chão (o cano da arma da mão fica no -Y dela)
+  const f=c.userData.f;if(f&&f.model&&!f.model.g.visible)c.visible=false}}
 function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;ensureChar(charId);const h=rigFor(charId)&&C.rigSrc?makeRig(C):C.kind==='parts'&&C.parts?makeParts(C):C.kind==='gltf'&&C.src?makeGltf(C):makeProc(C.kind==='proc'?C:CHARS.ninja,false);h.side=sideOf(charId);return h}
 function ensureShield(h){
   if(h.shieldM)return h.shieldM;const g=new T.Group();
@@ -4043,6 +4081,7 @@ function pickDrop(f,d,remote){
   if(f===me)sfx.pick();removeDrop(d.id);if(mode==='mp'&&!remote)netSend({t:'dpk',id:d.id})}
 function dropTick(){if(!DROPS.length)return;for(const f of fighters){if(f.kind!=='bot'||!f.alive||f.main)continue;const d=nearDrop(f);if(d&&d.kind==='w'&&WEAP[d.k].cat!=='pist')pickDrop(f,d)}}
 function killFighter(v,by,head,w){
+  {let dx=by&&by.pos?v.pos.x-by.pos.x:NaN,dz=by&&by.pos?v.pos.z-by.pos.z:NaN;const L=Math.hypot(dx,dz);if(L>1e-3){dx/=L;dz/=L}else dx=dz=NaN;v.dieInfo={x:dx,z:dz,head:!!head,boom:w==='bomb'||!!THROW[w]||!!(WEAP[w]&&(WEAP[w].blast||WEAP[w].proj==='rocket')),t:time}}   // rig fase 5: direção da queda
   v.armor=0;v.helmet=false;v.kit=false;v.launcher=false;
   if(v.veh)exitVeh(v);
   if(G.mode==='infec'&&v.team===0&&by&&by.zombie&&v.kind!=='remote'&&ZR.phase==='play'){setTeam(v,1);if(v===me)banner('Você foi infectado!','Agora você é zumbi',2.5)}
@@ -5447,7 +5486,12 @@ function visuals(dt,t){
     if(flo)camera.lookAt(FL.H);else camera.lookAt(pivot.x+camDir.x*20,pivot.y+camDir.y*20,pivot.z+camDir.z*20);
     if(window.__camOv)window.__camOv(camera,me);   // só para testes (gravação da comparação)
     camDir.set(pivot.x+camDir.x*20-camPos.x,pivot.y+camDir.y*20-camPos.y,pivot.z+camDir.z*20-camPos.z).normalize();
-    if(!me.alive&&KCAM.t>0&&KCAM.f){
+    DEADV.t=me.alive?0:DEADV.t+dt;
+    if(!me.alive&&DEADV.t<1.6&&rigOn()&&me.model.type==='rig'&&!RP.on&&!window.__noDeadCam){
+      // rig fase 5: primeiro a câmera mostra o próprio corpo caindo (de fora), depois vai para quem te pegou
+      const a=me.yaw+.6,H=new T.Vector3(me.pos.x,me.pos.y+.5,me.pos.z),dv=new T.Vector3(Math.sin(a)*.8,.62,Math.cos(a)*.8).normalize();let dd=3.2;const kk=rayWorld(H,dv,dd+.3);if(kk<dd+.2)dd=Math.max(.8,kk-.3);
+      const want=H.clone().addScaledVector(dv,dd);if(!DEADV.p||DEADV.t<dt*1.5)DEADV.p=camera.position.clone();DEADV.p.lerp(want,Math.min(1,dt*6));camera.position.copy(DEADV.p);camera.lookAt(H);txt('kcam','')}
+    else if(!me.alive&&KCAM.t>0&&KCAM.f){
       // câmera da morte: mostra quem te eliminou
       KCAM.t-=dt;if(!teamMode()&&KCAM.f.alive)KCAM.t=Math.max(KCAM.t,.05);const k=KCAM.f,a=fighterAim(k,new T.Vector3());a.y=0;if(a.lengthSq()<1e-4)a.set(0,0,-1);a.normalize();
       const pv=new T.Vector3(k.pos.x,k.pos.y+1.7,k.pos.z),bk=a.clone().negate();let dd=3.2;const hit=rayWorld(pv,bk,dd+.3);if(hit<dd+.2)dd=Math.max(.5,hit-.25);
@@ -5474,6 +5518,7 @@ function visuals(dt,t){
   const c=$('cross');c.classList.toggle('tgt',tgt);if(!press.fire)c.classList.remove('fire');
   {const Wm=WEAP[me.prim]||WEAP.pistol,sm=bombStyle()&&!Wm.proj?Math.max(.45,bombSpread(me,Wm)/.013*.6):spreadMul(me)*(Wm.spread/.013),ex=S.cross.dyn?Math.round(clamp((sm-.45)*7,0,28)+(c.classList.contains('fire')?3:0)):0,k=ex+'|'+tgt;if(k!==cache.xk){cache.xk=k;drawCross($('crossc'),S.cross,ex,tgt,1)}}
   document.body.classList.toggle('nocross',!!(mode&&bombStyle()&&me.cur==='prim'&&WEAP[me.prim]&&WEAP[me.prim].scope&&!me.zoom));document.body.classList.toggle('reddot',!!(mode&&!rig2On()&&me.alive&&me.zoom&&me.cur==='prim'&&(WEAP[me.prim].cat==='fuzil'||WEAP[me.prim].dot)&&WEAP[me.prim].ads&&!WEAP[me.prim].x2));
+  dropGunsTick(dt);
   for(const tr of tracers)if(tr.life>0){tr.life-=dt;tr.m.material.opacity=Math.max(0,tr.life/tr.max);if(tr.life<=0)tr.m.visible=false}
   for(const q of parts)if(q.life>0){q.life-=dt;q.v.y-=14*dt;q.m.position.addScaledVector(q.v,dt);if(q.life<=0)q.m.visible=false}
   for(const b of booms)if(b.life>0){b.life-=dt;const k=1-b.life/.45;b.m.scale.setScalar(.5+k*5.5);b.m.material.opacity=Math.max(0,1-k);if(b.life<=0)b.m.visible=false}

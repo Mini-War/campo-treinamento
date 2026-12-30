@@ -1,0 +1,129 @@
+{
+ "char": "alien2",
+ "src_tris": 7998,
+ "src_verts_gltf": 17956,
+ "front_check": {
+  "toe_front_m": 0.359,
+  "toe_back_m": 0.118
+ },
+ "merged_verts": 13999,
+ "joints_before": {
+  "LeftForeArm": {
+   "tris_crossing": 25,
+   "long_crossing": 7,
+   "max_edge_m": 0.097
+  },
+  "LeftLeg": {
+   "tris_crossing": 20,
+   "long_crossing": 0,
+   "max_edge_m": 0.092
+  },
+  "LeftArm": {
+   "tris_crossing": 44,
+   "long_crossing": 12,
+   "max_edge_m": 0.113
+  },
+  "LeftUpLeg": {
+   "tris_crossing": 28,
+   "long_crossing": 4,
+   "max_edge_m": 0.119
+  },
+  "RightForeArm": {
+   "tris_crossing": 37,
+   "long_crossing": 11,
+   "max_edge_m": 0.097
+  },
+  "RightLeg": {
+   "tris_crossing": 26,
+   "long_crossing": 0,
+   "max_edge_m": 0.089
+  },
+  "RightArm": {
+   "tris_crossing": 32,
+   "long_crossing": 11,
+   "max_edge_m": 0.11
+  },
+  "RightUpLeg": {
+   "tris_crossing": 28,
+   "long_crossing": 2,
+   "max_edge_m": 0.115
+  }
+ },
+ "joints_after": {
+  "LeftForeArm": {
+   "tris_crossing": 25,
+   "long_crossing": 7,
+   "max_edge_m": 0.097
+  },
+  "LeftLeg": {
+   "tris_crossing": 40,
+   "long_crossing": 0,
+   "max_edge_m": 0.082
+  },
+  "LeftArm": {
+   "tris_crossing": 52,
+   "long_crossing": 12,
+   "max_edge_m": 0.113
+  },
+  "LeftUpLeg": {
+   "tris_crossing": 29,
+   "long_crossing": 4,
+   "max_edge_m": 0.119
+  },
+  "RightForeArm": {
+   "tris_crossing": 59,
+   "long_crossing": 6,
+   "max_edge_m": 0.094
+  },
+  "RightLeg": {
+   "tris_crossing": 45,
+   "long_crossing": 0,
+   "max_edge_m": 0.077
+  },
+  "RightArm": {
+   "tris_crossing": 37,
+   "long_crossing": 8,
+   "max_edge_m": 0.11
+  },
+  "RightUpLeg": {
+   "tris_crossing": 31,
+   "long_crossing": 2,
+   "max_edge_m": 0.115
+  }
+ },
+ "tris": 8649,
+ "weights": {
+  "zero_weight_fixed": 0,
+  "head_rigid": 1215,
+  "boot_rigid": 294
+ },
+ "max_influences": 4,
+ "bones": 23,
+ "bone_names": [
+  "Hips",
+  "Spine",
+  "Spine1",
+  "Spine2",
+  "Neck",
+  "Head",
+  "LeftShoulder",
+  "LeftArm",
+  "LeftForeArm",
+  "LeftHand",
+  "RightShoulder",
+  "RightArm",
+  "RightForeArm",
+  "RightHand",
+  "RightHandWeapon",
+  "LeftUpLeg",
+  "LeftLeg",
+  "LeftFoot",
+  "LeftToeBase",
+  "RightUpLeg",
+  "RightLeg",
+  "RightFoot",
+  "RightToeBase"
+ ],
+ "out": "models/rig/alien2_rig.glb",
+ "size_bytes": 1192740
+}

@@ -22,7 +22,7 @@ const files=(Q.get('m')||'').split(',').filter(Boolean),animF=Q.get('anim');
 const load=f=>new Promise((ok,no)=>L.load(f,ok,undefined,no));
 (async()=>{
   const gs=await Promise.all(files.map(load));const A=animF?await load(animF):null;V.clips=A?A.animations:[];
-  gs.forEach((g,i)=>{const o=T.SkeletonUtils.clone(g.scene);const n=gs.length;o.position.x=(i-(n-1)/2)*(+(Q.get('gap')||0.9));scene.add(o);V.objs.push(o);o.traverse(b=>{if(b.isBone)b.userData.q0=b.quaternion.clone()});
+  gs.forEach((g,i)=>{const o=T.SkeletonUtils.clone(g.scene);const n=gs.length;if(Q.get('norm')){if(Q.get('rz'+i))o.rotation.y=+Q.get('rz'+i);o.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(o),sz=bb.getSize(new T.Vector3()),k=1.9/sz.y;const c=bb.getCenter(new T.Vector3());const w=new T.Group();o.position.sub(new T.Vector3(c.x,bb.min.y,c.z));w.add(o);w.scale.setScalar(k);w.position.x=(i-(n-1)/2)*(+(Q.get('gap')||0.9));scene.add(w)}else o.position.x=(i-(n-1)/2)*(+(Q.get('gap')||0.9));if(!Q.get('norm'))scene.add(o);V.objs.push(o);o.traverse(b=>{if(b.isBone)b.userData.q0=b.quaternion.clone()});
     o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;if(m.material.map)m.material.map.encoding=T.sRGBEncoding}});
     if(Q.get('bones')){const sh=new T.SkeletonHelper(o);sh.material.depthTest=false;sh.material.linewidth=2;scene.add(sh)}
     const mx=new T.AnimationMixer(o);V.mixers.push(mx);

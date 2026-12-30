@@ -28,6 +28,13 @@
   "img/nacar/Nacar_T03_Teto.jpg",
   "img/nacar/Nacar_T04_Pista_C.jpg",
   "img/nacar/Nacar_T05_Rampa.jpg",
-  "img/nacar/Nacar_T06_Tela_Holografica.jpg"
+  "img/nacar/Nacar_T06_Tela_Holografica.jpg",
+  "img/ruptura/Vesp_crate.jpg",
+  "img/ruptura/Vesp_metal.jpg",
+  "img/ruptura/Vesp_parede.jpg",
+  "img/ruptura/Vesp_perigo.jpg",
+  "img/ruptura/Vesp_piso.jpg",
+  "img/ruptura/Vesp_step.jpg",
+  "img/ruptura/Vesp_teto.jpg"
  ]
 }

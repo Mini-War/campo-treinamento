@@ -4,7 +4,7 @@ O jogo só tenta carregar um arquivo opcional (modelo/textura que o dono ainda v
 então não aparece erro 404 no navegador. Rode depois de copiar qualquer arquivo novo:  python3 tools/opcionais.py"""
 import json, os
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PASTAS = ['models/nacar', 'models/vespera', 'models/mapas', 'img/nacar', 'img/vespera']
+PASTAS = ['models/nacar', 'models/vespera', 'models/mapas', 'img/nacar', 'img/vespera', 'models/ruptura', 'img/ruptura']
 arqs = []
 for p in PASTAS:
     d = os.path.join(RAIZ, p)

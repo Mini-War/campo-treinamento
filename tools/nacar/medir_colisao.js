@@ -28,11 +28,12 @@ const {chromium}=require(process.env.PW||'playwright');
   // pontos na superfície dos triângulos (geo + função que leva o vértice para o espaço local da peça)
   function sample(geo,tf){const pa=geo.attributes.position,ix=geo.index,nt=ix?ix.count/3:pa.count/3,P=[],v=new T.Vector3();const V=i=>{v.fromBufferAttribute(pa,i);return tf(v)};
     for(let t=0;t<nt;t++){const A=V(ix?ix.getX(t*3):t*3),B=V(ix?ix.getX(t*3+1):t*3+1),C=V(ix?ix.getX(t*3+2):t*3+2);
-      const L=Math.max(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]),Math.hypot(C[0]-B[0],C[1]-B[1],C[2]-B[2]),Math.hypot(A[0]-C[0],A[1]-C[1],A[2]-C[2])),n=Math.min(14,Math.ceil(L/.05));
+      const L=Math.max(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]),Math.hypot(C[0]-B[0],C[1]-B[1],C[2]-B[2]),Math.hypot(A[0]-C[0],A[1]-C[1],A[2]-C[2])),n=Math.min(60,Math.ceil(L/.05));
       for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const a=i/n,b2=j/n,c=1-a-b2;P.push([A[0]*a+B[0]*b2+C[0]*c,A[1]*a+B[1]*b2+C[1]*c,A[2]*a+B[2]*b2+C[2]*c])}}
     return P}
   // prm: [largura da tira, altura da fatia, diferença de contorno aceita ao juntar fatias]; base: y da base da peça (null = ponto mais baixo)
-  function fit(P,prm,base){const res=[];
+  // prm[3]: encolher (padrão ENC); prm[5]: diferença máxima para juntar tiras vizinhas (padrão 0,09); prm[4]: altura máxima da colisão (o que fica acima não colide, ex. holograma)
+  function fit(P,prm,base){const res=[],EN=prm[3]!=null?prm[3]:ENC;if(prm[4]!=null){const lim=(base==null?Math.min(...P.map(q=>q[1])):base)+prm[4];P=P.filter(q=>q[1]<=lim)}
    let y0=1e9,y1=-1e9,X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;for(const q of P){y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);X0=Math.min(X0,q[0]);X1=Math.max(X1,q[0]);Z0=Math.min(Z0,q[2]);Z1=Math.max(Z1,q[2])}
    // 1) fatias finas (grade fixa, sem giro)
    {const NX=Math.ceil((X1-X0)/CS)+1,NZ=Math.ceil((Z1-Z0)/CS)+1,mx=new Float32Array(NX*NZ).fill(-1e9);for(const q of P){const i=Math.floor((q[0]-X0)/CS),j=Math.floor((q[2]-Z0)/CS);if(q[1]>mx[j*NX+i])mx[j*NX+i]=q[1]}COL={X0,Z0,NX,NZ,mx}}
@@ -40,7 +41,8 @@ const {chromium}=require(process.env.PW||'playwright');
    for(let k=0;k<nf;k++){const a=y0+(y1-y0)*k/nf,c=y0+(y1-y0)*(k+1)/nf,Q=P.filter(q=>q[1]>=a-.005&&q[1]<=c+.005);F.push({a,c,Q,g:fillGrid(Q,1,0,X0,X1,Z0,Z1,c).G})}
    // 2) junta fatias com contorno parecido (diferença simétrica pequena)
    const R=[];for(const f of F){const l=R[R.length-1];if(l){let un=0,df=0;for(let k=0;k<f.g.length;k++){const A=l.g[k],B=f.g[k];if(A||B)un++;if(A!==B)df++}
-       if(un===0||df<=prm[2]*un||df*CS*CS<.01){l.c=f.c;l.Q=l.Q.concat(f.Q);for(let k=0;k<f.g.length;k++)if(f.g[k])l.g[k]=1;continue}}
+       // a fatia de baixo (até 0,2 m: chapa no chão, base larga) não se junta com o corpo: o boneco sobe nela e para no corpo
+       if(l.c-y0>.2&&(un===0||df<=prm[2]*un||df*CS*CS<.01)){l.c=f.c;l.Q=l.Q.concat(f.Q);for(let k=0;k<f.g.length;k++)if(f.g[k])l.g[k]=1;continue}}
      R.push({a:f.a,c:f.c,Q:f.Q.slice(),g:f.g.slice()})}
    // 3) cada faixa: giro, tiras, caixas
    const fr=x=>Math.round(x*100)/100,fu=x=>Math.ceil(x*100)/100;
@@ -57,18 +59,24 @@ const {chromium}=require(process.env.PW||'playwright');
        for(const [ja,jb] of runs){let a0=1e9,a1=-1e9;for(let i=ia;i<ib;i++)for(let jj=ja;jj<jb;jj++)if(G[i*NW+jj]){a0=Math.min(a0,i);a1=Math.max(a1,i)}
          if((jb-ja)*CS<.1&&(a1-a0+1)*CS<.1)continue;// migalha
          M.push({s,u:[u0+(a0-1)*CS,u0+a1*CS],w:[w0+(ja-1)*CS,w0+(jb-1)*CS]})}}
-     const MM=[];for(const q of M){const l=MM.find(o=>o.s===q.s-1&&Math.abs(o.w[0]-q.w[0])<.09&&Math.abs(o.w[1]-q.w[1])<.09&&q.u[0]-o.u[1]<.1);if(l){l.s=q.s;l.u[1]=q.u[1];l.w=[Math.min(l.w[0],q.w[0]),Math.max(l.w[1],q.w[1])]}else MM.push({s:q.s,u:q.u.slice(),w:q.w.slice()})}
+     const MM=[];for(const q of M){const MT=prm[5]!=null?prm[5]:.09,l=MM.find(o=>o.s===q.s-1&&Math.abs(o.w[0]-q.w[0])<MT&&Math.abs(o.w[1]-q.w[1])<MT&&q.u[0]-o.u[1]<.1);if(l){l.s=q.s;l.u[1]=q.u[1];l.w=[Math.min(l.w[0],q.w[0]),Math.max(l.w[1],q.w[1])]}else MM.push({s:q.s,u:q.u.slice(),w:q.w.slice()})}
+     // tiras vizinhas que se tocam em w: fecha a fenda entre elas (até 0,3 m), senão a bala passa no meio do caixote
+     for(const o of MM)for(const o2 of MM){if(o2===o)continue;const ov=Math.min(o.w[1],o2.w[1])-Math.max(o.w[0],o2.w[0]),gp=o2.u[0]-o.u[1];if(ov>.05&&gp>-.2&&gp<.3&&o.u[0]<o2.u[0]){const m_=(o.u[1]+o2.u[0])/2;o.u[1]=Math.max(o.u[1],m_+EN);o2.u[0]=Math.min(o2.u[0],m_-EN)}}// a borda encostada não encolhe (EN de folga para cada lado)
      for(const o of MM){const cu=(o.u[0]+o.u[1])/2,cw=(o.w[0]+o.w[1])/2;
        // ressalto pequeno solto na altura da canela (só faria o boneco parar sem ver o desenho)
        if(B.a-y0>=.25&&B.c-y0<=.6&&(o.u[1]-o.u[0])*(o.w[1]-o.w[0])<.3)continue;
        // poste fino (menos de ~0,2 × 0,2 m): a bala passaria raspando no invisível; fica sem colisão
        if((o.u[1]-o.u[0])*(o.w[1]-o.w[0])<.04)continue;
+       // faixa fina: a largura vem do meio da faixa (superfície inclinada, como asa, não vira faixa inteira)
+       if(B.c-B.a<=.16){let u0_=1e9,u1_=-1e9,w0_=1e9,w1_=-1e9,n_=0;const ma=B.a+(B.c-B.a)*.2,mc=B.c-(B.c-B.a)*.2;for(const q of Q){if(q[1]<ma||q[1]>mc)continue;const u=q[0]*cs+q[2]*sn,w=-q[0]*sn+q[2]*cs;if(u<o.u[0]||u>o.u[1]||w<o.w[0]||w>o.w[1])continue;n_++;u0_=Math.min(u0_,u);u1_=Math.max(u1_,u);w0_=Math.min(w0_,w);w1_=Math.max(w1_,w)}
+         if(n_>=8){o.u=[Math.max(o.u[0],u0_-CS/2),Math.min(o.u[1],u1_+CS/2)];o.w=[Math.max(o.w[0],w0_-CS/2),Math.min(o.w[1],w1_+CS/2)]}}
+       const cu2=(o.u[0]+o.u[1])/2,cw2=(o.w[0]+o.w[1])/2;
        // altura da caixa = altura real do desenho dentro dela (aba fina não vira faixa inteira; a bala passa por cima como no desenho)
        let ya=1e9,yc=-1e9;for(const q of Q){const u=q[0]*cs+q[2]*sn,w=-q[0]*sn+q[2]*cs;if(u<o.u[0]||u>o.u[1]||w<o.w[0]||w>o.w[1])continue;if(q[1]<ya)ya=q[1];if(q[1]>yc)yc=q[1]}
        if(!(yc>ya)||yc-ya<.04){ya=B.a;yc=B.c}else{ya=Math.max(B.a,ya-.02);yc=Math.min(B.c,yc+.02)}if(B.a-y0<.05)ya=B.a;// a faixa de baixo sempre vai até o chão
-       res.push([fr(cu*cs-cw*sn),fr(cu*sn+cw*cs),d,fu(Math.max(.05,(o.u[1]-o.u[0])/2-ENC)),fu(Math.max(.05,(o.w[1]-o.w[0])/2-ENC)),fr(Math.max(0,ya-yb)),fr(yc-yb)])}}
+       res.push([fr(cu2*cs-cw2*sn),fr(cu2*sn+cw2*cs),d,fu(Math.max(.05,(o.u[1]-o.u[0])/2-EN)),fu(Math.max(.05,(o.w[1]-o.w[0])/2-EN)),fr(Math.max(0,ya-yb)),fr(yc-yb)])}}
    return res}
-  if(MAP==='nacar'){const PCS={A01:[.4,.2,.08],A02:[.45,.25,.08],A03:[.55,.15,.1],A04:[.5,.12,.1],B01:[.4,.25,.1],B02:[.4,.25,.05],B03:[.4,.3,.1],C01:[.4,.3,.12],D02:[.4,.35,.2]};
+  if(MAP==='nacar'){const PCS={A01:[.4,.2,.08,.01],A02:[.45,.25,.08],A03:[.4,.15,.15,.04,null,.03],A04:[.5,.12,.1],B01:[.4,.25,.1],B02:[.4,.12,.05],B03:[.4,.3,.1],C01:[.4,.3,.12],D02:[.4,.35,.2]};
    for(const pc in PCS){const grp=g.world.children.find(o=>o.userData&&o.userData.peca===pc&&!o.userData.esp);if(!grp)continue;const m=grp.children.find(o=>o.userData.folha);if(!m)continue;
      out[pc]=fit(sample(m.geometry,v=>[v.x*m.scale.x,v.y*m.scale.y,v.z*m.scale.z]),PCS[pc])}}
   else if(PROPS){// peças kProp com colisão (Kepler, caixas da Véspera): cada uma medida no lugar, chave fi:nó:x:z
@@ -79,6 +87,6 @@ const {chromium}=require(process.env.PW||'playwright');
    for(const q of PC){const [id,pc,f,x,y,z,giro,L,P_,A_,ob,col,ap]=q;if(!SOL[col]||ap||(pc[0]==='F'&&pc!=='F01')||pc==='B06'||pc==='F06')continue;const key=pc+'|'+L+'|'+P_+'|'+A_;if(out[key])continue;
      const src=g.KPF.nodes[FI[pc[0]]+':'+pc];if(!src)continue;const im=g.world.children.find(o=>o.isInstancedMesh&&o.geometry===src.geometry);if(!im)continue;im.getMatrixAt(byP[pc].indexOf(q),M4);
      const r=giro*Math.PI/180,c=Math.cos(r),s_=Math.sin(r);
-     out[key]=fit(sample(src.geometry,v=>{v.applyMatrix4(M4);const dx=v.x-x,dz=v.z-z;return [dx*c-dz*s_,v.y-y,dx*s_+dz*c]}),col==='núcleo'?[.5,.25,.12]:(col==='vão'||col==='parede')?[.6,.4,.25]:[.4,.2,.06],0)}}
+     out[key]=fit(sample(src.geometry,v=>{v.applyMatrix4(M4);const dx=v.x-x,dz=v.z-z;return [dx*c-dz*s_,v.y-y,dx*s_+dz*c]}),pc==='B05'?[.4,.2,.06,.04,.85]:col==='núcleo'?[.5,.15,.08]:(col==='vão'||col==='parede')?[.5,.3,.12]:[.4,.2,.06],0)}}
   return out},[MAP,PROPS]);
  const name=PROPS?'KCOL2_'+MAP:MAP==='nacar'?'NACAR_COL2':'VCOL2';console.log('const '+name+'='+JSON.stringify(r)+';');for(const k in r)console.error(k,r[k].length,'caixas',[...new Set(r[k].map(q=>q[5]+'-'+q[6]))].length,'faixas');await b.close()})();

@@ -1,5 +1,73 @@
 # Modo X1 e Todos contra todos (até 6)
 
+## Atualização 4: recarga só depois do uso, recargas mais longas e Nácar 1 maior
+
+### A recarga começava cedo demais
+- **Antes:** a recarga começava no momento em que o item era puxado, por exemplo ao tirar a pistola de flash. Quando o jogador atirava, ela já estava quase pronta de novo.
+- **Agora** cada carga tem 3 estados:
+  - **pronta**;
+  - **em uso**: a recarga ainda não começou;
+  - **recarregando**.
+- A recarga começa **quando o uso termina**.
+- Se o jogador guardar a arma do item sem atirar, ou o tiro não pegar (por exemplo "Mire numa parede"), **não gasta** nada.
+- Itens com cargas: cada carga começa a recarregar quando ela é efetivamente usada.
+- Teste (`icd.js`):
+  - Flash pela parede na mão por 3 s: a carga fica "em uso" e a recarga ainda não começou.
+  - Guardou sem atirar: a carga volta a 0 (pronta).
+  - Atirou: a recarga começa nesse momento (15 s).
+  - Âncora: a carga usada vai para 50 s e a outra continua pronta.
+  - Pulseira: fica "em uso" enquanto a pessoa está invisível e começa a contar quando a invisibilidade acaba.
+
+| Item | Quando a recarga começa |
+|---|---|
+| Sapatos | quando acaba o efeito de velocidade (5 s) |
+| Super salto | na hora do salto |
+| Pulseira da invisibilidade | quando a invisibilidade acaba (4 s, ou antes se andar ou atirar) |
+| Robô sentinela | quando o robô vai embora (10 s, 3 marcações ou destruído) |
+| Marca de retorno | quando volta para a marca ou a marca expira (8 s) |
+| Caixa de velocidade, Estação de cura | quando o objeto é colocado |
+| Barreira protetora, Torreta | quando o objeto é colocado (confirmar no modo colocar; cancelar não gasta) |
+| Teletransportador fixo | quando volta até a máquina ou ela é destruída |
+| Fios | quando o fio é colocado (cada carga = 1 fio) |
+| Drone | quando o drone acaba (7 s ou sair) |
+| Fumaça por mapa, Bombardeio | quando confirma a marca no mapa (cada carga = 1 marca); fechar sem marcar não gasta |
+| Teletransporte | quando chega no lugar escolhido |
+| Arma de portais | no último tiro (2º portal); guardar sem atirar não gasta |
+| Flash pela parede, Janela de raio-X | no tiro que pega a parede; guardar sem atirar não gasta |
+| Arma de âncora | no tiro que puxa (cada carga = 1 tiro) |
+| Escudo | quando o escudo é guardado ou quebra |
+| Arma de cura, Reviver | não vão para o X1 (só ajudam aliado) |
+
+- Morrer com um item em uso conta como usado. A exceção é a arma de item que não chegou a atirar: essa não gasta.
+
+### Recargas mais longas (`ITEM_CD`, no começo do `js/game.js`)
+
+| Raridade | Antes | Agora |
+|---|---|---|
+| Comum (cinza) | 5 s | **15 s** |
+| Raro | 12 s | **30 s** |
+| Épico | 25 s | **50 s** |
+| Lendário | 40 s | **75 s** |
+
+### Nácar 1 (Bomb A, na frente da nave) maior
+- A área passou de x −60…−26, z −33…20 para **x −60…−19, z −33…28**.
+- Entraram o **Nexo** (sala do meio a leste da cabine) e o resto do **Long A** até a frente da Brecha.
+- As barreiras azuis foram para as novas bordas: 7 trechos.
+- Não mexi nas caixas de colisão dos objetos do Nácar.
+- **16 nascimentos**, escolhidos de novo na área nova: longe e sem visão. No X1 começam nos 2 mais longe que não se veem.
+- **Bordas:** 28 tentativas nas barreiras (andar, pulo, jetpack, supersalto) e 120 tentativas sorteadas, com **0 saídas**.
+- Os portais P2 e P3 ficam dentro da área nova, mas levam para fora, então ficam desligados.
+
+### Testes desta atualização
+- **Bordas do Nácar 1:** 0 saídas.
+- **Recarga dos itens** (`icd.js`): ERR [].
+- **Regressão leve, pela simulação** (Plante a Bomba Véspera e Nácar, mata-mata estilo bomba na Lua, 30 s cada): ERR [].
+- **Compra e uso de item no Plante a Bomba:** continua igual. O item é comprado, some quando usado e o efeito acontece.
+- `campo3.js`: ERROS [].
+- **Não consegui rodar** `modes.js` e `modes_rig.js` pela tela. A máquina estava sobrecarregada pelos outros agentes (carga 12–19), e o clique em "Começar" passou do tempo de 30 s. O mesmo teste falhou do mesmo jeito na versão publicada antes desta mudança, então é a máquina, não o código. Vale rodar de novo quando a máquina estiver mais livre.
+
+---
+
 ## Atualização 3: os 3 itens sempre aparecem na partida
 
 ### Causa
@@ -139,10 +207,10 @@ O "antes" foi medido na versão anterior, rodando ao lado. No X1 a distância no
 
 | Raridade | Recarga |
 |---|---|
-| Comum (cinza) | 5 s |
-| Raro | 12 s |
-| Épico | 25 s |
-| Lendário | 40 s |
+| Comum (cinza) | 15 s (era 5 s) |
+| Raro | 30 s (era 12 s) |
+| Épico | 50 s (era 25 s) |
+| Lendário | 75 s (era 40 s) |
 
 | Item com cargas | Cargas (cada uma volta no tempo da raridade) |
 |---|---|

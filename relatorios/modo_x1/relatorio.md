@@ -1,5 +1,33 @@
 # Modo X1 e Todos contra todos (até 6)
 
+## Atualização 3: os 3 itens sempre aparecem na partida
+
+### Causa
+- **Causa 1 (online):** na versão anterior, online só valiam alguns itens. Os outros eram tirados da lista, então podia sobrar só 1 botão.
+- **Causa 2 (tela do JOGAR):** a escolha funcionava como liga/desliga. Os 3 primeiros já vinham marcados, então quem tocava nos itens para "escolher" acabava **desmarcando**, e ficava 1 item só.
+
+### Correções
+- **Tela do JOGAR:** agora **sempre vão 3 dos 4 itens**. Tocar num item deixa **esse** de fora (aparece "fica de fora"), e os outros 3 vão. Quem tinha só 1 marcado de antes volta a ter 3 sozinho.
+- **Online:** os 3 itens escolhidos funcionam.
+  - A **barreira** e a **fumaça** aparecem para todo mundo (mensagem `itfx`). Testado com 2 navegadores: A colocou a barreira e B passou a ver 1 barreira.
+  - Torreta, fios, portal, bombardeio etc. funcionam para quem usou, mas os outros ainda não veem o objeto.
+  - Torreta, fios, caixa de velocidade e estação agora reconhecem inimigo e dono também online.
+- **Layout salvo antigo:** se dois botões de item estiverem um em cima do outro (ou minúsculos), o que está ruim volta para o lugar padrão no começo da partida (`itemLayoutFix`). Não precisei criar botões novos.
+- O aviso "Preparação: 10 segundos" no começo virou "30 segundos".
+
+### Testes
+- **Celular emulado** (915×412, toque, `pointer: coarse`) com dados salvos antigos: só 1 item marcado e o 2º botão em cima do 1º.
+  - Resultado: 3 itens marcados, 3 botões (Sapatos, Barreira, Drone) em lugares separados e os 3 respondem ao toque.
+  - Fotos: `16_play_3itens.jpg` e `17_hud_3itens.jpg`.
+- **Online:** os dois jogadores com `["sapatos","barreira","drone"]` e a barreira sincronizada.
+- **Regressão:**
+  - `modes.js bomba vespera 12` e `modes.js bomba nacar 12`: ERR [];
+  - `modes_rig.js mmb lua 12`: ERR [];
+  - `campo3.js`: ERROS [];
+  - X1 até 5 abates: "Você venceu!".
+
+---
+
 ## Atualização 2: correções do teste no celular
 
 ### Itens que não apareciam para usar

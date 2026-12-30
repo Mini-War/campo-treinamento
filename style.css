@@ -578,3 +578,4 @@ body.editing #hot{display:flex!important}
 @media(max-height:460px){#hot .hs{width:42px;height:42px}}
 body.hotbar #slots{display:none}
 #load.prepbig #loadGo,#load.arenadead #loadGo{font-size:17px}
+.x1it:not(.sel):not(.no)::after{content:"fica de fora";font-size:11px;color:#ff9a8a}

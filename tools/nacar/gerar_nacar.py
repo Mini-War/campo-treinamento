@@ -19,7 +19,7 @@ TETO = float(D['convencoes'].get('teto_y_proposto', 9.0))
 PISO2 = 4.5
 LAJE = 0.3          # espessura da laje das varandas por cima do térreo
 CELL = 0.25
-RAMP_STEPS = 30     # degraus de 0,15 m (o boneco sobe até 0,45)
+RAMP_STEPS = 45     # degraus de 0,1 m (o boneco sobe até 0,45); com a rampa desenhada desde y 0 o pé fica no máximo 0,1 m acima do desenho
 
 def r2(v): return round(v, 3)
 

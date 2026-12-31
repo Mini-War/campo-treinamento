@@ -5179,7 +5179,7 @@ function pathStep(f,B,dt,turn){
    Ideias: cobertura, espiar, supressão, última posição vista, fichas de ataque (no máximo N atirando no mesmo alvo),
    flanco (um dá a volta), e no Plante a Bomba um plano por rodada (bombe, rota, quem joga flash/fumaça, quem usa raio-X). */
 const BOTLOG=[],BSTAT={};
-function botLog(f,m){BOTLOG.push([+time.toFixed(1),f?f.name:'',m]);if(BOTLOG.length>500)BOTLOG.shift()}
+function botLog(f,m){BOTLOG.push([+time.toFixed(1),f?f.name:'',m,f?+f.pos.x.toFixed(1):0,f?+f.pos.z.toFixed(1):0,f?f.team:-1]);if(BOTLOG.length>500)BOTLOG.shift()}
 function bstat(k){BSTAT[k]=(BSTAT[k]||0)+1}
 const spottedFor=(o,team)=>!!(o.spots&&o.spots.length&&o.spots.some(q=>q.team===team&&time>=q.a&&time<=q.b));
 // bala passou perto: o bot se abaixa e fica com a mira pior por um tempo (menos nos níveis altos)
@@ -5253,7 +5253,7 @@ function makePlan(){const D=BD(),atk=fighters.filter(f=>f.bot&&f.alive&&f.team==
     if(D.team<2)continue;
     const fl=mem.find(f=>f.nades&&f.nades.flash>0&&BOMB.by!==f.id);if(fl)PLAN.roles.get(fl.id).job='flash';
     const sm=route.smokeTo&&mem.find(f=>f.nades&&f.nades.smoke>0&&BOMB.by!==f.id&&PLAN.roles.get(f.id).job==='entrada');if(sm)PLAN.roles.get(sm.id).job='fumaca';
-    const rx=mem.find(f=>(f.inv||[]).some(id=>id==='raiox'||id==='flashparede')&&PLAN.roles.get(f.id).job==='entrada');if(rx)PLAN.roles.get(rx.id).item=(rx.inv||[]).find(id=>id==='raiox'||id==='flashparede')}
+    const rx=mem.find(f=>(f.inv||[]).some(id=>id==='raiox'||id==='flashparede'));if(rx)PLAN.roles.get(rx.id).item=(rx.inv||[]).find(id=>id==='raiox'||id==='flashparede')}
   PLAN.R=R;
   const txt=atk.map(f=>{const r=PLAN.roles.get(f.id);return f.name.replace('Bot ','')+':'+r.job+(r.item?'+'+r.item:'')+'/rota'+r.ri}).join(' ');
   bstat('plano');botLog(null,'PLANO bombe '+site.n+' · '+R.length+' entradas · '+txt);return PLAN}
@@ -5275,9 +5275,9 @@ function planObj(f){const r=PLAN&&PLAN.roles.get(f.id);if(!r||!PLAN.R)return nul
 // a execução: quem tem função joga a granada/usa o item no ponto de espera, e só depois todos entram
 function planExecTick(f,B){if(!PLAN||PLAN.phase!=='exec'||B.execDone)return false;const r=PLAN.roles.get(f.id);if(!r)return false;const R=PLAN.R[r.ri]||PLAN.R[0];
   const wait=time-PLAN.execT;
+  if(r.item&&!B.itemDone){const k=(f.inv||[]).indexOf(r.item);B.itemDone=1;if(k>=0&&!f.use){useItem(f,k);if(f.use&&f.use.gun){const o=new T.Vector3(f.pos.x,f.pos.y+1.5,f.pos.z),to=r.item==='raiox'?SITES[PLAN.si]:R,d=new T.Vector3(to.x-o.x,(to.y+1.2)-o.y,to.z-o.z).normalize();f.yaw=Math.atan2(-d.x,-d.z);itemShot(f,o,d);if(f.use&&f.use.id===r.item)endUse(f);bstat(r.item==='raiox'?'raiox_entrada':'flashparede_entrada');botLog(f,(r.item==='raiox'?'raio-X':'flash pela parede')+' antes de entrar')}}return true}
   if(r.job==='flash'&&f.nades&&f.nades.flash>0){if(botThrow(f,'flash',R.flashTo,6)){bstat('flash_entrada');botLog(f,'flash antes de entrar (bombe '+PLAN.site+')');B.execDone=1;PLAN.flashT=time}else if(wait>1.5)B.execDone=1;return true}
   if(r.job==='fumaca'&&f.nades&&f.nades.smoke>0&&R.smokeTo){if(botThrow(f,'smoke',R.smokeTo,7)){bstat('fumaca_entrada');botLog(f,'fumaça na outra entrada');B.execDone=1}else if(wait>1.5)B.execDone=1;return true}
-  if(r.item&&!B.itemDone){const k=(f.inv||[]).indexOf(r.item);B.itemDone=1;if(k>=0&&!f.use){useItem(f,k);if(f.use&&f.use.gun){const o=new T.Vector3(f.pos.x,f.pos.y+1.5,f.pos.z),to=r.item==='raiox'?SITES[PLAN.si]:R,d=new T.Vector3(to.x-o.x,(to.y+1.2)-o.y,to.z-o.z).normalize();f.yaw=Math.atan2(-d.x,-d.z);itemShot(f,o,d);if(f.use&&f.use.id===r.item)endUse(f);bstat(r.item==='raiox'?'raiox_entrada':'flashparede_entrada');botLog(f,(r.item==='raiox'?'raio-X':'flash pela parede')+' antes de entrar')}}return true}
   // quem entra espera o flash estourar (≈2,5 s) antes de correr
   if(PLAN.flashT&&time-PLAN.flashT<2.4&&wait<5)return true;
   if(!PLAN.flashT&&wait<1)return true;

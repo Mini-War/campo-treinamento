@@ -63,6 +63,7 @@
 <div class="ctl" data-id="item2" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16.5 6.5 19.5l1-6.5L3 9l6-1z"/></svg><span>Item 2</span></div>
 <div class="ctl" data-id="item" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16.5 6.5 19.5l1-6.5L3 9l6-1z"/></svg><span>Item</span></div>
 <div class="ctl" data-id="gswap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg></div>
+<div class="ctl" data-id="inspect" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h11l2-2h3v5h-3l-1 2H9l-1 3H5l1-3H3z"/><circle cx="18" cy="17" r="3.2"/><path d="M20.3 19.3L23 22"/></svg><span>Ver arma</span></div>
 <div class="ctl" data-id="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8h15l-4-4M21 16H6l4 4"/></svg><span>Arma</span></div>
 
 <div id="rpbar"><b id="rpTitle">Melhor jogada</b><span id="rpTime"></span><button class="btn g" id="rpExit">Sair</button></div>
@@ -274,6 +275,12 @@
   <label class="chk"><input type="checkbox" id="sVoice"> Narrador (fala os eventos)</label>
   <label class="chk"><input type="checkbox" id="sFpv"> Câmera em primeira pessoa (botão do olho no jogo)</label>
   <label class="chk"><input type="checkbox" id="sRig"> Animação nova com esqueleto (Soldado 1 e Alien 1)</label>
+  <div class="vmset"><b>Arma na tela (primeira pessoa)</b>
+  <div class="row"><label for="sVmY">Altura (baixo ↔ cima)</label><input type="range" id="sVmY" min="-0.12" max="0.12" step="0.005"><output id="oVmY"></output></div>
+  <div class="row"><label for="sVmX">Lado (centro ↔ canto)</label><input type="range" id="sVmX" min="-0.12" max="0.12" step="0.005"><output id="oVmX"></output></div>
+  <div class="row"><label for="sVmZ">Distância (perto ↔ longe)</label><input type="range" id="sVmZ" min="-0.08" max="0.12" step="0.005"><output id="oVmZ"></output></div>
+  <label class="chk"><input type="checkbox" id="sVmL"> Arma na mão esquerda (espelho)</label>
+  <button type="button" class="btn g sm" id="cfgVmReset">Restaurar posição da arma</button></div>
   <label class="chk" style="display:none"><input type="checkbox" id="sAssist"> Mira assistida leve</label>
   <label class="chk">Minimapa <select id="sMap"><option value="norte">Norte fixo</option><option value="girar">Gira com o boneco</option></select></label>
   <label class="chk">Qualidade gráfica <select id="sQ"><option value="alta">Alta</option><option value="baixa">Baixa (mais leve)</option><option value="eco">Econômico (celular fraco)</option></select></label>

@@ -586,3 +586,4 @@ body.hotbar #slots{display:none}
 #nadePow i{display:block;height:100%;width:8%;border-radius:3px;background:linear-gradient(90deg,#7de37d,#ffd23a,#ff7a3a)}
 #nadePow.full i{box-shadow:0 0 8px #ffb03a}
 #nadePow b{position:absolute;left:50%;top:9px;transform:translateX(-50%);white-space:nowrap;font:700 11px "Chakra Petch",sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+.vmset{border-top:1px solid rgba(255,255,255,.15);border-bottom:1px solid rgba(255,255,255,.15);margin:8px 0;padding:6px 0}.vmset>b{font-size:14px;opacity:.85}.vmset .btn{padding:7px 14px;font-size:13px;margin:4px 0}

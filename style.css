@@ -498,6 +498,7 @@ body.gpad .ctl{display:none!important}
 #campoBar{display:none;position:absolute;left:50%;top:44px;transform:translateX(-50%);gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:auto;z-index:4;max-width:96vw}
 body.campo #campoBar{display:flex}
 #campoBar button{padding:5px 10px;border-radius:9px;border:1px solid #ffd34a88;background:#0b1020cc;color:#fff;font:inherit;font-size:13px;cursor:pointer}
+#campoBar #cbAnim.off{border-color:#888;color:#bbb}
 #campoBar kbd{font-size:11px;color:#ffd34a;margin-left:3px}
 body:not(.desk) #campoBar kbd{display:none}
 #campoIt h4{margin:10px 0 6px}

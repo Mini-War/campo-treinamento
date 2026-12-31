@@ -198,7 +198,7 @@ const THROW={
 const NADES=Object.keys(THROW),NADE_MAX={gren:2,fire:1,smoke:1,flash:1,sticky:1};
 const EQUIP={vest:{name:'Colete',desc:'Segura metade do dano no corpo até acabar.',price:650,stats:[0,.6,0]},
   helm:{name:'Colete + capacete',desc:'Colete e também protege a cabeça.',price:1000,stats:[0,.85,0]},
-  launch:{name:'Lançador',desc:'Auxiliar: segurando o botão da granada, ela sai pelo lançador e vai muito mais longe.',price:250,stats:[0,0,0]},
+  launch:{name:'Lançador',desc:'Auxiliar: quando você segura o botão da granada até encher a barra, ela sai pelo lançador e vai cerca de 50% mais longe.',price:250,stats:[0,0,0]},
   kit:{name:'Kit de desarme',desc:'Desarma a bomba na metade do tempo. Só para a defesa.',price:400,stats:[0,0,0]}};
 const isShield=k=>k==='shield'||k==='shield2';
 const SHIELDS={shield:{name:'Escudo leve',desc:'Só com pistola. Agachado fica na frente (sem atirar); em pé fica do lado. Aguenta 1 tiro de Ceifadora.',hp:125,price:700},shield2:{name:'Escudo pesado',desc:'Só com pistola. Agachado fica na frente (sem atirar); em pé fica do lado. Aguenta 4 tiros de Ceifadora.',hp:490,price:1600}};
@@ -4591,7 +4591,10 @@ const atkTeam=()=>ZR.atk||0;
 const NADE_PRICE={gren:300,fire:500,smoke:300,flash:200,sticky:400};
 function botNades(b){if((b.money||0)>=1000&&!b.helmet&&Math.random()<.6){b.money-=1000;b.armor=100;b.helmet=true}else if((b.money||0)>=650&&b.armor<100&&Math.random()<.5){b.money-=650;b.armor=100}
   if(b.team!==atkTeam()&&!b.kit&&(b.money||0)>=400&&Math.random()<.5){b.money-=400;b.kit=true}
-  if(!b.nadesKeep)b.nadesKeep={};for(const k of ['gren','smoke','flash']){if((b.money||0)>=NADE_PRICE[k]+700&&Math.random()<.5&&(b.nadesKeep[k]|0)<NADE_MAX[k]){b.nadesKeep[k]=(b.nadesKeep[k]|0)+1;b.money-=NADE_PRICE[k]}}}
+  if(!b.nadesKeep)b.nadesKeep={};
+  // difícil/impossível compram o que o plano usa: flash primeiro, depois fumaça (ataque) ou explosiva (defesa); mesmos preços e limites do jogador
+  const tm=BD(b).team>=2,L=tm?(b.team===atkTeam()?['flash','smoke','gren']:['flash','gren','smoke']):['gren','smoke','flash'];
+  for(const k of L){if((b.money||0)>=NADE_PRICE[k]+(tm?400:700)&&(tm||Math.random()<.5)&&(b.nadesKeep[k]|0)<NADE_MAX[k]){b.nadesKeep[k]=(b.nadesKeep[k]|0)+1;b.money-=NADE_PRICE[k]}}}
 function siteAt(p){for(const s_ of SITES)if(Math.hypot(p.x-s_.x,p.z-s_.z)<s_.r&&Math.abs(p.y-s_.y)<2.5)return s_;return null}
 function bombMesh(){
   if(BOMB.m)return BOMB.m;const g=new T.Group();
@@ -7593,7 +7596,10 @@ function clsDone(){clearInterval(clsTimer);if(S.kitSel.length!==3){const L=class
 
 /* ---- bots ---- */
 function botBuyItem(b){if(!itemsOn()||!b.ikit||!b.alive)return;if((b.inv||[]).length>=MAXHOLD)return;const L=b.ikit.filter(id=>!canBuyItem(b,id)&&itemPrice(id)<=(b.money||0)-(ZR.n<=1?0:600));if(!L.length)return;
-  const auto=['sapatos','caixavel','estacao','barreira','torreta','fios','sentinela','cura','supersalto','pulseira'];const pref=L.filter(id=>auto.includes(id));buyItem(b,pick(pref.length?pref:L))}
+  const auto=['sapatos','caixavel','estacao','barreira','torreta','fios','sentinela','cura','supersalto','pulseira'];let pref=L.filter(id=>auto.includes(id));
+  // no plano: quem ataca prefere raio-X / flash pela parede; quem defende, fios e torreta
+  if(bombMode()&&BD(b).team>=2){const want=b.team===atkTeam()?['raiox','flashparede','sentinela']:['fios','torreta','sentinela'];const w=L.filter(id=>want.includes(id));if(w.length)pref=w}
+  buyItem(b,pick(pref.length?pref:L))}
 function botItemTickArena(b,dt,B){if(mode==='mp'||!b.alive||!b.inv||b.use)return;B.itT=(B.itT||rnd(2,5))-dt;if(B.itT>0)return;B.itT=rnd(1.2,3);
   const seen=B.vis&&B.target,L=b.inv.map((id,k)=>[id,k]).filter(([id])=>chargeReady(b,id)&&!ARENA_NO_ITEMS.includes(id));if(!L.length)return;const [id,k]=pick(L);
   const go=id==='sapatos'?b.moveAmt>.5&&!seen:id==='caixavel'?b.moveAmt>.5:id==='estacao'?b.hp<60:id==='barreira'?seen&&b.hp<85:id==='torreta'?!seen:id==='fios'?!seen&&Math.random()<.5:

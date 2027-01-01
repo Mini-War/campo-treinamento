@@ -89,7 +89,7 @@ Os tempos de inspecionar são: faca 3,4 s, facão 3,3 s e espada 4,3 s. Atirar/g
   - `relatorios/desempenho/testes/swap.js` (8 trocas): ERR [].
   - `relatorios/desempenho/testes/death.js`: pico na morte de 11 ms, ERR [].
   - `mov/hands.js` (mão de apoio em 3ª pessoa): ERR [].
-  - X1 itens online (1º lote, `itens_online.js x1 nacar1`): ver abaixo.
+  - X1 itens online (1º lote: sapatos, supersalto, retorno, teleporte): ERROS A [] B [], FALHAS 0.
 - **Conferido nas fotos, sem erros no console:**
   - todas as armas em 1ª pessoa, antes e depois (vista do jogador e de lado);
   - recarga, mira, inspecionar, granada e mão esquerda;

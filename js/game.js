@@ -6959,7 +6959,7 @@ function goFull(){try{const el=document.documentElement,r=(el.requestFullscreen|
   try{const r=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 // só pede tela cheia se ainda não estiver nela (o aviso do navegador aparece a cada pedido) e se a opção estiver ligada
 const inFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
-const startGesture=()=>{initAudio();if(isTouch&&S.autoFull&&!inFull())goFull()};
+const startGesture=()=>{initAudio();if(isTouch&&S.autoFull&&!inFull())goFull()};window.__startGesture=startGesture;// usado pela tela de início (js/title.js)
 // tela de configurar partida
 let setupHost=false;
 let SETUPCTX=null;
@@ -7868,6 +7868,7 @@ function qAuto(now){if(S.quality!=='auto'||!mode||mode==='editor'||paused||docum
   if(fps<40){const L=qLv(),nx=L==='alta'?'media':L==='media'?'baixa':null;if(nx){QL.auto=nx;resize();qLights(true);qNote();QA.warm=now}}}
 function perfTick(now,ms){const P=PERF;P.fr++;P.ms+=ms;qAuto(now);if(ms>P.max)P.max=ms;if(ms>25){P.spk++;if(P.log)P.log.push([Math.round(now),+ms.toFixed(1),+P.lu.toFixed(1),+P.lv.toFixed(1),+P.lr.toFixed(1)])}if(!P.t0)P.t0=now;if(now-P.t0>=500){P.fps=P.fr*1000/(now-P.t0);P.cpu=P.ms/P.fr;P.t0=now;P.fr=0;P.ms=0;if(S.fpsShow)fpsBox()}}
 function loop(now){
+  if(window.__titleOn&&!mode&&now-(loop.tt||0)<250){requestAnimationFrame(loop);return}loop.tt=now;// tela de início por cima: menu desenha só 4x/s
   {const cap=QL.lv==='eco'?30:S.fpsCap||0;if(cap&&now-lastF<1000/cap-2.5){requestAnimationFrame(loop);return}}lastF=now;
   const dt=Math.min(.05,(now-last)/1000);last=now;
   try{gpTick(dt)}catch(e){}

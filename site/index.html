@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mini War · Soldados contra Alienígenas · Jogo de tiro grátis no navegador</title>
+<meta name="description" content="Mini War é um jogo de tiro grátis: soldados contra alienígenas. Jogue no navegador do celular ou do PC, com amigos por código de sala ou contra bots. Plante a Bomba, X1, Zumbis e mais.">
+<meta name="theme-color" content="#071226">
+<link rel="canonical" href="https://miniwar.com.br/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mini War">
+<meta property="og:title" content="Mini War · Soldados contra Alienígenas">
+<meta property="og:description" content="Jogo de tiro grátis no navegador do celular e do PC. Jogue com amigos por código de sala ou contra bots.">
+<meta property="og:url" content="https://miniwar.com.br/">
+<meta property="og:image" content="https://miniwar.com.br/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mini War · Soldados contra Alienígenas">
+<meta name="twitter:description" content="Jogo de tiro grátis no navegador do celular e do PC.">
+<meta name="twitter:image" content="https://miniwar.com.br/img/og.jpg">
+<link rel="icon" href="img/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" as="image" href="img/hero.webp" type="image/webp" media="(min-width:700px)">
+<link rel="preload" as="image" href="img/hero_s.webp" type="image/webp" media="(max-width:699px)">
+<link rel="stylesheet" href="css/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Mini War","url":"https://miniwar.com.br/","image":"https://miniwar.com.br/img/og.jpg","description":"Jogo de tiro grátis: soldados contra alienígenas, no navegador do celular e do PC.","genre":["Tiro","Ação","Multijogador"],"gamePlatform":["Navegador","Android","PC"],"applicationCategory":"Game","operatingSystem":"Android, Windows, macOS, Linux, ChromeOS","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"}}</script>
+</head>
+<body>
+<a class="skip" href="#conteudo" data-i18n="skip">Pular para o conteúdo</a>
+<header class="top" id="top">
+  <a class="brand" href="./" aria-label="Mini War, início"><img src="img/logo_s.webp" alt="Mini War" width="150" height="50"></a>
+  <nav class="nav" aria-label="Seções">
+    <a href="#lados" data-i18n="nav.sides">Lados</a>
+    <a href="#modos" data-i18n="nav.modes">Modos</a>
+    <a href="#mapas" data-i18n="nav.maps">Mapas</a>
+    <a href="#baixar" data-i18n="nav.download">Baixar</a>
+    <a href="#perguntas" data-i18n="nav.faq">Perguntas</a>
+  </nav>
+  <button class="lang" id="lang" type="button" aria-label="Switch to English">EN</button>
+  <a class="btn sm" data-game href="../" data-i18n="cta.playShort">Jogar</a>
+</header>
+
+<main id="conteudo">
+<section class="hero">
+  <picture class="heroBg">
+    <source media="(max-width:699px)" srcset="img/hero_s.webp" type="image/webp">
+    <source srcset="img/hero.webp" type="image/webp">
+    <img src="img/hero.jpg" alt="" width="1600" height="900" fetchpriority="high">
+  </picture>
+  <div class="heroIn">
+    <h1><img class="heroLogo" src="img/logo.webp" alt="Mini War" width="600" height="200"></h1>
+    <p class="tag"><span class="b" data-i18n="hero.soldiers">Soldados</span> <span data-i18n="hero.vs">contra</span> <span class="r" data-i18n="hero.aliens">Alienígenas</span></p>
+    <p class="lead" data-i18n="hero.lead">Jogo de tiro grátis e rápido. Jogue no celular ou no PC, direto no navegador, com seus amigos ou contra bots.</p>
+    <div class="ctas">
+      <a class="btn big" data-game href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-i18n="cta.play">Jogar agora no navegador</span></a>
+      <a class="store" href="#baixar" aria-label="Google Play: em breve">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34d399" d="M4 3l10 9-10 9z"/><path fill="#60a5fa" d="M4 3l13 7.5-3 1.5z"/><path fill="#f87171" d="M4 21l13-7.5-3-1.5z"/><path fill="#fbbf24" d="M17 10.5l3 1.5-3 1.5-3-1.5z"/></svg>
+        <span><small data-i18n="store.soon">Em breve no</small><b>Google Play</b></span>
+      </a>
+      <button class="store pc" type="button" data-install>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 7v6M9 10l3 3 3-3"/></svg>
+        <span><small data-i18n="store.pcSmall">Baixar no PC</small><b data-i18n="store.pc">Instalar no computador</b></span>
+      </button>
+    </div>
+    <p class="mini" data-i18n="hero.ios">iPhone: app em breve. Enquanto isso, jogue pelo Safari.</p>
+  </div>
+</section>
+
+<section class="sec" id="lados">
+  <h2 data-i18n="sides.h">Escolha o seu lado</h2>
+  <p class="sub" data-i18n="sides.sub">Cada lado tem 5 personagens. Você começa com o primeiro e libera os outros subindo de nível.</p>
+  <div class="sides">
+    <article class="side blue">
+      <img class="sideImg" src="img/soldados.webp" alt="Os 5 soldados do Mini War" width="1200" height="388" loading="lazy">
+      <div class="sideTxt"><h3 data-i18n="sides.blue">Soldados</h3><p data-i18n="sides.blueTxt">O lado azul. Armaduras, fuzis e muita tática para defender a base.</p></div>
+    </article>
+    <article class="side red">
+      <img class="sideImg" src="img/aliens.webp" alt="Os 5 alienígenas do Mini War" width="1200" height="388" loading="lazy">
+      <div class="sideTxt"><h3 data-i18n="sides.red">Alienígenas</h3><p data-i18n="sides.redTxt">O lado vermelho. Garras, armas de plasma e ataques de surpresa.</p></div>
+    </article>
+  </div>
+</section>
+
+<section class="sec alt" id="modos">
+  <h2 data-i18n="modes.h">Modos de jogo</h2>
+  <p class="sub" data-i18n="modes.sub">Do clássico Plante a Bomba ao caos dos zumbis.</p>
+  <div class="modes">
+    <article class="mode star"><h3 data-i18n="m.bomba">Plante a Bomba</h3><p data-i18n="m.bombaT">O ataque leva a bomba até o local A ou B; a defesa impede ou desarma. Compra de armas a cada rodada. Vence quem fizer 13.</p></article>
+    <article class="mode star"><h3 data-i18n="m.x1">X1 (1 contra 1)</h3><p data-i18n="m.x1T">Você contra um. Vence quem fizer 5 abates. Cada um leva 3 itens especiais.</p></article>
+    <article class="mode"><h3 data-i18n="m.ffa">Todos contra todos</h3><p data-i18n="m.ffaT">Cada um por si, até 6 jogadores. Vence quem fizer 10 abates.</p></article>
+    <article class="mode"><h3 data-i18n="m.tdm">Mata-mata em equipe</h3><p data-i18n="m.tdmT">Dois times. Cada abate vale um ponto. Tem loja de armas.</p></article>
+    <article class="mode"><h3 data-i18n="m.zombi">Zumbis</h3><p data-i18n="m.zombiT">Humanos contra zumbis em rodadas. Vence quem ganhar 3.</p></article>
+    <article class="mode"><h3 data-i18n="m.ctf">Capturar a bandeira</h3><p data-i18n="m.ctfT">Roube a bandeira do outro time e leve para a sua base. 3 capturas vencem.</p></article>
+    <article class="mode"><h3 data-i18n="m.dom">Domínio</h3><p data-i18n="m.domT">Domine os pontos A, B e C. Cada ponto dá 1 ponto por segundo.</p></article>
+    <article class="mode"><h3 data-i18n="m.rei">Caça ao rei</h3><p data-i18n="m.reiT">Cada time tem um rei com mais vida. Derrube o rei inimigo para vencer.</p></article>
+    <article class="mode"><h3 data-i18n="m.infec">Infecção</h3><p data-i18n="m.infecT">Todos começam humanos. Um vira zumbi, e quem ele pegar também vira.</p></article>
+    <article class="mode"><h3 data-i18n="m.coop">Sobrevivência</h3><p data-i18n="m.coopT">Você e seus amigos contra ondas de zumbis e feras.</p></article>
+  </div>
+</section>
+
+<section class="sec" id="mapas">
+  <h2 data-i18n="maps.h">Mapas</h2>
+  <p class="sub" data-i18n="maps.sub">Bases espaciais, estações e cidades, cada uma com seus atalhos.</p>
+  <div class="maps">
+    <figure class="map wide"><img src="img/mapa_vespera_full.webp" alt="Mapa Véspera" width="1280" height="720" loading="lazy"><figcaption><b>Véspera</b><span data-i18n="maps.vespera">Prédio de vários andares com escadas e dutos.</span></figcaption></figure>
+    <figure class="map"><img src="img/mapa_nacar.webp" alt="Mapa Nácar" width="960" height="540" loading="lazy"><figcaption><b>Nácar</b><span data-i18n="maps.nacar">Cidade alienígena com portais.</span></figcaption></figure>
+    <figure class="map"><img src="img/mapa_kepler.webp" alt="Mapa Estação Kepler" width="960" height="540" loading="lazy"><figcaption><b>Estação Kepler</b><span data-i18n="maps.kepler">Estação espacial com corredores apertados.</span></figcaption></figure>
+    <figure class="map"><img src="img/mapa_ruptura.webp" alt="Mapa Ruptura" width="960" height="540" loading="lazy"><figcaption><b>Ruptura</b><span data-i18n="maps.ruptura">Base com corredores e salas cheias de coberturas.</span></figcaption></figure>
+    <figure class="map"><img src="img/mapa_lua.webp" alt="Mapa Base Lunar" width="960" height="540" loading="lazy"><figcaption><b>Base Lunar</b><span data-i18n="maps.lua">Base na Lua, com crateras, pedras e céu estrelado.</span></figcaption></figure>
+  </div>
+  <p class="more" data-i18n="maps.more">E mais: Praia, Prédio, Navio, Neve, Shopping, Represa, Fazenda, Metrô, Castelo e o seu próprio mapa no editor.</p>
+</section>
+
+<section class="sec alt" id="recursos">
+  <h2 data-i18n="feat.h">Por que jogar</h2>
+  <div class="feats">
+    <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5"/></svg><h3 data-i18n="feat.online">Online com amigos</h3><p data-i18n="feat.onlineT">Crie uma sala e mande o código de 4 letras (ou o link pelo WhatsApp). Salas públicas e privadas.</p></div>
+    <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/></svg><h3 data-i18n="feat.bots">Bots em 5 níveis</h3><p data-i18n="feat.botsT">De ultra fácil a impossível. Bots que se escondem, dão a volta e jogam em equipe.</p></div>
+    <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="13" height="10" rx="1.5"/><path d="M5 18h7M8.5 14v4"/><rect x="17" y="8" width="5" height="12" rx="1.2"/></svg><h3 data-i18n="feat.devices">Celular e PC</h3><p data-i18n="feat.devicesT">Botões na tela que você pode mover, ou teclado e mouse. Também aceita controle.</p></div>
+    <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><h3 data-i18n="feat.light">Sem baixar nada</h3><p data-i18n="feat.lightT">Abre no navegador em segundos. Tem modo gráfico econômico para celular fraco.</p></div>
+    <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><h3 data-i18n="feat.train">Campo de treino</h3><p data-i18n="feat.trainT">Bonecos que mostram o dano para testar cada arma e item.</p></div>
+    <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 12h18M9 5v7M15 12v7"/></svg><h3 data-i18n="feat.editor">Editor de mapas</h3><p data-i18n="feat.editorT">Construa o seu mapa como no modo criativo e jogue nele contra bots.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="baixar">
+  <h2 data-i18n="dl.h">Onde jogar</h2>
+  <div class="dls">
+    <div class="dl"><h3 data-i18n="dl.web">Navegador</h3><p data-i18n="dl.webT">Celular, tablet ou computador. É só abrir e jogar.</p><a class="btn" data-game href="../" data-i18n="cta.playShort">Jogar</a></div>
+    <div class="dl"><h3>Android</h3><p data-i18n="dl.androidT">O app na Google Play está chegando.</p><span class="soon" data-i18n="soon">Em breve</span></div>
+    <div class="dl"><h3 data-i18n="dl.pc">Computador</h3><p data-i18n="dl.pcT">Instale como aplicativo pelo Chrome ou Edge: abre em janela própria, sem barra do navegador.</p><button class="btn g" type="button" data-install data-i18n="store.pc">Instalar no computador</button><p class="mini" data-i18n="dl.msstore">Microsoft Store: em breve.</p></div>
+    <div class="dl"><h3>iPhone</h3><p data-i18n="dl.iosT">App em breve. Já dá para jogar pelo Safari: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p><span class="soon" data-i18n="soon">Em breve</span></div>
+  </div>
+</section>
+
+<section class="sec alt" id="perguntas">
+  <h2 data-i18n="faq.h">Perguntas frequentes</h2>
+  <div class="faq">
+    <details><summary data-i18n="faq.q1">É grátis?</summary><p data-i18n="faq.a1">Sim. Mini War é grátis para jogar.</p></details>
+    <details><summary data-i18n="faq.q2">Preciso baixar alguma coisa?</summary><p data-i18n="faq.a2">Não. Ele roda no navegador. Se quiser, dá para instalar como aplicativo no computador ou no celular.</p></details>
+    <details><summary data-i18n="faq.q3">Funciona no meu celular?</summary><p data-i18n="faq.a3">Funciona na maioria dos celulares Android e iPhone com navegador atualizado. Em celular mais fraco, use a qualidade gráfica “Econômico” nas configurações.</p></details>
+    <details><summary data-i18n="faq.q4">Como jogo com meus amigos?</summary><p data-i18n="faq.a4">Toque em Jogar online e crie uma sala. Passe o código de 4 letras ou o link do convite. Seus amigos digitam o código e entram.</p></details>
+    <details><summary data-i18n="faq.q5">Meu progresso fica salvo?</summary><p data-i18n="faq.a5">Por enquanto, nível, moedas e personagens ficam salvos no aparelho. Em breve dá para entrar com a conta Google e levar tudo para outro celular ou PC.</p></details>
+    <details><summary data-i18n="faq.q6">Tem versão para iPhone?</summary><p data-i18n="faq.a6">O app está em breve. Hoje dá para jogar pelo Safari e colocar o atalho na tela de início.</p></details>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <img src="img/logo_s.webp" alt="Mini War" width="120" height="40" loading="lazy">
+  <nav aria-label="Rodapé">
+    <a data-privacy href="../privacidade.html" data-i18n="foot.privacy">Política de privacidade</a>
+    <a data-game href="../" data-i18n="cta.playShort">Jogar</a>
+    <span data-i18n="foot.contact">Contato: em breve</span>
+  </nav>
+  <p class="copy">© <span id="yr">2027</span> Mini War</p>
+</footer>
+
+<dialog id="instDlg" aria-labelledby="instH">
+  <h2 id="instH" data-i18n="inst.h">Instalar no computador</h2>
+  <ol>
+    <li data-i18n="inst.s1">Abra o jogo no Google Chrome ou no Microsoft Edge.</li>
+    <li data-i18n="inst.s2">Na barra de endereço, clique no ícone de instalar (um monitor com uma seta) ou abra o menu ⋮ e escolha “Instalar Mini War”.</li>
+    <li data-i18n="inst.s3">Pronto: o Mini War aparece na área de trabalho e no menu Iniciar, e abre em janela própria.</li>
+  </ol>
+  <p class="mini" data-i18n="dl.msstore">Microsoft Store: em breve.</p>
+  <div class="dlgBtns"><a class="btn" data-game data-install-open href="../" data-i18n="inst.open">Abrir o jogo para instalar</a><button class="btn g" type="button" id="instClose" data-i18n="inst.close">Fechar</button></div>
+</dialog>
+<script src="js/site.js" defer></script>
+</body>
+</html>

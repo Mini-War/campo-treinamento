@@ -3170,7 +3170,8 @@ function magSeat(ck,G,Mg,at,w,hh){if(MAGSEAT[ck]!=null)return MAGSEAT[ck];G.comp
   let dy=0;if(Math.abs(near)<1e8){const gap=up?(cy-mh/2)-near:near-(cy+mh/2);if(gap>-mh*.2)dy=(up?-1:1)*(gap+mh*.2)}return MAGSEAT[ck]=dy}
 function smBuild(key,len,tip,fp,seat){const D=SMD[key],anim=new T.Group(),wrap=new T.Group();anim.add(wrap);wrap.rotation.y=Math.PI;anim.userData.sm=key;anim.userData.wrap=wrap;
   const fi=D.f||1;smLoad(fi,()=>{const src=SMF.nodes[fi+':'+(D.n||key)];if(!src)return;const bb=src.geometry.boundingBox,w=bb.max.x-bb.min.x,hh=bb.max.y-bb.min.y,k=len/w;wrap.scale.setScalar(k);
-    let geo=src.geometry;const mat=src.material.clone();if(fp){const gs=gsockBuild(key,anim,wrap,w,hh,k,src,fp);if(gs.hollow){geo=gs.hollow;mat.side=T.DoubleSide}}
+    let geo=src.geometry;const mat=src.material.clone();if(fp)mat.side=T.DoubleSide;   // 1ª pessoa: as duas faces (modelos da Tripo com faces viradas ou buracos não deixam ver através)
+    if(fp){const gs=gsockBuild(key,anim,wrap,w,hh,k,src,fp);if(gs.hollow){geo=gs.hollow;mat.side=T.DoubleSide}}
     const m=new T.Mesh(geo,mat);m.position.set(-D.grip[0]*w,-D.grip[1]*hh,0);wrap.add(m);m.userData.c0=null;anim.userData.body=m;
     if(tip){tip.position.set(-(.5-D.grip[0])*w*k,(D.tip-D.grip[1])*hh*k,0)}
     if(D.mag&&SMF.nodes[fi+':'+D.mag.n]){const mm=new T.Mesh(SMF.nodes[fi+':'+D.mag.n].geometry,src.material.clone());const home=new T.Vector3((D.mag.at[0]-D.grip[0])*w,(D.mag.at[1]-D.grip[1])*hh,0);
@@ -3829,6 +3830,7 @@ function vmArmsBuild(C){
     const iA=wq(A).invert(),iF=wq(F).invert(),iH=wq(H).invert(),front=new T.Vector3(0,0,1),inw=new T.Vector3(sd==='Left'?-1:1,0,0),fd=wp(H).sub(wp(F)).normalize();
     rest[sd]={dA:F.position.clone().normalize(),dF:H.position.clone().normalize(),fA:front.clone().applyQuaternion(iA),fF:front.clone().applyQuaternion(iF),
       hAlong:fd.clone().applyQuaternion(iH),hPalm:inw.clone().applyQuaternion(iH)}}
+  rest.fist=C.fpFist||(C.fpFist=fistMeasure(root,B,meshes,rest));
   root.scale.setScalar(C.rigScale*VM.as);root.rotation.y=Math.PI;root.updateMatrixWorld(true);
   for(const sd of ['Left','Right']){const A=B[sd+'Arm'],F=B[sd+'ForeArm'],H=B[sd+'Hand'];rest[sd].a=wp(A).distanceTo(wp(F));rest[sd].b=wp(F).distanceTo(wp(H))}
   const sp=B.Spine2||B.Spine1,sp2=root.worldToLocal(wp(sp)).multiplyScalar(C.rigScale*VM.as).applyAxisAngle(_AY0,Math.PI);
@@ -3938,6 +3940,64 @@ function pliers(){const g=new T.Group(),m=M(0x9aa0a8,{metalness:.8,roughness:.3}
 function fingerFor(par,al,len){const g=new T.Group(),m=M(al?0x6a3d8f:0x3a3c44,{roughness:.7});const c=new T.Mesh(new T.CylinderGeometry(.012,.014,len,8),m);c.position.y=len/2;g.add(c);
   const tip=al?new T.Mesh(new T.ConeGeometry(.009,.022,8),M(0xd8c8f0,{roughness:.4})):new T.Mesh(new T.SphereGeometry(.009,8,6),m);tip.position.y=len+(al?.009:0);g.add(tip);g.visible=false;par.add(g);return g}
 const vmArmL=(V,S,W,pole,al,pa)=>vmArm(V,'Left',S,W,pole,al,pa);
+/* ===== Pegada nas armas (mãos encaixadas): punho medido por personagem + pontos de pegada medidos em cada arma =====
+   - Punho: caixa dos vértices presos ao osso da mão, no espaço (ao longo do punho, palma, lado) da mão. Cada personagem tem mão de
+     tamanho diferente (luva, garra); a mão é posta pelo PUNHO (o cabo passa por dentro da mão fechada), não pelo pulso.
+   - Arma: o cabo (eixo inclinado) e o guarda-mão/bomba/empunhadura da frente são medidos nos vértices do modelo (uma vez por arma).
+   - GRIP (por arma): l = jeito da mão de apoio ('guard' embaixo do guarda-mão, 'pump' na bomba da escopeta, 'fore' na empunhadura
+     vertical da frente, 'cup' pistola com as duas mãos, 'top' alça de cima), lu = onde (fração do comprimento, -.5 atrás a .5 na boca).
+   Só visual: tiro, dano e tempos não mudam. window.__gripOld = true volta ao jeito antigo (só para as fotos de antes/depois). */
+function fistMeasure(root,B,meshes,rest){const out={};root.updateMatrixWorld(true);
+  for(const sd of ['Left','Right']){const H=B[sd+'Hand'];if(!H||!rest[sd])continue;const iH=new T.Matrix4().copy(H.matrixWorld).invert(),r=rest[sd],a=r.hAlong.clone().normalize(),p=r.hPalm.clone().addScaledVector(a,-r.hPalm.dot(a)).normalize(),c=new T.Vector3().crossVectors(a,p);
+    const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],v=new T.Vector3();let n=0;
+    for(const m of meshes){const G=m.geometry,P=G.attributes.position,si=G.attributes.skinIndex,sw=G.attributes.skinWeight;if(!si||!sw)continue;const hi=m.skeleton.bones.indexOf(H);if(hi<0)continue;
+      const nw=sw.normalized?(sw.array instanceof Uint8Array?255:sw.array instanceof Uint16Array?65535:1):1,idx=G.index?G.index.array:null,N=idx?idx.length:P.count,seen=new Uint8Array(P.count);
+      for(let t=0;t<N;t++){const i=idx?idx[t]:t;if(seen[i])continue;seen[i]=1;let w=0;if(si.getX(i)===hi)w+=sw.getX(i);if(si.getY(i)===hi)w+=sw.getY(i);if(si.getZ(i)===hi)w+=sw.getZ(i);if(si.getW(i)===hi)w+=sw.getW(i);if(w/nw<.6)continue;
+        v.fromBufferAttribute(P,i);m.boneTransform(i,v);v.applyMatrix4(m.matrixWorld).applyMatrix4(iH);const q=[v.dot(a),v.dot(p),v.dot(c)];for(let k=0;k<3;k++){if(q[k]<mn[k])mn[k]=q[k];if(q[k]>mx[k])mx[k]=q[k]}n++}}
+    if(n>20)out[sd]={mn,mx,n}}
+  return out}
+const GRIP={pistola:{l:'cup'},silenciosa:{l:'cup'},mini:{l:'cup'},revolver:{l:'cup'},granadeira:{l:'cup'},
+  pump:{l:'pump',lu:.26},auto12:{l:'guard',lu:.24},uzi:{l:'guard',lu:.17},p90:{l:'guard',lu:.22},
+  semi:{l:'guard',lu:.25},fuzil2x:{l:'guard',lu:.25},m4:{l:'guard',lu:.24},lmg:{l:'guard',lu:.12},thompson:{l:'fore',lu:.3},minigun:{l:'old',r:'old'},
+  boltsn:{l:'guard',lu:.2},hunt:{l:'guard',lu:.2},awm:{l:'guard',lu:.14},svd:{l:'guard',lu:.2}};
+// ajustes finos (fração da caixa do punho onde o cabo passa: a = ao longo, p = palma, c = lado)
+const GRIPT={r:{a:.52,p:.62,c:.5},l:{a:.5,p:.8,c:.5,al:[1,.1,.38],pa:[0,1,-.18],z:0,du:.08},cup:{a:.5,p:.5,c:.5,L:.75,D:-.05,F:.12,al:[.35,.8,.45],pa:[-.1,.25,1]},lv:-.04};
+// mede o cabo e o apoio no modelo (unidades do modelo; +x = boca, +y = cima, +z = lado direito da arma)
+function gripGeo(key,geo){SMF.gg=SMF.gg||{};if(SMF.gg[key])return SMF.gg[key];const D=SMD[key],G=GRIP[key.replace(/^a_/,'')]||{},P=geo.attributes.position,bb=geo.boundingBox,w=bb.max.x-bb.min.x,hh=bb.max.y-bb.min.y,N=P.count;
+  const slice=(x0,x1,y0,y1)=>{const o={n:0,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,z0:1e9,z1:-1e9};for(let i=0;i<N;i++){const x=P.getX(i),y=P.getY(i);if(x<x0||x>x1||y<y0||y>y1)continue;const z=P.getZ(i);o.n++;if(x<o.x0)o.x0=x;if(x>o.x1)o.x1=x;if(y<o.y0)o.y0=y;if(y>o.y1)o.y1=y;if(z<o.z0)o.z0=z;if(z>o.z1)o.z1=z}return o};
+  // cabo: fatias horizontais abaixo da pega; centro de cada fatia (vai descendo e seguindo a inclinação)
+  const col=(u,v,dv)=>{let cx=u*w;const pts=[];for(const dy of dv){const y=(v+dy)*hh,s=slice(cx-w*.09,cx+w*.09,y-hh*.012,y+hh*.012);if(s.n<4)continue;const c=[(s.x0+s.x1)/2,y,(s.z0+s.z1)/2,(s.x1-s.x0)/2,(s.z1-s.z0)/2];pts.push(c);cx=c[0]}
+    if(!pts.length)return {p:new T.Vector3(u*w,v*hh,0),ax:new T.Vector3(-.3,-1,0).normalize(),hx:w*.03,hz:hh*.1};
+    const a=pts[0],b=pts[pts.length-1],ax=pts.length>1?new T.Vector3(b[0]-a[0],b[1]-a[1],0).normalize():new T.Vector3(-.3,-1,0).normalize();if(ax.y>-.5)ax.set(-.3,-1,0).normalize();
+    const m=pts[Math.min(1,pts.length-1)];return {p:new T.Vector3(m[0],m[1],m[2]),ax,hx:m[3],hz:m[4]}};
+  const r=col(D.grip[0],D.grip[1],[.02,-.04,-.1,-.16]);
+  const l={mode:G.l==='old'?'old':G.l||(PIST_SM.has(key.replace(/^a_/,''))?'cup':'guard')};
+  if(l.mode==='guard'||l.mode==='pump'||l.mode==='top'){const lu=G.lu!=null?G.lu:Math.min(.32,D.grip[0]+.42),x=lu*w,s=slice(x-w*.025,x+w*.025,-1e9,1e9);
+    // só o corpo (a luneta em cima não conta para a largura embaixo)
+    const lo=slice(x-w*.025,x+w*.025,s.y0,s.y0+hh*.14),hi=slice(x-w*.025,x+w*.025,s.y1-hh*.1,s.y1);
+    l.p=l.mode==='top'?new T.Vector3(x,hi.y1,(hi.z0+hi.z1)/2):new T.Vector3(x,lo.y0,(lo.z0+lo.z1)/2);l.hz=l.mode==='top'?(hi.z1-hi.z0)/2:(lo.z1-lo.z0)/2;l.top=s.y1;l.bot=s.y0}
+  else if(l.mode==='fore'){const lu=G.lu!=null?G.lu:.3,s=slice(lu*w-w*.06,lu*w+w*.06,-1e9,1e9);const c=col(lu,s.y0/hh+.1,[0,-.05,-.1]);l.p=c.p;l.ax=c.ax;l.hz=c.hz}
+  return SMF.gg[key]={r,l,w,hh,G}}
+const _gv=[0,1,2,3,4,5,6,7].map(()=>new T.Vector3());
+// posição do punho (pulso) para o ponto C do cabo: tira do alvo o deslocamento do ponto de pegada dentro da mão
+function fistWrist(V,sd,C,al,pa,fr,out){const f=V.rest.fist&&V.rest.fist[sd];if(!f)return out.copy(C);const H=V.B[sd+'Hand'],s=H.matrixWorld.getMaxScaleOnAxis(),A=_gv[5].copy(al).normalize(),Bp=_gv[6].copy(pa).addScaledVector(A,-pa.dot(A)).normalize(),Cx=_gv[7].crossVectors(A,Bp);
+  const q=[0,1,2].map(k=>f.mn[k]+(f.mx[k]-f.mn[k])*[fr.a,fr.p,fr.c][k]);return out.copy(C).addScaledVector(A,-q[0]*s).addScaledVector(Bp,-q[1]*s).addScaledVector(Cx,-q[2]*s)}
+// alvos das duas mãos no mundo (primeira pessoa e terceira pessoa); body = malha da arma (coordenadas do modelo)
+function gripTargets(V,body,key,o){const g=gripGeo(key,body.geometry),M_=body.matrixWorld,P=v=>v.applyMatrix4(M_),Dn=v=>v.transformDirection(M_);
+  const f=V.rest.fist||{},Rf=f.Right,Lf=f.Left,hs=V.B.RightHand.matrixWorld.getMaxScaleOnAxis(),ms=M_.getMaxScaleOnAxis();
+  // mão dominante: dedos perpendiculares ao cabo (para a frente), palma para o lado esquerdo da arma, cabo dentro da mão fechada
+  if(g.G.r!=='old'){const ax=g.r.ax,al=Dn(_gv[0].set(-ax.y,ax.x,0).multiplyScalar(-ax.y>0?1:-1)),pa=Dn(_gv[1].set(0,0,-1)),C=P(_gv[2].copy(g.r.p).add(_gv[3].copy(ax).multiplyScalar(GRIPT.lv*g.hh)));
+    o.rAl.copy(al);o.rPa.copy(pa);fistWrist(V,'Right',C,al,pa,GRIPT.r,o.rW);o.rC=C.clone()}
+  const L=g.l,lm=L.mode;o.lMode=lm;if(lm==='old')return o;
+  if(lm==='cup'){// pistola: a mão de apoio fecha por fora da mão dominante (lado esquerdo e um pouco abaixo), dedos por cima dos dedos da direita
+    const K=GRIPT.cup,rc=o.rC||P(_gv[2].copy(g.r.p)),al=Dn(_gv[0].set(K.al[0],K.al[1],K.al[2])),pa=Dn(_gv[1].set(K.pa[0],K.pa[1],K.pa[2])),wd=Rf?(Rf.mx[1]-Rf.mn[1])*hs:.1;
+    const C=_gv[4].copy(rc).addScaledVector(Dn(_gv[3].set(0,0,-1)),wd*K.L).addScaledVector(Dn(_gv[3].set(0,-1,0)),wd*K.D).addScaledVector(Dn(_gv[3].set(1,0,0)),wd*K.F);
+    o.lAl.copy(al);o.lPa.copy(pa);fistWrist(V,'Left',C,al,pa,GRIPT.cup,o.lW)}
+  else if(lm==='fore'){const ax=L.ax,al=Dn(_gv[0].set(-ax.y,ax.x,0).multiplyScalar(-ax.y>0?1:-1)),pa=Dn(_gv[1].set(0,0,1)),C=P(_gv[2].copy(L.p));o.lAl.copy(al);o.lPa.copy(pa);fistWrist(V,'Left',C,al,pa,GRIPT.r,o.lW)}
+  else if(lm==='top'){const al=Dn(_gv[0].set(.35,-.15,1)),pa=Dn(_gv[1].set(0,-1,0)),C=P(_gv[2].copy(L.p));o.lAl.copy(al);o.lPa.copy(pa);fistWrist(V,'Left',C,al,pa,GRIPT.l,o.lW)}
+  else{// embaixo do guarda-mão (ou na bomba): palma para cima, dedos para a frente fechando pelo lado direito
+    const K=GRIPT.l,al=Dn(_gv[0].set(K.al[0],K.al[1],K.al[2])),pa=Dn(_gv[1].set(K.pa[0],K.pa[1],K.pa[2])),C=P(_gv[2].copy(L.p).add(_gv[3].set(K.du*g.w,0,K.z*L.hz)));if(o.pump)C.addScaledVector(Dn(_gv[3].set(-1,0,0)),o.pump);o.lAl.copy(al);o.lPa.copy(pa);fistWrist(V,'Left',C,al,pa,GRIPT.l,o.lW)}
+  return o}
 // dedo indicador esticado e alicate na mão direita (aparelho da bomba)
 function vmTool(V){const f=FPV.fing,pl=FPV.pl;if(!f||!(f.visible||(pl&&pl.visible))||!FPV.devTgt)return;const H=V.B.RightHand,hp=H.getWorldPosition(new T.Vector3()),hq=H.getWorldQuaternion(new T.Quaternion()),al=V.rest.Right.hAlong.clone().applyQuaternion(hq).normalize();
   const base=hp.clone().addScaledVector(al,.075*VM.as),to=FPV.devTgt.clone().sub(base),L=clamp(to.length(),.02,.13);to.normalize();
@@ -3996,7 +4056,8 @@ function vmTick(dt){const W_=WEAP[me.prim],an=FPV.sm,V=FPV.arms,piv=FPV.piv,st=F
   // pump/ferrolho entre os tiros
   an.rotation.set(0,0,0);an.position.set(0,0,0);
   if(D.bolt&&me.cycT>0){const c=clamp(1-me.cycT/.6,0,1),s_=Math.sin(c*Math.PI);an.rotation.x=.25*s_;an.position.y=-.012*s_}
-  else if(D.pump&&me.cycT>0){const c=clamp(1-me.cycT/.5,0,1);an.position.x=Math.sin(c*Math.PI)*.03}
+  FPV.pumpO=0;
+  if(!D.bolt&&D.pump&&me.cycT>0){const c=clamp(1-me.cycT/.5,0,1);if(FPV.gN){FPV.pumpO=Math.sin(c*Math.PI)*.075;an.position.x=Math.sin(c*Math.PI)*.008}else an.position.x=Math.sin(c*Math.PI)*.03}
   if(me.crouchK==null)me.crouchK=0;me.crouchK+=((me.stance===1?1:0)-me.crouchK)*Math.min(1,dt*8);
   {const o=vmOff(ae);FPV.g.position.set(o[0],o[1],o[2])}FPV.g.rotation.set(0,0,0);FPV.g.scale.x=1;
   if(!gs||!an.userData.ready||!V){if(V)V.root.visible=false;return}
@@ -4016,6 +4077,10 @@ function vmTick(dt){const W_=WEAP[me.prim],an=FPV.sm,V=FPV.arms,piv=FPV.piv,st=F
   // mão de apoio do lado esquerdo do guarda-mão (o dorso da luva fica à vista), dedos para a frente e para cima, palma voltada para a arma
   // pistola (v5, rig fase 3): a palma direita fica na traseira do cabo; a esquerda baixa e atrás, apoiando a lateral e a base da mão direita; a frente fica livre
   if(gs.pist)supP(gs.grip.clone().add(new T.Vector3(gs.hh*k*.1,-gs.hh*k*.16,gz*1.25)),_vv[7].set(-.4,.7,-.4),_vv[8].set(.1,.3,-1),.026);else supP(new T.Vector3(0,0,gz*1.1).add(gs.sup),_vv[7].set(-.75,.6,0),_vv[8].set(0,-.25,-1),.03);
+  // pegada nova: mãos encaixadas no cabo e no apoio medidos na arma (gripTargets); a bomba da escopeta anda com a mão de apoio
+  const gN=!window.__gripOld&&!!an.userData.body&&!!V.rest.fist;FPV.gN=gN;
+  if(gN){const o=FPV.go||(FPV.go={rW:new T.Vector3(),rAl:new T.Vector3(),rPa:new T.Vector3(),lW:new T.Vector3(),lAl:new T.Vector3(),lPa:new T.Vector3()});o.rW.copy(rW);o.rAl.copy(rAl);o.rPa.copy(rPa);o.lW.copy(lW);o.lAl.copy(lAl);o.lPa.copy(lPa);o.pump=FPV.pumpO||0;
+    gripTargets(V,an.userData.body,an.userData.sm,o);rW.copy(o.rW);rAl.copy(o.rAl);rPa.copy(o.rPa);lW.copy(o.lW);lAl.copy(o.lAl);lPa.copy(o.lPa)}
   // recarga com peça: pega, tira, guarda, traz a nova, encaixa e volta
   if(mm){const hm=an.userData.magHome,H=(an.userData.magGH||.03)*k,home=_vv[2].set(-hm.x*k,hm.y*k,-hm.z*k);let mp=null,show=true,hand=0;
     if(rk>=0&&D.rl==='mag'){
@@ -4074,7 +4139,7 @@ function vmTick(dt){const W_=WEAP[me.prim],an=FPV.sm,V=FPV.arms,piv=FPV.piv,st=F
   // rig fase 4: ENGATILHAR — ao puxar a arma (fim do tempo de puxar) e depois de recarregar com a arma vazia (dentro do tempo atual da recarga)
   {let rf=-1;if(FPV.swR>=0)rf=clamp((FPV.swR-.35)/.65,0,1);else if(INSP.on&&INSP.rf>=0)rf=.35+INSP.rf*.65;else if(rk>=0&&D.rl==='mag'&&me.mag===0&&rk>.84)rf=clamp((rk-.84)/.16,0,1);
    if(rf>=0&&rf<1){const hw=sm(rf/.35)*(1-sm((rf-.75)/.25)),pull=rf>.35&&rf<.75?Math.sin((rf-.35)/.4*Math.PI):0;
-     if(D.pump){an.position.x+=pull*.035}else if(D.bolt){an.rotation.x+=pull*.25}
+     if(D.pump){if(gN)lW.addScaledVector(DIR(_vv[6].set(1,0,0)),pull*.075*hw);else an.position.x+=pull*.035}else if(D.bolt){an.rotation.x+=pull*.25}
      else{const rp=gs.pist?new T.Vector3(.02,gs.hh*k*.38,gs.hh*k*.22):new T.Vector3(-gs.w*k*.08,gs.hh*k*.33,gs.hh*k*.28);rp.x+=pull*.035;an.position.x+=pull*.006;
        const pAl=DIR(gs.pist?new T.Vector3(-.3,-.3,-.9):new T.Vector3(-.4,.7,0)),pPa=DIR(gs.pist?new T.Vector3(0,-1,0):new T.Vector3(0,-.2,-1)),pW=L2W(rp).addScaledVector(pPa,-.024).addScaledVector(pAl,-.06*VM.as);
        lW.lerp(pW,hw);lAl.lerp(pAl,hw).normalize();lPa.lerp(pPa,hw).normalize()}
@@ -4104,6 +4169,99 @@ function vmTick(dt){const W_=WEAP[me.prim],an=FPV.sm,V=FPV.arms,piv=FPV.piv,st=F
   vmArm(V,'Right',S_R,rW,_vv[2].set(.75,-1,.25).applyQuaternion(cq),rAl,rPa);vmTool(V)
   const le=rk>=0?(st.lowElbow||0):0;st.lowElbow=0;vmArmL(V,S_L,lW,_vv[2].set(-.8+.5*le,-1,.2-.15*le).applyQuaternion(cq),lAl,lPa);if(FPV.rlp&&rk<0){FPV.rlp.position.copy(FPV.rlp.userData.home);if(FPV.rlp.userData.load)FPV.rlp.userData.load.visible=false;else FPV.rlp.children.forEach(c=>c.visible=true)}}
 
+/* ===== Faca, karambit e espada na primeira pessoa com os braços do personagem (animação nova) =====
+   Só visual: dano, alcance e tempo do golpe continuam os de MELEE (o golpe visual acompanha me.swing, a mesma fonte do acerto).
+   - Faca (knife1): jeito de karambit; golpes rápidos alternados; inspecionar = gira 2 vezes no dedo, mostra os lados e joga.
+   - Facão (knife2) e pá: pegada normal; inspecionar = mostra os lados e dá uma volta no ar.
+   - Espada: fica na BAINHA (mão esquerda segura a bainha). Golpe = saca e corta no mesmo movimento; parada por 1,4 s ela volta para a bainha.
+     Inspecionar = saca devagar, levanta a lâmina, vira os dois lados e guarda. */
+const MELV={knife1:{k:'kar',dur:3.4,gf:.16,sz:.85,idle:[.26,-.29,-.48,-.6,-.25,.35]},knife2:{k:'knife',dur:3.3,gf:.16,idle:[.27,-.3,-.5,-.55,-.2,.25]},shovel:{k:'knife',dur:3.3,gf:.3,idle:[.27,-.3,-.5,-.55,-.2,.25]},sword:{k:'sword',dur:4.3,idle:[.04,-.33,-.5,-.55,.35,.55],guard:[.3,-.27,-.52,-.35,.2,-.35]}};
+const melvOf=k=>MELV[k]||MELV.knife2;
+function swordMesh(col){const g=new T.Group(),dark=M(0x1d2026,{roughness:.6,metalness:.4}),wrap=M(0x2b2f3a,{roughness:.9}),gold=M(0xc9a24a,{metalness:.8,roughness:.3});
+  const h=new T.Mesh(new T.CylinderGeometry(.016,.018,.2,10),wrap);h.position.y=-.07;g.add(h);const pm=new T.Mesh(new T.SphereGeometry(.022,10,8),gold);pm.position.y=-.18;g.add(pm);
+  const gd=new T.Mesh(new T.CylinderGeometry(.045,.045,.016,14),gold);gd.position.y=.04;g.add(gd);
+  const bl=new T.Mesh(new T.BoxGeometry(.012,.82,.045),Basic(col,{}));bl.geometry.translate(0,.46,0);{const P=bl.geometry.attributes.position;for(let i=0;i<P.count;i++)if(P.getY(i)>.8)P.setZ(i,P.getZ(i)*.2+(P.getZ(i)>0?0:.0))}
+  g.add(bl);const gl=new T.Mesh(new T.BoxGeometry(.03,.84,.08),Basic(col,Object.assign({opacity:.25},ADD)));gl.geometry.translate(0,.46,0);g.add(gl);g.userData.blade=bl;g.userData.glow=gl;g.userData.len=.9;return g}
+function sheathMesh(){const g=new T.Group(),m=M(0x3b3346,{roughness:.5,metalness:.35}),tr=M(0xc9a24a,{metalness:.8,roughness:.3});
+  const b=new T.Mesh(new T.CylinderGeometry(.034,.027,.9,12,1,false),m);b.scale.x=.75;b.position.y=.45;g.add(b);
+  const mo=new T.Mesh(new T.CylinderGeometry(.04,.04,.05,12),tr);mo.scale.x=.78;mo.position.y=.88;g.add(mo);const tp=new T.Mesh(new T.CylinderGeometry(.033,.022,.04,12),tr);tp.scale.x=.78;tp.position.y=.02;g.add(tp);
+  const bd=new T.Mesh(new T.CylinderGeometry(.038,.038,.025,12),tr);bd.scale.x=.78;bd.position.y=.62;g.add(bd);return g}   // origem na ponta; a boca fica em y=.9 (a espada entra por ela)
+function vmMelBuild(){const C=CHARS[me.char],mk=me.mel,cfg=melvOf(mk);FPV.mv={mk,cfg,sn:0,lastSw:0,drawn:0,idleT:9,rs:0,st:{bt:0}};
+  FPV.piv=new T.Group();FPV.g.add(FPV.piv);const wg=new T.Group();FPV.g.add(wg);FPV.mv.wg=wg;
+  const hf=new T.Object3D();FPV.g.add(hf);FPV.mv.hf=hf;
+  if(cfg.k==='sword'){const sw=swordMesh((SWORDS[me.swordC]||SWORDS.ciano).c);wg.add(sw);FPV.mv.sw=sw;const sh=sheathMesh();FPV.g.add(sh);FPV.mv.sh=sh}
+  else{const M_=MELEE[mk]||MELEE.knife2,inner=new T.Group();wg.add(inner);prop(GUNS+M_.model+'.gltf',0,0,0,{parent:inner,raw:true,keep:true,h:M_.len*(cfg.sz||.7),onload:(m,g_,src,sc)=>{const bb=src.bb,c=bb.getCenter(new T.Vector3());m.position.set(-c.x*sc,-(bb.min.y+(bb.max.y-bb.min.y)*cfg.gf)*sc,-c.z*sc)}})}
+  FPV.arms=C&&C.rigSrc?vmArmsBuild(C):null;if(FPV.arms)FPV.g.add(FPV.arms.root);FPV.tip=new T.Object3D();wg.add(FPV.tip)}
+const _mq=new T.Quaternion(),_mq2=new T.Quaternion(),_me=new T.Euler(0,0,0,'YXZ'),_mp=[0,0,0,0,0,0],_mp2=[0,0,0,0,0,0];
+const addP=(a,b,k)=>{for(let j=0;j<6;j++)a[j]+=b[j]*(k==null?1:k);return a};
+// golpes (deltas sobre a pose parada): A = da direita para a esquerda (diagonal), B = volta (esquerda para a direita)
+const MSW_A=[[0,[0,0,0,0,0,0]],[.16,[.08,.1,.04,.35,.35,-.5]],[.42,[-.34,-.16,-.12,-.55,-.7,1.05]],[.62,[-.3,-.14,-.08,-.45,-.6,.9]],[1,[0,0,0,0,0,0]]];
+const MSW_B=[[0,[0,0,0,0,0,0]],[.16,[-.18,.06,0,.2,-.45,.7]],[.42,[.2,-.14,-.12,-.35,.65,-.95]],[.62,[.16,-.12,-.08,-.3,.5,-.8]],[1,[0,0,0,0,0,0]]];
+// espada: sacar e cortar (da bainha, embaixo à esquerda, atravessa a tela para a direita) e golpes com ela na mão
+const SSW_D=[[0,[0,0,0,0,0,0]],[.2,[-.05,.03,.02,.1,.2,.3]],[.5,[.5,.08,-.15,-.35,1.1,-1.35]],[.75,[.45,.06,-.1,-.3,1.0,-1.2]],[1,[.32,.06,-.05,-.15,.75,-.9]]];
+const SSW_A=[[0,[0,0,0,0,0,0]],[.18,[.06,.14,.05,.6,.2,-.4]],[.45,[-.45,-.18,-.12,-.7,-.5,1.2]],[.65,[-.4,-.16,-.1,-.6,-.45,1.1]],[1,[0,0,0,0,0,0]]];
+const SSW_B=[[0,[0,0,0,0,0,0]],[.18,[-.25,.1,0,.3,-.5,.9]],[.45,[.3,-.16,-.12,-.5,.6,-1.1]],[.65,[.26,-.14,-.1,-.45,.5,-1.0]],[1,[0,0,0,0,0,0]]];
+// inspecionar (t em segundos): [x,y,z,rx,ry,rz] + giro no próprio eixo (spin, voltas) separado
+const MIN_K=[[0,[0,0,0,0,0,0]],[.4,[-.16,.1,-.04,.2,.15,.75]],[1.5,[-.16,.1,-.04,.2,.15,.75]],[1.9,[-.14,.09,-.08,.2,1.2,.3]],[2.35,[-.12,.09,-.08,-.35,-1.94,.8]],[2.6,[-.12,.16,-.08,-.35,-1.94,.8]],[2.95,[-.12,.08,-.06,.2,-.4,.2]],[3.4,[0,0,0,0,0,0]]];
+const MIN_KS=[[0,0],[.45,0],[1.45,2],[2.5,2],[2.75,2.5],[2.95,3],[3.4,3]];   // karambit: 2 voltas no dedo, e uma volta no ar no fim
+const MIN_N=[[0,[0,0,0,0,0,0]],[.45,[-.14,.06,-.08,.2,1.0,.3]],[1.1,[-.14,.07,-.08,.15,1.1,.35]],[1.6,[-.14,.06,-.08,.2,-1.0,-.3]],[2.2,[-.14,.07,-.08,.15,-1.1,-.35]],[2.5,[-.1,.16,-.08,.1,-.3,0]],[2.85,[-.08,.06,-.06,.1,0,0]],[3.3,[0,0,0,0,0,0]]];
+const MIN_NS=[[0,0],[2.2,0],[2.85,1],[3.3,1]];   // facão/pá: joga e pega dando uma volta
+const _mv=[0,1,2,3,4,5,6,7,8,9,10,11].map(()=>new T.Vector3()),MELG={al:[0,0,-1],pa:[-1,0,0],sl:[0,0,-1],sp:[1,0,0],tw:1.2,sh:[-.33,-.6,.36],sax:[.31,.31,-.9],stw:0};
+const interp1=(K,t)=>{let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],s=clamp((t-a[0])/(b[0]-a[0]),0,1),e=s*s*(3-2*s);return a[1]+(b[1]-a[1])*e};
+function vmMelTick(dt){const mv=FPV.mv,V=FPV.arms,wg=mv.wg,cfg=mv.cfg,st=mv.st;fp2Sync();FP2.fov=66;
+  const AF=clamp(camera.aspect/2.17,.72,1.05),dur=swingDur(me),sw=window.__melSw!=null?window.__melSw:me.swing>0?clamp(1-me.swing/dur,0,1):-1;   // __melSw: só para as fotos de teste (congela o golpe)
+  const swv=sw>=0?1:0;if(swv&&mv.lastSw<=0){mv.sn++;mv.fromSheath=cfg.k==='sword'&&mv.drawn<.5}mv.lastSw=swv;
+  const P_=_mp.fill(0),sm_=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};let spin=0,sheathK=0;   // sheathK: 0 = espada na bainha, 1 = fora
+  // pose parada
+  for(let j=0;j<6;j++)P_[j]=cfg.idle[j];   // espada na bainha: a mão direita no cabo, perto da boca da bainha
+  // balanço do passo e da virada
+  const mvA=Math.min(1,me.moveAmt||0)*(me.ground?1:0),ph=me.phase||0;P_[0]+=Math.cos(ph*.5)*.01*mvA;P_[1]+=-Math.abs(Math.sin(ph*.5))*.012*mvA;
+  // espada: sacada / guardada
+  if(cfg.k==='sword'){if(sw>=0){mv.drawn=1;mv.idleT=0}else{mv.idleT+=dt;if(mv.idleT>1.4&&mv.drawn>0&&!INSP.on)mv.drawn=Math.max(0,mv.drawn-dt/.5)}
+    // guarda com ela na mão (direita, lâmina para cima e para a frente)
+    const dk=sm_(mv.drawn);if(dk>0){const G=cfg.guard;for(let j=0;j<6;j++)P_[j]+=(G[j]-P_[j])*dk}sheathK=mv.drawn>=1?1:mv.drawn>.35?1:mv.drawn/.35}
+  // golpe
+  if(sw>=0){if(cfg.k==='sword'){if(mv.fromSheath){const base=cfg.idle,G=cfg.guard;for(let j=0;j<6;j++)P_[j]=base[j];addP(P_,inspKey(SSW_D,sw,_mp2));
+        // a lâmina sai da bainha no começo do golpe (desliza pela boca) e depois corta
+        sheathK=sm_(sw/.22);if(sw>.75){const k=sm_((sw-.75)/.25);for(let j=0;j<6;j++)P_[j]+=(G[j]-P_[j])*k}}
+      else addP(P_,inspKey(mv.sn%2?SSW_A:SSW_B,sw,_mp2),1.1)}
+    else{addP(P_,inspKey(mv.sn%2?MSW_A:MSW_B,sw,_mp2),cfg.k==='kar'?.85:1);if(cfg.k==='kar')spin+=sm_((sw-.1)/.4)*(mv.sn%2?-.5:.5)*0}}
+  // inspecionar
+  if(INSP.on&&INSP.mel){const t=INSP.t,b=INSP.b*INSP.b*(3-2*INSP.b);
+    if(cfg.k==='kar'){addP(P_,inspKey(MIN_K,t,_mp2),b);spin+=interp1(MIN_KS,t)*b}
+    else if(cfg.k==='knife'){addP(P_,inspKey(MIN_N,t,_mp2),b);spin+=interp1(MIN_NS,t)*b}
+    else{// espada: saca devagar (se estava guardada), levanta, mostra um lado, vira, mostra o outro e guarda
+      const was=mv.inspFrom==null?(mv.inspFrom=mv.drawn):mv.inspFrom,dk=was>=1?1:sm_(t/.9)*(1-sm_((t-3.55)/.6));
+      const K=[[0,[0,0,0,0,0,0]],[.9,[.22,.1,-.1,.55,.6,-.2]],[1.4,[.02,.16,-.12,.1,1.55,-.05]],[2.1,[.02,.17,-.12,.08,1.65,-.08]],[2.6,[.02,.17,-.12,.08,-1.45,.1]],[3.2,[.02,.17,-.12,.08,-1.55,.12]],[3.6,[.22,.08,-.08,.5,.5,-.15]],[4.3,[0,0,0,0,0,0]]];
+      addP(P_,inspKey(K,t,_mp2),b);if(was<1){sheathK=Math.max(sheathK,t<.9?sm_(t/.45):t>3.6?1-sm_((t-3.85)/.4):1)}mv.idleT=was>=1?0:9}}
+  else mv.inspFrom=null;
+  // troca de arma: abaixa
+  {const Lw=FPV.swL||0,Le=Lw*Lw*(3-2*Lw);P_[1]-=.35*Le;P_[3]-=.8*Le}
+  // pose -> grupo da arma (espaço da câmera)
+  const hf=mv.hf;hf.position.set(P_[0]*AF,P_[1],P_[2]);hf.quaternion.setFromEuler(_me.set(P_[3],P_[4],P_[5],'YXZ'));wg.position.copy(hf.position);wg.quaternion.copy(hf.quaternion);
+  if(spin){wg.quaternion.multiply(_mq.setFromAxisAngle(_AZ,spin*Math.PI*2))}   // giro no dedo (em volta da pega)
+  // bainha (espada): presa embaixo à esquerda; enquanto guardada, a espada fica dentro dela (desliza pela boca ao sacar)
+  let shMouth=null;
+  if(mv.sh){const sh=mv.sh,K=MELG.sh,A_=MELG.sax;sh.position.set(K[0]*AF,K[1],K[2]);sh.quaternion.setFromUnitVectors(_AY,_vv[5].set(A_[0],A_[1],A_[2]).normalize()).multiply(_mq.setFromAxisAngle(_AY,MELG.stw));sh.updateMatrixWorld(true);
+    const mouth=_vv[6].set(0,.9,0).applyMatrix4(sh.matrix),ax=_vv[7].set(0,1,0).applyQuaternion(sh.quaternion);shMouth=mouth.clone();
+    if(sheathK<1){// enquanto não saiu toda, a espada segue o eixo da bainha: cabo saindo da boca + o quanto já saiu
+      const out=sheathK*.88,pos=mouth.clone().addScaledVector(ax,.05+out),q=_mq2.setFromUnitVectors(_AY,_vv[8].copy(ax).negate());q.multiply(_mq.setFromAxisAngle(_AY,MELG.tw));
+      const kk=sm_((sheathK-.45)/.55);wg.position.lerpVectors(pos,wg.position,kk);_mq.copy(wg.quaternion);wg.quaternion.copy(q).slerp(_mq,kk);hf.position.copy(wg.position);hf.quaternion.copy(wg.quaternion)}}
+  if(mv.sw){mv.sw.userData.glow.visible=sheathK>=.99;mv.sw.userData.blade.visible=sheathK>.02}
+  const o=vmOff(0);FPV.g.position.set(o[0],o[1],o[2]);FPV.g.rotation.set(0,0,0);FPV.g.scale.x=1;
+  if(!V){return}V.root.visible=true;
+  if(V.char===CHARS[me.char]&&(!V.mat||V.matSrc!==me.model)){let mt=null;me.model.inner.traverse(q=>{if(!mt&&q.isSkinnedMesh)mt=q.material});if(mt){for(const m of V.meshes)m.material=mt;V.mat=mt;V.matSrc=me.model}}
+  FPV.g.updateMatrixWorld(true);V.root.updateMatrixWorld(true);const C2W=v=>FPV.g.localToWorld(v),WD=v=>v.transformDirection(hf.matrixWorld),Q=_mv;
+  // mão direita: punho fechado no cabo (o cabo passa por dentro da mão, pelo eixo dos nós dos dedos)
+  const gp=hf.localToWorld(Q[0].set(0,cfg.k==='sword'?-.07:0,0)),rAl=WD(Q[1].set(MELG.al[0],MELG.al[1],MELG.al[2])),rPa=WD(Q[2].set(MELG.pa[0],MELG.pa[1],MELG.pa[2]));
+  const rW=fistWrist(V,'Right',gp,rAl,rPa,GRIPT.r,Q[3]);
+  // mão esquerda: segura a bainha perto da boca (espada) ou fica fora da tela (faca)
+  let lW,lAl,lPa;
+  if(mv.sh){const sh=mv.sh,lp=Q[4].set(0,.56,0).applyMatrix4(sh.matrixWorld);lAl=Q[5].set(MELG.sl[0],MELG.sl[1],MELG.sl[2]).transformDirection(sh.matrixWorld);lPa=Q[6].set(MELG.sp[0],MELG.sp[1],MELG.sp[2]).transformDirection(sh.matrixWorld);lW=fistWrist(V,'Left',lp,lAl,lPa,GRIPT.r,Q[7])}
+  else{lW=C2W(Q[4].set(-.5*AF,-.85,-.25));lAl=C2W(Q[5].set(0,1,-.3)).sub(C2W(Q[6].set(0,0,0))).normalize();lPa=Q[6].set(1,0,0).transformDirection(FPV.g.matrixWorld)}
+  const cq=FPV.g.getWorldQuaternion(_vq3),S_R=C2W(Q[8].set(VM.shR[0]*AF,VM.shR[1],VM.shR[2])),S_L=C2W(Q[9].set(VM.shL[0]*AF,VM.shL[1],VM.shL[2]));
+  vmArm(V,'Right',S_R,rW,Q[10].set(.75,-1,.25).applyQuaternion(cq),rAl,rPa);
+  vmArmL(V,S_L,lW,Q[11].set(-.8,-1,.2).applyQuaternion(cq),lAl,lPa)}
 // rig fase 2 (terceira pessoa): na recarga a peça acompanha a mão de apoio (pega, tira, guarda, traz a nova, encaixa); nunca duas peças
 function rigMagFollow(f,h){const W_=WEAP[f.prim],a=h.smA&&h.smA[f.prim];if(!a||!a.userData.mag||f.shellRl||SMD[a.userData.sm].rl!=='mag'||!h.B.LeftHand||f.cur!=='prim')return;
   const R=(W_.reload||1)*((f.fx&&f.fx.rel)||1),k=clamp(1-f.reload/R,0,1),mm=a.userData.mag,hm=a.userData.magHome,wrap=a.userData.wrap;
@@ -4114,6 +4272,7 @@ function rigMagFollow(f,h){const W_=WEAP[f.prim],a=h.smA&&h.smA[f.prim];if(!a||!
 function rigRestOf(C){if(C.rigRest)return C.rigRest;const root=T.SkeletonUtils.clone(C.rigSrc.scene),B={};root.traverse(o=>{if(o.isBone)B[o.name]=o});root.updateMatrixWorld(true);const rest={},wp=o=>o.getWorldPosition(new T.Vector3()),wq=o=>o.getWorldQuaternion(new T.Quaternion());
   for(const sd of ['Left','Right']){const A=B[sd+'Arm'],F=B[sd+'ForeArm'],H=B[sd+'Hand'];const iA=wq(A).invert(),iF=wq(F).invert(),iH=wq(H).invert(),front=new T.Vector3(0,0,1),inw=new T.Vector3(sd==='Left'?-1:1,0,0),fd=wp(H).sub(wp(F)).normalize();
     rest[sd]={dA:F.position.clone().normalize(),dF:H.position.clone().normalize(),fA:front.clone().applyQuaternion(iA),fF:front.clone().applyQuaternion(iF),hAlong:fd.clone().applyQuaternion(iH),hPalm:inw.clone().applyQuaternion(iH)}}
+  {const ms=[];root.traverse(o=>{if(o.isSkinnedMesh)ms.push(o)});rest.fist=fistMeasure(root,B,ms,rest)}
   return C.rigRest=rest}
 function rigBombIK(f,h,dt){const R=h.rs,ba=f.alive?bombActOf(f):null;R.bA=(R.bA||0)+((ba?1:0)-(R.bA||0))*Math.min(1,dt*8);if(ba)R.bAct=ba;const w=R.bA;
   const tools=h.bTools;if(w<.02){if(tools)for(const k in tools)tools[k].visible=false;return}
@@ -4131,6 +4290,38 @@ function rigBombIK(f,h,dt){const R=h.rs,ba=f.alive?bombActOf(f):null;R.bA=(R.bA|
   T_.kit.visible=act.k==='kit';if(T_.kit.visible){B.LeftHand.getWorldPosition(T_.kit.position);T_.kit.position.addScaledVector(fw,.05);T_.kit.rotation.set(-.6,f.yaw+Math.PI,0)}
   T_.pl.visible=act.k==='hand';if(T_.pl.visible){B.RightHand.getWorldPosition(T_.pl.position);T_.pl.position.y-=.05;T_.pl.lookAt(gp)}
 }
+// pegada (3ª pessoa): a mão de apoio vai para o guarda-mão/bomba/empunhadura da arma (mesmos pontos da 1ª pessoa), por cima da animação.
+// Some suave na recarga, granada, troca de arma, bomba, faca e morte (a animação volta a mandar). Só perto da câmera (custo pequeno).
+const _gkq=[0,1,2].map(()=>new T.Quaternion()),_gs3=new T.Vector3(),_gs4=new T.Vector3();
+function rigGripIK(f,h,dt){const R=h.rs;if(!R)return;const W_=WEAP[f.prim],a=h.smA&&h.smA[f.prim],g=h.guns&&h.guns[f.prim];
+  const on=!window.__gripOld&&rigOn()&&f.alive&&f.cur==='prim'&&!!W_&&!!W_.sm&&!W_.dualSm&&!!a&&!!a.userData.body&&!!g&&g.visible&&!(f.reload>0)&&!f.sw&&!((R.bA||0)>.02)&&!(R.thrT<.7)&&!f.shieldItem&&!f.use&&!f.slide&&f.stance!==2;
+  R.gw=(R.gw||0)+((on?1:0)-(R.gw||0))*Math.min(1,dt*(on?8:14));const w=R.gw;if(w<.02||!R.apNear||!a||!a.userData.body)return;
+  const C=CHARS[f.char];if(!C||!C.rigSrc)return;const rest=rigRestOf(C),B=h.B;if(!rest.fist||!rest.fist.Left||!B.LeftArm)return;
+  const V=R.gV||(R.gV={B,rest:{fist:rest.fist,Left:Object.assign({},rest.Left)}});
+  if(!V.rest.Left.a){V.rest.Left.a=B.LeftArm.getWorldPosition(new T.Vector3()).distanceTo(B.LeftForeArm.getWorldPosition(_gs3));V.rest.Left.b=B.LeftForeArm.getWorldPosition(new T.Vector3()).distanceTo(B.LeftHand.getWorldPosition(_gs3))}
+  a.updateWorldMatrix(true,true);const o=R.gO||(R.gO={rW:new T.Vector3(),rAl:new T.Vector3(),rPa:new T.Vector3(),lW:new T.Vector3(),lAl:new T.Vector3(),lPa:new T.Vector3()});
+  const gg=gripGeo(a.userData.sm,a.userData.body.geometry);if(gg.l.mode==='old')return;
+  gripTargets(V,a.userData.body,a.userData.sm,o);
+  const S=B.LeftArm.getWorldPosition(new T.Vector3()),reach=(V.rest.Left.a+V.rest.Left.b)*.985,d=o.lW.clone().sub(S);
+  // braço curto (boneco pequeno): se não alcança o apoio, a mão escorrega pela arma para trás até onde alcança (nunca passa da mão da pega)
+  if(d.length()>reach){const ax=_gs3.set(-1,0,0).transformDirection(a.userData.body.matrixWorld),b=d.dot(ax),c=d.lengthSq()-reach*reach,ds=b*b-c,tmax=Math.max(0,o.lW.clone().sub(B.RightHand.getWorldPosition(_gs4)).dot(ax)*-.85);
+    let t=ds>=0?(-b-Math.sqrt(ds)>0?-b-Math.sqrt(ds):-b+Math.sqrt(ds)):-b;t=clamp(t,0,tmax);o.lW.addScaledVector(ax,t)}
+  // ainda longe (bonecos de braço curto seguram a arma do lado direito do corpo): deixa a animação (um braço esticado no ar fica pior)
+  const far=o.lW.distanceTo(S)>reach*1.04;R.gFar=far;if(far)return;
+  const bs=[B.LeftArm,B.LeftForeArm,B.LeftHand];for(let i=0;i<3;i++)_gkq[i].copy(bs[i].quaternion);
+  const sy=Math.sin(f.yaw),cy=Math.cos(f.yaw),pole=new T.Vector3(-cy,-1,sy).normalize();   // cotovelo para baixo e para fora (lado esquerdo)
+  vmArm(V,'Left',S,o.lW,pole,o.lAl,o.lPa,true);
+  if(w<.999)for(let i=0;i<3;i++){_kq[3].copy(bs[i].quaternion);bs[i].quaternion.copy(_gkq[i]).slerp(_kq[3],w);bs[i].updateMatrixWorld(true)}}
+// espada (3ª pessoa): bainha presa no quadril esquerdo. Com a espada na mão e parada (1,4 s sem golpe), ela volta para a bainha;
+// ao golpear sai da bainha (f.swing já vai pela rede, nada novo no online). Só visual.
+function rigSheath(f,h,dt,hide,vc){const B=h.B,R=h.rs;if(!B.Hips)return;const want=f.mel==='sword'&&rigOn()&&!f.zombie&&!hide;
+  if(!want){if(h.sheath)h.sheath.visible=false;return}
+  if(!h.sheath){const g=new T.Group(),sh=sheathMesh(),sw=swordMesh((SWORDS[f.swordC]||SWORDS.ciano).c);sh.add(sw);sw.position.y=.95;sw.rotation.z=Math.PI;sw.rotation.y=1.2;g.add(sh);
+    h.body.updateMatrixWorld(true);const hp=B.Hips.getWorldPosition(new T.Vector3());h.body.worldToLocal(hp);const C=CHARS[f.char],k=(C&&C.height||1.9)/1.9;g.scale.setScalar(.85*k);
+    const q=new T.Quaternion().setFromEuler(new T.Euler(-1.25,0,.18)),ax=new T.Vector3(0,1,0).applyQuaternion(q),mouth=hp.add(new T.Vector3(-.2*k,.02*k,-.1*k)),m=new T.Matrix4().compose(mouth.addScaledVector(ax,-.9*.85*k),q,new T.Vector3(1,1,1));g.matrix.copy(h.body.matrixWorld).multiply(m);g.matrix.decompose(g.position,g.quaternion,g.scale);g.scale.setScalar(.85*k);scene.add(g);g.updateMatrixWorld(true);B.Hips.attach(g);h.sheath=g;h.sheathSw=sw;h.sheathC=f.swordC}
+  if(h.sheathC!==f.swordC){h.sheathC=f.swordC;const c=(SWORDS[f.swordC]||SWORDS.ciano).c;h.sheathSw.userData.blade.material.color.setHex(c);h.sheathSw.userData.glow.material.color.setHex(c)}
+  h.sheath.visible=true;R.swIdle=f.swing>0?0:(R.swIdle||0)+dt;const drawn=vc==='sword'&&(f.swing>0||R.swIdle<1.4);
+  h.sheathSw.visible=!drawn;if(h.sword&&vc==='sword')h.sword.visible=drawn}
 // rig fase 4 (3ª pessoa): arma principal nas costas e pistola no coldre da perna quando não estão na mão; troca de arma com a arma abaixando
 function rigHang(h,bn,gunK,side,make){const B=h.B[bn];if(!B||!gunK||!WEAP[gunK]||!WEAP[gunK].sm)return null;const W_=WEAP[gunK],a=smBuild(smKey(side,W_.sm),W_.len*(bn==='Spine2'?.95:1),null,0,true),g=new T.Group();g.add(a);
   h.body.updateMatrixWorld(true);const o=make();const m=new T.Matrix4().makeBasis(o.x,o.y,o.z);m.setPosition(o.p);g.matrix.copy(h.body.matrixWorld).multiply(m);g.matrix.decompose(g.position,g.quaternion,g.scale);scene.add(g);g.updateMatrixWorld(true);B.attach(g);g.userData.k=gunK;return g}
@@ -4138,6 +4329,7 @@ function rigCarry(f,h,dt){if(!rigOn()||!f.alive&&!h.g.visible)return;const vs=sw
   const vk=vs.slot==='mel'?null:slotGun(f,vs.slot),vc=vs.slot==='mel'?'sword':'prim',key=(vk||'')+'|'+vc;
   if(h.visKey!==key){h.visKey=key;setHeroWeapon(h,vk&&WEAP[vk]?vk:f.prim,vc,f.mel,f.shield&&vs.slot===f.slot)}
   const hide=bw>.5||(!f.alive&&!!h.dropG);for(const k in h.guns)h.guns[k].visible=!hide&&vc==='prim'&&k===(vk||f.prim);for(const k in h.melee)h.melee[k].visible=!hide&&vc==='sword'&&k===f.mel;if(h.sword)h.sword.visible=!hide&&vc==='sword'&&f.mel==='sword';
+  rigSheath(f,h,dt,hide,vc);
   if(vs.L>0){const Le=vs.L*vs.L*(3-2*vs.L);h.arms[1].quaternion.multiply(_rq.setFromEuler(_rE.set(-1.3*Le,0,.3*Le)))}
   // costas e coldre
   const mg=f.main&&!isShield(f.main)&&WEAP[f.main]?f.main:null,sec=f.sec,side=h.side;
@@ -6052,7 +6244,7 @@ function poseHero(f,dt,noStep){
       aimBone(h.bones[bn],_v,h.axes[bn]);if(h.bones[bn])h.bones[bn].updateMatrixWorld(true);aimBone(h.bones[lb],_v,h.axes[lb]);
     }
   }
-  if(h.type==='rig'){rigSockets(f,h);rigBombIK(f,h,dt);rigCarry(f,h,dt)}
+  if(h.type==='rig'){rigSockets(f,h);rigBombIK(f,h,dt);rigCarry(f,h,dt);rigGripIK(f,h,dt)}
   if(h.shieldM&&h.shieldM.visible){const fr=f.stance>=1,k=Math.min(1,dt*12),sm=h.shieldM;
     const si=f.shieldItem;const tx=fr||si?0:-.52,ty=f.stance===2?.42:si?(fr?.66:1.05):fr?.66:1,tz=f.stance===2?-1.15:fr||si?-.62:-.05,ry=fr||si?0:Math.PI/2;
     sm.position.x+=(tx-sm.position.x)*k;sm.position.y+=(ty-sm.position.y)*k;sm.position.z+=(tz-sm.position.z)*k;sm.rotation.y+=(ry-sm.rotation.y)*k}
@@ -6082,7 +6274,7 @@ const INSK_M=[[0,[0,0,0,0,0,0]],[.45,[-.1,.05,-.16,.1,1.0,.35]],[1.15,[-.1,.055,
 const inspKey=(K,t,o)=>{let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],s=clamp((t-a[0])/(b[0]-a[0]),0,1),e=s*s*(3-2*s);for(let j=0;j<6;j++)o[j]=a[1][j]+(b[1][j]-a[1][j])*e;return o};
 function inspOk(){return !!(mode&&mode!=='editor'&&me.alive&&FPV.g&&FPV.g.visible&&!DRN.on&&!me.shieldItem&&!me.use&&!me.slide&&me.reload<=0&&!me.zoom&&!press.gren&&!me.sw&&!(me.swing>0)&&!((FPV.dvK||0)>.02))}
 function inspToggle(){if(INSP.on&&!INSP.stop){INSP.stop=true;return}if(!inspOk())return;
-  Object.assign(INSP,{on:true,t:0,b:1,stop:false,k:FPV.k,mel:me.cur!=='prim',fcd:me.fireCd||0,thrN:me.thrN||0,sl:me.slot,rf:-1});INSP.dur=INSP.mel?3.3:3.95}
+  Object.assign(INSP,{on:true,t:0,b:1,stop:false,k:FPV.k,mel:me.cur!=='prim',fcd:me.fireCd||0,thrN:me.thrN||0,sl:me.slot,rf:-1});INSP.dur=INSP.mel?(FPV.mv?FPV.mv.cfg.dur:3.3):3.95}
 function inspCut(){INSP.on=false;INSP.b=0;INSP.rf=-1;for(let j=0;j<6;j++)INSP.p[j]=0}
 function inspTick(dt){if(!INSP.on)return;
   if(!mode||!me.alive||press.fire||(me.fireCd||0)>(INSP.fcd||0)+.01||me.reload>0||me.zoom||press.gren||(me.thrN||0)!==INSP.thrN||me.use||me.slide||me.sw||me.slot!==INSP.sl||(me.swing>0)||DRN.on||me.shieldItem||(FPV.dvK||0)>.02||FPV.k!==INSP.k||!FPV.g||!FPV.g.visible){inspCut();return}
@@ -6109,11 +6301,13 @@ function fpvTick0(dt,on){
   if(!FPV.g){FPV.g=new T.Group();camera.add(FPV.g)}
   // rig fase 2: primeira pessoa nova (braços próprios, mira pela óptica) para Soldado 1 e Alien 1 com a animação nova
   const v2=on&&rig2On()&&!DRN.on&&me.cur==='prim'&&!!WEAP[me.prim].sm&&!WEAP[me.prim].dualSm&&!me.shieldItem&&!(me.use&&me.use.gun)&&!!CHARS[me.char].rigSrc;
+  const v2m=on&&rig2On()&&!DRN.on&&me.cur==='sword'&&!me.zombie&&me.mel!=='claw'&&!me.shieldItem&&!(me.use&&me.use.gun)&&!!CHARS[me.char].rigSrc&&!window.__melOld;   // faca/espada com os braços (animação nova)
   {const par=rig2On()?FP2.cam:camera;if(FPV.g.parent!==par)par.add(FPV.g)}
-  const k=on?(v2?'v2:'+me.prim+':'+me.char:me.shieldItem?'shield':me.use&&me.use.gun?'i:'+me.use.id:me.cur==='prim'?'g:'+me.prim+':'+sideOf(me.char):'m:'+me.mel):'';
+  const k=on?(v2?'v2:'+me.prim+':'+me.char:v2m?'m2:'+me.mel+':'+me.char+':'+(me.swordC||''):me.shieldItem?'shield':me.use&&me.use.gun?'i:'+me.use.id:me.cur==='prim'?'g:'+me.prim+':'+sideOf(me.char):'m:'+me.mel):'';
   if(k!==FPV.k){if(FPV.k.startsWith('v2:')&&FPV.piv)fpvSave(FPV.k);FPV.k=k;while(FPV.g.children.length)FPV.g.remove(FPV.g.children[0]);
-    FPV.sm=null;FPV.smL=null;FPV.tip=null;FPV.arms=null;FPV.piv=null;FPV.rlp=null;FPV.shell=null;FPV.dev=null;FPV.glow=null;
+    FPV.sm=null;FPV.smL=null;FPV.tip=null;FPV.arms=null;FPV.piv=null;FPV.rlp=null;FPV.shell=null;FPV.dev=null;FPV.glow=null;FPV.mv=null;
     if(v2){if(!fpvLoad(k))vmBuild()}
+    else if(v2m)vmMelBuild();
     else if(on&&me.shieldItem){const g=new T.Group();g.position.set(-.26,.27,0);const mat=M(0x3a4a58,{metalness:.5,roughness:.4}),rim=M(0x1e2730,{metalness:.6});
       const low=new T.Mesh(boxGeo(.95,.55,.03),mat);low.position.set(0,-.62,-.46);const top=new T.Mesh(boxGeo(.95,.3,.03),mat);top.position.set(0,.26,-.46);
       const win=new T.Mesh(boxGeo(.95,.24,.01),Basic(0x9fe8ff,{transparent:true,opacity:.12,depthWrite:false}));win.position.set(0,-.01,-.47);
@@ -6125,10 +6319,11 @@ function fpvTick0(dt,on){
       if(me.prim==='dual'){const h2=new T.Group();h2.rotation.y=-Math.PI/2;h2.position.x=-.52;FPV.g.add(h2);prop(GUNS+'Pistol.gltf',0,0,0,{parent:h2,raw:true,keep:true,w:W_.len*.9,onload:()=>skinGun(h2,S.gskin)})}}
     else if(on){const M_=MELEE[me.mel]||MELEE.sword;if(M_.model){const holder=new T.Group();holder.rotation.set(-.4,0,.3);FPV.g.add(holder);prop(GUNS+M_.model+'.gltf',0,0,0,{parent:holder,raw:true,keep:true,h:M_.len})}
       else{const b=new T.Mesh(boxGeo(.05,.9,.12),Basic(0x39e6ff));b.position.y=.4;b.rotation.x=-.3;FPV.g.add(b)}}}
-  FPV.g.visible=on&&!DRN.on&&!(me.use&&me.use.place)&&(v2||!(me.zoom&&WEAP[me.prim].scope&&!me.shieldItem&&!(me.use&&me.use.gun)));
+  FPV.g.visible=on&&!DRN.on&&!(me.use&&me.use.place)&&(v2||v2m||!(me.zoom&&WEAP[me.prim].scope&&!me.shieldItem&&!(me.use&&me.use.gun)));
   FP2.on=FPV.g.visible&&FPV.g.parent===FP2.cam;document.body.classList.toggle('adsfp',!!(v2&&FPV.ads>.5));
   if(!on)return;
   if(v2){const t0=performance.now();vmTick(dt);FPV.ms=(FPV.ms||0)+performance.now()-t0;FPV.n=(FPV.n||0)+1;return}
+  if(v2m&&FPV.mv){const t0=performance.now();vmMelTick(dt);FPV.ms=(FPV.ms||0)+performance.now()-t0;FPV.n=(FPV.n||0)+1;return}
   FP2.fov=66;
   FPV.kick=Math.max(0,FPV.kick-dt*6);if(press.fire&&me.cur==='prim'&&me.fireCd>WEAP[me.prim].rate-.05)FPV.kick=Math.min(1,FPV.kick+.5);
   const bob=Math.sin(me.phase)*.012*Math.min(1,me.moveAmt||0)*(1-(FPV.ads||0)*.8),ads=me.zoom&&WEAP[me.prim].ads&&me.reload<=0&&me.cur==='prim';
@@ -7970,5 +8165,5 @@ if(QL.sw&&!S.swTip&&!navigator.webdriver){S.swTip=1;save();setTimeout(()=>{const
 fpsBox();
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get twin(){return twin},get scene(){return scene},toMenu,endMatch,startCampo,BOTLOG,BSTAT,BOTD,get PLAN(){return PLAN},get DEFI(){return DEFI},siteEntrances,botNadeDir,nadePow,grenadeVel,botThrow,KPF,RUP,rupShot,rupField,rupBoard,FL,look,recoilKick,FPV,FP2,VM,GSOCK,get CAMZ(){return CAMZ},obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},get AREA(){return AREA},step(n,dt){for(let i=0;i<n;i++)update(dt||1/30)},get matchOver(){return matchOver},get prepT(){return prepT},inArea,chargesOf,x1Items,x1Toggle,openX1,cdHud,SUBMAPS,ITEM_CD,SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS},RIG,twin,rebuildModel,rigRebuild,rigPose,rigSockets,poseHero,hitParts,PRONE_EXT,AP,INSP,inspToggle,get time(){return time},toMenu,PERF,get renderer(){return renderer},get scene(){return scene}};
+window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get twin(){return twin},get scene(){return scene},toMenu,endMatch,startCampo,BOTLOG,BSTAT,BOTD,get PLAN(){return PLAN},get DEFI(){return DEFI},siteEntrances,botNadeDir,nadePow,grenadeVel,botThrow,KPF,RUP,rupShot,rupField,rupBoard,FL,look,recoilKick,FPV,FP2,VM,GSOCK,GRIP,GRIPT,SMF,MELG,MELV,get CAMZ(){return CAMZ},obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},get AREA(){return AREA},step(n,dt){for(let i=0;i<n;i++)update(dt||1/30)},get matchOver(){return matchOver},get prepT(){return prepT},inArea,chargesOf,x1Items,x1Toggle,openX1,cdHud,SUBMAPS,ITEM_CD,SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS},RIG,twin,rebuildModel,rigRebuild,rigPose,rigSockets,poseHero,hitParts,PRONE_EXT,AP,INSP,inspToggle,get time(){return time},toMenu,PERF,get renderer(){return renderer},get scene(){return scene}};
 }

@@ -92,9 +92,11 @@ body.eaBanOn:not(.desk):not(.gpad) #msg{transform:translateY(60px)}
 body.eaCam #eaBars{display:block}body.eaCam.eaCamIn #eaBars::before,body.eaCam.eaCamIn #eaBars::after{transform:none}
 body.eaCam #cross,body.eaCam #reddot,body.eaCam #scope,body.eaCam #nadePow,body.eaCam #eaCnt,body.eaCam #kcam{visibility:hidden}
 body.eaCam .ctl{opacity:.2!important}
+body.eaCam #keyHud{visibility:hidden}
+@media (max-height:500px){#eaFin b{font-size:22px}#eaFin small{font-size:10px}#eaFin span{font-size:12px}}
 body.eaEnd #load,body.eaEnd #end{display:none!important}
 #eaCut{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2}#eaCut.on{animation:eaCut .45s ease-out}@keyframes eaCut{0%{opacity:1}100%{opacity:0}}
-#eaFin{position:absolute;left:50%;top:calc(11vh + 6px);transform:translateX(-50%);text-align:center;pointer-events:none;z-index:3;opacity:0;transition:opacity .4s;white-space:nowrap}
+#eaFin{position:absolute;left:50%;bottom:calc(9vh + 10px + env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;pointer-events:none;z-index:3;opacity:0;transition:opacity .4s;white-space:nowrap}
 #eaFin.on{opacity:1}
 #eaFin small{display:block;font:700 12px "Chakra Petch",sans-serif;letter-spacing:.35em;color:#cfe}
 #eaFin b{display:block;font:900 italic 30px/1.1 "Chakra Petch",sans-serif;color:var(--fc,#ffd34a);text-shadow:0 0 12px var(--fc,#ffd34a),0 2px 0 #000}

@@ -1,14 +1,22 @@
 {
-  "name": "Arena Mini",
-  "short_name": "Arena Mini",
+  "id": "./",
+  "name": "Mini War",
+  "short_name": "Mini War",
+  "description": "Tiroteio de soldados contra alienígenas. Jogue contra bots ou com amigos pelo código da sala.",
+  "lang": "pt-BR",
+  "dir": "ltr",
   "start_url": "./",
+  "scope": "./",
   "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
   "background_color": "#071014",
   "theme_color": "#071014",
+  "categories": ["games", "entertainment"],
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

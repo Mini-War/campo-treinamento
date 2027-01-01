@@ -1,0 +1,13 @@
+# Cabeçalhos do Cloudflare Pages (não afeta o jogo em outros lugares).
+# assetlinks.json: prova para o Android que o app da Play Store é dono deste site (tira a barra do navegador).
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
+# service worker: o navegador precisa sempre conferir se mudou
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json

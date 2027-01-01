@@ -7,9 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#071014">
-<title>Arena Mini</title>
+<title>Mini War</title>
+<meta name="apple-mobile-web-app-title" content="Mini War">
+<meta name="description" content="Mini War: tiroteio de soldados contra alienígenas no navegador. Jogue contra bots ou com amigos.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
@@ -294,6 +296,7 @@
     <button class="btn g" id="mpInvite">Convidar amigos</button>
     <button class="btn g" id="cfgMenu">Sair para o menu</button>
   </div>
+  <p class="status" style="text-align:center;margin-top:8px"><a href="privacidade.html" target="_blank" rel="noopener" style="color:#9fdcff">Política de privacidade</a></p>
 </div></div>
 
 <!-- equipamentos (Plante a Bomba) -->
@@ -389,5 +392,9 @@
 <script src="js/nacar_data.js?v=202701010017"></script>
 <script src="js/ruptura_data.js?v=202701010017"></script>
 <script src="js/game.js?v=202701010017"></script>
+<script>
+/* app instalado (Google Play / tela inicial): service worker que sempre busca o código novo (ver sw.js) */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/[?&]nosw/.test(location.search))addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){})});
+</script>
 </body>
 </html>

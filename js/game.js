@@ -5665,8 +5665,8 @@ function hostListen(peer){
 // ---- convite por link ----
 function inviteUrl(){const u=new URL(location.href);u.search='';u.hash='';const q=new URLSearchParams();q.set('sala',NET.code);const ph=QS.get('peer');if(ph)q.set('peer',ph);return u.origin+u.pathname+'?'+q.toString()}
 async function shareInvite(){
-  const url=inviteUrl(),text='Entra na minha sala no Arena Mini! Código '+NET.code;
-  try{if(navigator.share){await navigator.share({title:'Arena Mini',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const url=inviteUrl(),text='Entra na minha sala no Mini War! Código '+NET.code;
+  try{if(navigator.share){await navigator.share({title:'Mini War',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);sub('Link copiado! Cole no WhatsApp para seus amigos.',2.5);$('lobNote').textContent='Link copiado! Cole no WhatsApp.'}catch(e){prompt('Copie o link da sala:',url)}
 }
 // ---- caiu a conexão: reconectar ou virar o anfitrião ----

@@ -29,7 +29,7 @@
 
 <h2>Resumo</h2>
 <ul>
-  <li><b>Não tem cadastro nem login.</b> Você não precisa informar e-mail, telefone ou nome verdadeiro.</li>
+  <li><b>Conta é opcional.</b> Você pode jogar como convidado ou entrar com a sua conta Google para guardar o progresso na nuvem. Não pedimos telefone, endereço nem documento.</li>
   <li><b>Não tem anúncios</b> e <b>não tem ferramentas de rastreamento ou estatísticas</b> (analytics).</li>
   <li><b>Não tem compras com dinheiro de verdade.</b> As moedas do jogo (ouro e diamantes) são só do jogo.</li>
   <li>Não pedimos acesso a câmera, microfone, localização, contatos ou fotos.</li>
@@ -37,10 +37,15 @@
 </ul>
 
 <h2>1. O que fica guardado no seu aparelho</h2>
-<p>O jogo guarda no próprio aparelho (no "armazenamento local" do navegador/app) as suas configurações e o seu progresso: apelido que você escolheu, personagens, visual, nível, moedas do jogo, missões, controles, mira, som e qualidade gráfica. Isso <b>não é enviado para nós</b>. Se você limpar os dados do app ou do navegador, ou desinstalar o app, essas informações são apagadas.</p>
+<p>O jogo guarda no próprio aparelho (no "armazenamento local" do navegador/app) as suas configurações e o seu progresso: apelido que você escolheu, personagens, visual, nível, moedas do jogo, missões, controles, mira, som e qualidade gráfica. Se você não entrar numa conta, isso <b>não é enviado para nós</b>. Se entrar, uma cópia vai para a nuvem (item 2). Se você limpar os dados do app ou do navegador, ou desinstalar o app, essas informações são apagadas.</p>
 <p>Para abrir mais rápido, o jogo também guarda no aparelho cópias dos arquivos do próprio jogo (modelos 3D, imagens e código). Isso não contém dados seus.</p>
 
-<h2>2. Jogar online com amigos</h2>
+<h2>2. Conta (opcional): Google ou convidado</h2>
+<p>Se você tocar em <b>"Entrar com Google"</b>, o Google nos informa o seu <b>e-mail</b>, o seu <b>nome</b> e a <b>foto</b> da conta Google, e um número que identifica a sua conta. Não recebemos a sua senha do Google. Se tocar em <b>"Jogar como convidado"</b>, criamos uma conta anônima, sem e-mail nem nome, ligada só a este aparelho.</p>
+<p>Com a conta, guardamos no nosso banco de dados (serviço <b>Supabase</b>, servidores no Brasil, em São Paulo): apelido, nível, XP, moedas e diamantes do jogo, itens comprados e equipados, missões resgatadas, número de partidas, vitórias e abates, configurações (controles, mira, som, gráficos) e um extrato das mudanças de moedas (para evitar trapaça). Usamos isso <b>só para o jogo funcionar</b>: guardar o seu progresso, levar para outro aparelho, evitar trapaça e, quando existir, mostrar ranking e lista de amigos (no ranking aparecem só apelido, foto de personagem, nível e números de partidas; o e-mail nunca aparece para outros jogadores).</p>
+<p id="apagar">Você pode <b>apagar a conta</b> quando quiser, no jogo: <b>Perfil → Apagar minha conta</b>. Isso apaga na hora todos os dados dela no nosso banco. Também pode pedir pelo contato abaixo.</p>
+
+<h2>3. Jogar online com amigos</h2>
 <p>No modo online, os aparelhos dos jogadores se conectam <b>diretamente entre si</b> (conexão "ponto a ponto", tecnologia WebRTC). Para isso funcionar:</p>
 <ul>
   <li>O jogo usa um servidor público de apresentação do <b>PeerJS</b> (<code>0.peerjs.com</code>) que só ajuda os aparelhos a se encontrarem pelo código da sala.</li>
@@ -51,25 +56,27 @@
 </ul>
 <p>Dica: use um apelido que não seja o seu nome completo.</p>
 
-<h2>3. Serviços de terceiros</h2>
+<h2>4. Serviços de terceiros</h2>
 <ul>
   <li><b>Cloudflare</b> hospeda o site do jogo. Como todo servidor de internet, pode registrar dados técnicos de acesso (como endereço IP, tipo de aparelho e horário) por segurança. Veja a política da Cloudflare: <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">cloudflare.com/privacypolicy</a>.</li>
   <li><b>Google Fonts</b> fornece a fonte de letra do jogo; ao carregar a fonte, o seu aparelho se conecta aos servidores do Google. Política do Google: <a href="https://policies.google.com/privacy" rel="noopener">policies.google.com/privacy</a>.</li>
-  <li><b>PeerJS</b> e <b>STUN do Google</b>, explicados no item 2.</li>
+  <li><b>Supabase</b> guarda as contas e o progresso (item 2), em servidores na região de São Paulo. Política: <a href="https://supabase.com/privacy" rel="noopener">supabase.com/privacy</a>.</li>
+  <li><b>Login do Google</b>, só se você escolher entrar com Google. Política do Google: <a href="https://policies.google.com/privacy" rel="noopener">policies.google.com/privacy</a>.</li>
+  <li><b>PeerJS</b> e <b>STUN do Google</b>, explicados no item 3.</li>
   <li>O <b>narrador</b> usa a voz de leitura do próprio aparelho (pode ser desligado nas Configurações).</li>
   <li>O botão <b>Convidar</b> só compartilha o link da sala quando você toca nele, usando o compartilhamento do seu aparelho (por exemplo, WhatsApp).</li>
 </ul>
 
-<h2>4. Crianças</h2>
-<p>O jogo não pede nem coleta de propósito dados pessoais de ninguém, incluindo crianças. O modo online permite jogar com outras pessoas pelo código da sala; recomendamos que crianças joguem online com a supervisão de um adulto.</p>
+<h2>5. Crianças</h2>
+<p>O jogo pode ser jogado sem conta (convidado). O login com Google segue as regras de idade da conta Google. O modo online permite jogar com outras pessoas pelo código da sala; recomendamos que crianças joguem online com a supervisão de um adulto.</p>
 
-<h2>5. Seus direitos (LGPD)</h2>
-<p>Como não temos contas nem guardamos seus dados pessoais em servidor, não há um perfil seu com a gente. Seus dados de jogo ficam no seu aparelho e você pode apagá-los a qualquer momento limpando os dados do app/navegador. Se tiver dúvidas, fale com a gente pelo contato abaixo.</p>
+<h2>6. Seus direitos (LGPD)</h2>
+<p>Você pode ver, corrigir (o apelido, no Perfil) e apagar os seus dados. Para apagar tudo: <b>Perfil → Apagar minha conta</b>, ou peça pelo contato abaixo. Base legal: execução do serviço que você pediu (guardar o seu progresso) e legítimo interesse para evitar trapaça. Os dados ficam guardados enquanto a conta existir. Sem conta, seus dados de jogo ficam só no aparelho.</p>
 
-<h2>6. Mudanças nesta política</h2>
-<p>Se o jogo mudar (por exemplo, se um dia tiver contas ou anúncios), esta página será atualizada antes, com a nova data no topo.</p>
+<h2>7. Mudanças nesta política</h2>
+<p>Se o jogo mudar (por exemplo, se um dia tiver anúncios ou compras), esta página será atualizada antes, com a nova data no topo.</p>
 
-<h2>7. Contato</h2>
+<h2>8. Contato</h2>
 <p>Responsável: <b>[NOME DO RESPONSÁVEL]</b><br>E-mail: <b>[SEU E-MAIL DE CONTATO]</b></p>
 
 <hr>
@@ -79,17 +86,19 @@
 <p class="muted">Last updated: January 1, 2027</p>
 <p>Mini War is a browser shooter (soldiers vs. aliens) that is also available as an Android app.</p>
 <ul>
-  <li><b>No accounts or login.</b> We do not ask for your email, phone number or real name.</li>
+  <li><b>Accounts are optional.</b> Play as a guest or sign in with Google to save your progress in the cloud.</li>
   <li><b>No ads, no analytics or tracking tools, no real-money purchases.</b> In-game gold and diamonds have no real value.</li>
   <li>No access to camera, microphone, location, contacts or photos.</li>
   <li>We do not sell or share personal data.</li>
 </ul>
 <h2>Data stored on your device</h2>
-<p>Your settings and progress (chosen nickname, characters, look, level, in-game currency, missions, controls) are saved only in your device's local storage and are not sent to us. Game files (3D models, images, code) are also cached on the device so the game loads faster. Clearing the app/browser data or uninstalling removes everything.</p>
+<p>Your settings and progress are saved in your device's local storage; without an account they are not sent to us. Game files (3D models, images, code) are also cached on the device so the game loads faster. Clearing the app/browser data or uninstalling removes everything.</p>
+<h2>Account (optional)</h2>
+<p>If you sign in with Google, Google shares your email, name, profile picture and an account ID with us (never your password). Guest accounts are anonymous. With an account we store, on Supabase servers in São Paulo (Brazil): nickname, level, XP, in-game currency, items, missions, match stats, settings and a log of currency changes (anti-cheat). This is used only to run the game (save and sync progress, prevent cheating, and future leaderboards/friends showing only nickname, level and stats; your email is never shown to other players). You can delete your account at any time in Profile → Delete my account, which immediately deletes all its data, or ask us by email.</p>
 <h2>Online play</h2>
 <p>Online matches use direct peer-to-peer connections (WebRTC). The public PeerJS signaling server (<code>0.peerjs.com</code>) helps devices find each other by room code, and Google STUN servers (<code>stun.l.google.com</code>) help establish the connection. Other players in the room and these servers can see your device's IP address. Other players see your nickname, character and gameplay. There is only a quick chat with preset phrases (no free text or voice chat). If you create a public room, its name, mode, map and player count are listed for other players on our server (Cloudflare) and removed about 30 seconds after the host stops refreshing it.</p>
 <h2>Third parties</h2>
-<p>Cloudflare (hosting, may keep technical access logs such as IP address for security), Google Fonts (font loading), PeerJS and Google STUN (online play). The narrator uses your device's built-in text-to-speech. The Invite button only shares the room link when you tap it.</p>
+<p>Supabase (accounts and saved progress), Google Sign-In (only if you choose it), Cloudflare (hosting, may keep technical access logs such as IP address for security), Google Fonts (font loading), PeerJS and Google STUN (online play). The narrator uses your device's built-in text-to-speech. The Invite button only shares the room link when you tap it.</p>
 <h2>Children</h2>
 <p>We do not knowingly collect personal data from anyone, including children. We recommend adult supervision for online play.</p>
 <h2>Contact</h2>

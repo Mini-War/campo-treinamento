@@ -49,7 +49,7 @@
   const espera = (p, ms) => Promise.race([p, new Promise((_, e) => setTimeout(() => e(new Error('tempo esgotado')), ms || 15000))]);
   async function rpc(nome, args) {
     const { data, error } = await espera(API.sb.rpc(nome, args || {}));
-    if (error) { const e = new Error(error.message || 'erro'); e.servidor = /^[0-9A-Z]{5}$/.test(error.code || ''); throw e }
+    if (error) { const e = new Error(error.message || 'erro'); e.servidor = /^[0-9A-Z]{5}$/.test(error.code || ''); e.code = error.code || ''; throw e }
     return data;
   }
 
@@ -121,6 +121,20 @@
     return { lvl: P.lvl, xp: P.xp, gold: P.gold, dia: P.dia, games: P.games, wins: P.wins, kills: P.kills, itens: it, eq: P.eq };
   }
 
+  // pacote da loja (coleção com desconto). Precisa do 0006_pacotes.sql no Supabase. Se ele ainda não foi colado,
+  // compra item por item pelo preço normal (o servidor cobra o preço cheio e o saldo do jogo é corrigido pelo servidor).
+  async function comprarPacote(d) {
+    try { return await rpc('mw_comprar_pacote', { pacote: d.pacote }) }
+    catch (err) {
+      const falta = err.code === 'PGRST202' || err.code === '42883' || /could not find the function|schema cache|does not exist/i.test(err.message || '');
+      if (!falta) throw err;
+      console.warn('[conta] mw_comprar_pacote não existe ainda (cole o 0006_pacotes.sql): comprando item por item');
+      let st = null;
+      for (const [tipo, item] of (d.itens || [])) { try { st = await rpc('mw_comprar', { tipo, item, nivel: 0 }) } catch (e2) { if (!e2.servidor) throw e2; console.warn('[conta] item do pacote recusado:', item, e2.message) } }
+      return st;
+    }
+  }
+
   // ---------- sincronizar ----------
   let rodando = false, deNovo = false, primeira = true;
   async function sync() {
@@ -139,6 +153,7 @@
           const d = e.d;
           if (e.t === 'partida') st = await rpc('mw_partida', { p: { id: e.id, vitoria: d.vitoria, abates: d.abates, extra: d.extra, modo: d.modo } });
           else if (e.t === 'compra') st = await rpc('mw_comprar', { tipo: d.tipo, item: d.item, nivel: d.nivel | 0 });
+          else if (e.t === 'pacote') st = await comprarPacote(d);
           else if (e.t === 'missao') st = await rpc('mw_missao', { dia: iso(d.dia), vaga: d.vaga, xp: d.xp, ouro: d.ouro });
           else if (e.t === 'bonus') st = await rpc('mw_missao', { dia: iso(d.dia), vaga: 9 });
         } catch (err) { if (!err.servidor) throw err; corrigir = true; console.warn('[conta] recusado:', e.t, err.message) }

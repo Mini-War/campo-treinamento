@@ -96,16 +96,19 @@
   <img id="mLogo" src="img/logo.png" alt="Mini War">
   <div id="mTop">
     <button class="mprof" id="mProf" type="button"><img id="mAv" alt=""><div class="mpi"><b id="mName">Jogador</b><span id="mLvl">Nível 1</span><i class="xpbar"><i id="mXp"></i></i></div></button>
-    <button class="mbtn sm" id="mMiss" type="button">Missões diárias<em id="mMissN"></em></button>
+    <div class="mrow2"><button class="mbtn sm" id="mMiss" type="button">Missões diárias<em id="mMissN"></em></button><button class="mbtn sm" id="mHub" type="button" aria-label="Menu: armas, itens, mochila, visual, personagens e loja" aria-expanded="false" aria-controls="mLeft"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   </div>
   <div id="mCur"><span class="cur gold"><i>●</i><b id="mGold">0</b></span><span class="cur dia"><i>◆</i><b id="mDia">0</b></span><button class="hb" id="mCfg" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button></div>
   <div id="rot">Dica: gire o celular para deitado.</div>
-  <div id="mLeft">
-    <button class="mbtn" id="mLooks" type="button">Visual</button>
+  <div id="mlTags" aria-hidden="true"></div>
+  <div id="mLeft" hidden>
+    <button class="mbtn" id="mArmsB" type="button">Armas · azul</button>
+    <button class="mbtn" id="mArmsR" type="button">Armas · vermelho</button>
+    <button class="mbtn" id="mEquip" type="button">Itens</button>
     <button class="mbtn" id="mBag" type="button">Mochila</button>
-    <button class="mbtn" id="mShop" type="button">Loja</button>
+    <button class="mbtn" id="mLooks" type="button">Visual</button>
     <button class="mbtn" id="mChars" type="button">Personagens</button>
-    <button class="mbtn" id="mEquip" type="button">Equipamentos</button>
+    <button class="mbtn" id="mShop" type="button">Loja</button>
   </div>
   <div id="mChar">
     <div class="chpick b"><button class="arw" id="chPrev" aria-label="Soldado anterior">‹</button><div><em>Lado azul</em><b id="chName">Soldado</b><span id="mAbil"></span></div><button class="arw" id="chNext" aria-label="Próximo soldado">›</button></div>
@@ -202,6 +205,18 @@
   <div class="cgrid" id="pShopG"></div>
   <div class="acts"><button class="btn g pback" type="button">Voltar</button></div>
 </div></div>
+
+<!-- armas de um lado (soldado ou alienígena) e as skins delas (js/menu_loja.js) -->
+<div class="ov" id="pArms"><div class="card wide">
+  <h2 id="armsT">Armas</h2>
+  <p class="whint" id="armsH">Escolha a arma e a skin. Só muda o visual.</p>
+  <div id="armsW" class="armsw"></div>
+  <div id="armsTop"></div>
+  <div class="cgrid" id="armsG"></div>
+  <div class="acts"><button class="btn g pback" type="button">Voltar</button></div>
+</div></div>
+<!-- abas das telas do menu (aparecem por cima quando uma delas está aberta) -->
+<div id="hubBar" role="tablist" aria-label="Telas do menu"><button type="button" id="hubX" class="hubx" aria-label="Voltar ao menu">‹</button><div id="hubTabs"></div><span class="hubcur"><span class="cur gold"><i>●</i><b id="hubGold">0</b></span><span class="cur dia"><i>◆</i><b id="hubDia">0</b></span></span></div>
 
 <!-- mochila -->
 <div class="ov" id="pBag"><div class="card wide">
@@ -433,6 +448,7 @@
 <script src="js/shared_armas.js?v=202701012258"></script>
 <script src="js/shared_colisao.js?v=202701012258"></script>
 <script src="js/shared_tiro.js?v=202701012258"></script>
+<script src="js/menu_loja.js?v=202701012258"></script>
 <script src="js/efeitos_abate.js?v=202701012258"></script>
 <script src="js/game.js?v=202701012258"></script>
 <script src="js/social.js?v=202701012258"></script>

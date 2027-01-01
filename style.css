@@ -710,3 +710,95 @@ body.rngrun #rngHud{display:flex}
 .rngopts .opt>span{min-width:170px;color:#cfe3e6;font-size:14px}
 body.ovopen #campoBar{display:none!important}
 .pgrp .brow{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+
+/* ===== menu interativo (js/menu_loja.js): objetos clicáveis, abas das telas, menu ☰, altar do X1 e loja nova ===== */
+canvas.mlcv{position:static!important;inset:auto!important;display:block;z-index:auto}
+.mrow2{display:flex;gap:8px;align-items:center}
+#mHub{min-width:44px;padding:0 10px;display:grid;place-items:center;opacity:.8}
+#mHub:hover,#mHub[aria-expanded="true"]{opacity:1}
+#mLeft{top:calc(max(10px,env(safe-area-inset-top)) + 124px);bottom:auto;grid-template-columns:1fr;width:auto;min-width:190px;z-index:4;background:rgba(6,14,18,.92);border:2px solid rgba(255,191,60,.5);border-radius:12px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+#mLeft[hidden]{display:none}
+#mLeft .mbtn{min-height:42px;text-align:left}
+#mArmsB{color:#8fd0ff}#mArmsR{color:#ff9ab8}
+@media(max-height:460px){#mLeft{top:calc(max(8px,env(safe-area-inset-top)) + 100px);gap:4px;padding:6px}#mLeft .mbtn{min-height:36px;font-size:13px}}
+.mprof{position:relative}
+.mprof::after{content:"✎";position:absolute;left:46px;top:44px;width:20px;height:20px;border-radius:50%;background:var(--amb);color:#1d1400;font-size:12px;line-height:20px;text-align:center;font-weight:700}
+@media(max-height:460px){.mprof::after{left:36px;top:34px}}
+/* etiquetas dos objetos: ponto pulsando sempre (discreto); o nome aparece ao passar o mouse, na dica ou nos primeiros segundos no celular */
+#mlTags{position:absolute;inset:0;pointer-events:none!important;overflow:hidden;z-index:0}
+.mltag{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.mltag i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#7fd0ff;box-shadow:0 0 8px 2px rgba(80,180,255,.7);opacity:.55;animation:mlDot 2.4s ease-in-out infinite}
+.mltag.red i{background:#ff8ac0;box-shadow:0 0 8px 2px rgba(255,80,160,.7)}.mltag.gold i{background:#ffd36a;box-shadow:0 0 8px 2px rgba(255,190,60,.7)}
+.mltag span{position:absolute;left:0;bottom:10px;transform:translateX(-50%) translateY(4px);white-space:nowrap;font:700 13px "Chakra Petch",sans-serif;color:#fff;background:rgba(6,14,20,.78);border:1px solid rgba(127,208,255,.6);border-radius:10px;padding:2px 9px;opacity:0;transition:opacity .2s,transform .2s}
+.mltag.red span{border-color:rgba(255,138,192,.7)}.mltag.gold span{border-color:rgba(255,211,106,.8);color:#ffd36a}
+.mltag.on span,body.mltagall .mltag span{opacity:1;transform:translateX(-50%) translateY(0)}
+body.mltagall .mltag span{opacity:.85}
+@keyframes mlDot{0%,100%{transform:scale(.8);opacity:.35}50%{transform:scale(1.15);opacity:.75}}
+@media (prefers-reduced-motion:reduce){.mltag i{animation:none}}
+body.mlhover #look{cursor:pointer}
+/* telas abertas pelos objetos: painel do lado (deitado) ou embaixo (em pé); o cenário continua aparecendo e dá para tocar em outro objeto */
+#hubBar{position:fixed;left:0;right:0;top:0;z-index:8;display:none;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));background:linear-gradient(180deg,rgba(4,10,14,.92),rgba(4,10,14,.72));border-bottom:1px solid rgba(255,191,60,.35)}
+body.hub #hubBar{display:flex}
+body.hub.inmenu #hubBar{display:flex}
+.hubx{flex:none;width:42px;height:42px;border-radius:50%;border:2px solid var(--amb);background:rgba(20,14,4,.6);color:var(--amb);font:700 26px/1 "Chakra Petch",sans-serif;cursor:pointer;padding:0 0 3px}
+#hubTabs{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#hubTabs::-webkit-scrollbar{display:none}
+.hubt{flex:none;font:700 14px "Chakra Petch",sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:2px solid rgba(255,191,60,.35);background:rgba(8,20,24,.7);color:#eaf6f8;cursor:pointer;white-space:nowrap}
+.hubt.sb{border-color:rgba(91,184,255,.55)}.hubt.sr{border-color:rgba(255,107,91,.55)}
+.hubt.sel{background:var(--amb);border-color:var(--amb);color:#1d1400}
+.hubcur{flex:none;display:flex;gap:6px}.hubcur .cur{min-height:34px;font-size:15px;padding:2px 10px 2px 6px}
+body.hub .ov.show:not(#menu){background:transparent;pointer-events:none;padding:0;overflow:hidden}
+body.hub .ov.show:not(#menu)>.card{pointer-events:auto;position:absolute;right:0;top:0;bottom:0;margin:0;width:min(58vw,860px);max-width:none;border-radius:0;border:none;border-left:2px solid rgba(255,191,60,.45);background:linear-gradient(160deg,rgba(14,34,40,.95),rgba(8,18,22,.97));overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(max(6px,env(safe-area-inset-top)) + 62px) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) 16px;animation:mlIn .28s ease-out}
+body.hub .ov.show:not(#menu)>.card>h2{font-size:20px}
+body.hub .ov.show:not(#menu) .acts .pback,body.hub #equipBack{display:none}
+body.hub .cgrid{max-height:none;overflow:visible}
+@keyframes mlIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+@media(max-aspect-ratio:1/1){
+  body.hub .ov.show:not(#menu)>.card{left:0;right:0;top:auto;height:60vh;width:auto;border-left:none;border-top:2px solid rgba(255,191,60,.45);border-radius:16px 16px 0 0;padding:12px 12px max(12px,env(safe-area-inset-bottom));animation-name:mlUp}
+  .hubcur{display:none}
+}
+@keyframes mlUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media(max-height:460px){#hubBar{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}.hubt{min-height:34px;font-size:13px;padding:0 10px}.hubx{width:36px;height:36px;font-size:22px}body.hub .ov.show:not(#menu)>.card{padding-top:calc(max(4px,env(safe-area-inset-top)) + 50px)}body.hub .ov.show:not(#menu)>.card>h2{display:none}}
+/* tela Armas */
+.armsw{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.armw{flex:none;display:grid;justify-items:center;gap:2px;width:112px;padding:4px;border-radius:10px;border:2px solid rgba(255,191,60,.3);background:rgba(13,31,36,.8);color:#eaf6f8;font:600 12px "Chakra Petch",sans-serif;cursor:pointer}
+.armw canvas{width:100px!important;height:43px!important}.armw.sel{border-color:var(--cy);background:rgba(20,60,70,.85)}
+#armsTop .gsktop{margin:4px 0}#armsTop canvas{width:min(360px,100%)!important;height:auto!important;aspect-ratio:360/150}
+.gskinfo .armsn{font-size:13px!important;color:#9fdcff!important}
+/* fotos dos itens no lugar das letras */
+.swatch.mlthumb{background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.1),rgba(0,0,0,.25))!important;padding:0;overflow:hidden}
+.swatch.mlthumb canvas{width:100%!important;height:100%!important}
+.swatch.big{width:84px;height:84px;border-radius:12px}
+.ccard.mlc{border-color:var(--rc);box-shadow:0 0 12px -3px var(--rg),inset 0 -26px 30px -28px var(--rc);background:radial-gradient(ellipse at 50% 28%,rgba(255,255,255,.08),rgba(0,0,0,0) 60%),linear-gradient(160deg,#173a40,#0d1f24)}
+.ccard.mlc .tier{text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:800}.ccard.mlc b{color:#fff;font-size:15px}
+.ccard.mlc.r-apice{animation:gskApice 3s linear infinite}
+/* loja: destaque + ofertas do dia */
+#pShopG.mldest{display:block}
+.mlshop{display:grid;gap:12px}
+.mlfeat{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;border-radius:16px;padding:12px;border:2px solid var(--c1);background:linear-gradient(135deg,var(--c2),#060a12);background:radial-gradient(ellipse at 25% 40%,color-mix(in srgb,var(--c1) 45%,transparent),transparent 65%),linear-gradient(135deg,var(--c2),#060a12);box-shadow:0 0 24px -6px var(--c1);overflow:hidden}
+.mlfeat::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.03) 0 12px,transparent 12px 24px);pointer-events:none}
+.mlart{position:relative;display:grid;place-items:center;min-height:150px}
+.mlart canvas.mlbig{width:100%!important;height:auto!important;aspect-ratio:520/220;filter:drop-shadow(0 8px 16px rgba(0,0,0,.6))}
+.mlart .swatch{width:140px;height:140px}
+.mlfinf{position:relative;display:grid;gap:6px;align-content:start}
+.mlfinf h3{margin:0;font-size:26px;line-height:1.05;color:#fff;text-shadow:0 0 12px var(--c1)}
+.mltag2{font-style:normal;font-weight:800;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--c3)}
+.mlitems{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mlit{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center;background:rgba(0,0,0,.3);border:1px solid var(--rc);border-radius:10px;padding:4px}
+.mlit .swatch{grid-row:span 2;width:40px;height:40px;border-radius:8px}.mlit b{font-size:12px;color:#fff;line-height:1.1}.mlit small{font-size:10px;color:#bcd;line-height:1.1}
+.mlit.own{opacity:.6}
+.mlprice{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}.mlprice s{color:#9ab;font-size:14px}.mlprice b{font-size:22px;color:#ffd36a}.mlprice small{flex-basis:100%;font-size:11px;color:#bcd}
+.mloff{font-style:normal;font-weight:800;background:#ff3b5c;color:#fff;border-radius:6px;padding:1px 6px;font-size:13px}
+.mlbuy{justify-self:start;min-width:180px}
+.mltimer{font-size:12px;color:#cfe3e6;font-variant-numeric:tabular-nums}
+.mlhd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.mlhd b{font-size:18px;color:var(--amb)}
+.mloffers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mloffers .gskpv{width:100%!important;height:auto!important;aspect-ratio:200/84}
+@media(max-width:700px){.mlfeat{grid-template-columns:1fr}.mloffers{grid-template-columns:repeat(2,minmax(0,1fr))}.mlitems{grid-template-columns:1fr 1fr}}
+body.hub .mlfeat{grid-template-columns:1fr}
+@media(min-width:1500px){body.hub .mlfeat{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+@media(max-aspect-ratio:1/1){#menu #rot{top:calc(max(10px,env(safe-area-inset-top)) + 150px)}}
+@media(max-aspect-ratio:1/1){.mltag span{font-size:11px;padding:1px 7px}}
+body.hub #pShopT{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}body.hub #pShopT::-webkit-scrollbar{display:none}body.hub #pShopT button{flex:none}
+@media(max-aspect-ratio:1/1){body.hub #armsTop canvas{width:min(220px,55%)!important}body.hub .ov.show:not(#menu)>.card>h2{font-size:17px}body.hub .ov.show:not(#menu) .whint{font-size:12px}}
+@media(max-aspect-ratio:1/1){#mChar{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 96px);left:50%}#mModeSel{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 168px)}}

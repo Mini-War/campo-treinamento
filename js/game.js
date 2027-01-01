@@ -592,7 +592,7 @@ function buildTower(){
 
 /* ----- cenário do menu (feito no Blender) ----- */
 function buildMenuScene(){
-  clearWorld();mapName='menu';BOUNDS={x:10,z:10};amb.intensity=.35;hemi.intensity=.7;
+  clearWorld();mapName='menu';BOUNDS={x:10,z:10};MENU.props=[];amb.intensity=.35;hemi.intensity=.7;
   scene.background=new T.Color(0x05080c);scene.fog=new T.Fog(0x05080c,14,40);
   box(0,-1,0,30,1,30,null,{nomesh:true});
   // hangar da Estação Kepler: lado azul (soldado) à esquerda, lado vermelho (alienígena) à direita, janela para a Lua no fundo
@@ -634,13 +634,14 @@ function buildMenuScene(){
     [20,'w1',-2.7,-2.2,3.1,0],[20,'w2',-4.6,-3.3,2.4,.35],[20,'w0',-6.4,-2.1,2.6,.7],[20,'w4',-3.6,-5.4,3.4,0],[20,'w4',-7.4,-1,3.4,0],
     [20,'w5',-4.1,-.4,1.5,-.25],[20,'w7',-5.9,-.8,1.3,.5],
     [21,'w0',2.7,-2.2,3.1,0],[21,'w1',4.8,-3.3,1.9,-.3],[21,'w2',6.5,-2,1.45,-.6],[21,'w4',3.6,-5.4,3.4,0],[21,'w4',7.4,-1,3.4,0],
-    [21,'w7',4.1,-.4,1.05,.25],[21,'w5',6,-1,1.1,-.5]])kProp(fi,n,x,0,z,{h,ry});
+    [21,'w7',4.1,-.4,1.05,.25],[21,'w5',6,-1,1.1,-.5]])MENU.props.push([fi+':'+n,kProp(fi,n,x,0,z,{h,ry})]);
   // drones flutuando
   MENU.drones=[[20,'w6',-3.2,2.6,-1.2],[21,'w6',3.2,2.6,-1.2]].map(([fi,n,x,y,z])=>{const g=kProp(fi,n,x,y,z,{h:.55});g.userData.base=[x,y,z];return g});
   // nave cruzando o céu de vez em quando
   MENU.ship=kProp(2,'w0',-40,9,-15,{h:2.6,ry:-Math.PI/2});
+  if(window.MenuLoja)try{MenuLoja.build()}catch(e){console.warn(e)}   // objetos clicáveis, altar do X1 e terminal da loja (js/menu_loja.js)
 }
-const MENU={drones:[],ship:null,t:0};
+const MENU={drones:[],ship:null,t:0,props:[]};
 function menuTick(dt,t){if(mapName!=='menu')return;for(const [i,g] of MENU.drones.entries()){const b=g.userData.base;g.position.set(b[0]+Math.sin(t*.6+i)*.35,b[1]+Math.sin(t*1.7+i*2)*.12,b[2]+Math.cos(t*.5+i)*.25);g.rotation.y=Math.sin(t*.4+i)*.6}
   if(MENU.ship){const k=((t*.035)%1.4);MENU.ship.position.set(-34+k*50,8.5+Math.sin(t*.3)*.4,-15.5);MENU.ship.visible=k<1.25}}
 /* ----- praia (mapa original de 3 rotas) ----- */
@@ -6737,7 +6738,7 @@ function visuals(dt,t){
     if(!(KCAM.t>0&&KCAM.f))KCAM.p=null;
     document.body.classList.toggle('spec',!!(mode&&!me.alive&&SPEC.f&&!(KCAM.t>0&&KCAM.f)));
   }else{
-    camera.position.set(Math.sin(t*.12)*.35,1.7+Math.sin(t*.17)*.06,4.9);camera.lookAt(0,1.2,-.6);
+    if(!(window.MenuLoja&&MenuLoja.cam(camera,t,dt))){camera.position.set(Math.sin(t*.12)*.35,1.7+Math.sin(t*.17)*.06,4.9);camera.lookAt(0,1.2,-.6)}
   }
   aimTrajectory();
   // mira
@@ -7054,10 +7055,11 @@ function renderChars(){
     else{btn.textContent='Comprar '+priceTxt(ci);btn.addEventListener('click',()=>{if(!pay(ci)){sub('Moedas insuficientes',1.4);return}P.own.chars.push(id);save();mwEv('compra',{tipo:'chars',item:id,nivel:0});sfx.pick();useChar(id);me.char=id;rebuildModel(me);renderChars();renderTop()})}
     b.append(im,sdl,n,d,btn);g.append(b)}
 }
-let shopTab='wing';
+let shopTab='dest';
 function renderShop(){
-  const tabs=$('pShopT');tabs.textContent='';for(const [k,l] of [['wing','Asas'],['hat','Cabeças'],['sword','Espadas'],['gsk','Skins de arma'],['perk','Habilidades']]){const b=document.createElement('button');b.type='button';b.textContent=l;if(shopTab===k)b.className='sel';b.addEventListener('click',()=>{shopTab=k;renderShop()});tabs.append(b)}
-  $('gskTop').hidden=true;if(shopTab==='gsk'){$('pShopH').textContent='Só muda o visual da arma (todo mundo vê, também online). Escolha a arma, compre e toque em Usar.';renderGsk();return}
+  const ML=window.MenuLoja;if(!ML&&shopTab==='dest')shopTab='wing';
+  const tabs=$('pShopT');tabs.textContent='';for(const [k,l] of (ML?[['dest','Destaque']]:[]).concat([['gsk','Skins de arma'],['wing','Asas'],['hat','Cabeças'],['sword','Espadas']],ML?[['fin','Finalizações'],['anun','Anúncio de abates']]:[],[['perk','Habilidades']])){const b=document.createElement('button');b.type='button';b.textContent=l;if(shopTab===k)b.className='sel';b.addEventListener('click',()=>{shopTab=k;renderShop()});tabs.append(b)}
+  $('gskTop').hidden=true;if(ML&&ML.shopTab(shopTab,$('pShopG'),$('pShopH')))return;if(shopTab==='gsk'){$('pShopH').textContent='Só muda o visual da arma (todo mundo vê, também online). Escolha a arma, compre e toque em Usar.';renderGsk();return}
   const g=$('pShopG');g.textContent='';$('pShopH').textContent=shopTab==='perk'?'Cada compra melhora a habilidade: Comum, Raro, Épico e Lendário. Coloque na Mochila para usar.':'Depois de comprar, coloque no Visual.';
   if(shopTab==='perk'){for(const k in PERKS){const p=PERKS[k],t=P.own.perks[k],next=t==null?0:t+1,c=document.createElement('div');c.className='ccard';
       const n=document.createElement('b');n.textContent=p.n;const r=document.createElement('em');r.className='tier';r.textContent=t==null?'Não tem':TIERS[t];r.style.color=t==null?'#9bb':TIER_COL[t];
@@ -7067,7 +7069,7 @@ function renderShop(){
       c.append(n,r,d,btn);g.append(c)}return}
   const T_=shopTab==='wing'?WINGS:shopTab==='hat'?HATS:SWORDS;
   for(const k in T_){const it=T_[k],own=P.own[shopTab].includes(k)||(shopTab==='sword'&&k==='ciano'),c=document.createElement('div');c.className='ccard';
-    const sw=document.createElement('i');sw.className='swatch';sw.style.background=shopTab==='sword'?'#'+it.c.toString(16).padStart(6,'0'):'#2b3a40';sw.textContent=shopTab==='sword'?'':it.n[0];
+    const sw=document.createElement('i');sw.className='swatch';sw.style.background=shopTab==='sword'?'#'+it.c.toString(16).padStart(6,'0'):'#2b3a40';sw.textContent=shopTab==='sword'?'':it.n[0];if(ML)ML.thumbInto(sw,shopTab,k);
     const n=document.createElement('b');n.textContent=it.n;const btn=document.createElement('button');btn.type='button';btn.className='btn sm'+(own?' g':'');
     if(own){btn.textContent='Já é seu';btn.disabled=true}else{btn.textContent='Comprar '+priceTxt(it);btn.addEventListener('click',()=>{if(!pay(it)){sub('Moedas insuficientes',1.4);return}P.own[shopTab].push(k);save();mwEv('compra',{tipo:shopTab,item:k,nivel:0});sfx.pick();renderShop();renderTop()})}
     c.append(sw,n,btn);g.append(c)}
@@ -7078,7 +7080,7 @@ const GPV={sc:null,cam:null,rt:null,piv:null,mdl:{},img:new Map(),q:[],busy:fals
 function gpvInit(){if(GPV.sc)return;const sc=new T.Scene();sc.add(new T.HemisphereLight(0xe8f4ff,0x40352c,1.05));const d=new T.DirectionalLight(0xffffff,1.15);d.position.set(2,3,4);sc.add(d);
   const d2=new T.DirectionalLight(0x9fc4ff,.55);d2.position.set(-3,1,-3);sc.add(d2);GPV.piv=new T.Group();sc.add(GPV.piv);GPV.sc=sc;GPV.cam=new T.PerspectiveCamera(26,2,.01,50)}
 // modelo da arma para a foto (um por arma e lado, guardado)
-function gpvModel(wk,cb){const side=sideOf(me.char),key=wk+':'+side,W_=WEAP[wk];if(!W_)return;if(GPV.mdl[key]){cb(GPV.mdl[key]);return}
+function gpvModel(wk,cb){const side=GPV.side||sideOf(me.char),key=wk+':'+side,W_=WEAP[wk];if(!W_)return;if(GPV.mdl[key]){cb(GPV.mdl[key]);return}
   const done=m=>{const g=new T.Group();g.add(m);const bb=new T.Box3().setFromObject(m),c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3());m.position.sub(c);g.userData.sz=sz;GPV.mdl[key]=g;cb(g)};
   if(W_.proc)done(procGun(W_.proc));
   else if(W_.sm){const sk=smKey(side,W_.sm);smLoad((SMD[sk]&&SMD[sk].f)||1,()=>{const a=smBuild(sk,1,null,0);if(a.userData.ready)done(a)})}
@@ -7094,7 +7096,7 @@ function gpvDraw(wk,id,cv,rot,cb){gpvInit();gpvModel(wk,g=>{const R=renderer,W=c
   for(let y=0;y<H;y++)im.data.set(GPV.buf.subarray((H-1-y)*row,(H-y)*row),y*row);tx.putImageData(im,0,0);
   const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.drawImage(tc,0,0,cv.width,cv.height);if(cb)cb()})}
 // fotos dos cartões: uma por quadro (não trava o menu) e guardadas para a próxima vez
-function gpvQueue(wk,id,cv){const k=wk+'|'+id+'|'+sideOf(me.char),c=GPV.img.get(k);if(c){cv.getContext('2d').drawImage(c,0,0);return}GPV.q.push([wk,id,cv,k]);if(!GPV.busy){GPV.busy=true;requestAnimationFrame(gpvPump)}}
+function gpvQueue(wk,id,cv){const k=wk+'|'+id+'|'+(GPV.side||sideOf(me.char)),c=GPV.img.get(k);if(c){cv.getContext('2d').drawImage(c,0,0);return}GPV.q.push([wk,id,cv,k]);if(!GPV.busy){GPV.busy=true;requestAnimationFrame(gpvPump)}}
 function gpvPump(){const it=GPV.q.shift();if(!it){GPV.busy=false;return}const [wk,id,cv,k]=it;if(!cv.isConnected){requestAnimationFrame(gpvPump);return}
   gpvDraw(wk,id,cv,-.3,()=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);GPV.img.set(k,c)});requestAnimationFrame(gpvPump)}
 // prévia grande: gira devagar enquanto a aba está aberta (as animadas mexem)
@@ -7136,14 +7138,14 @@ function renderLooks(){
   $('lkTint').style.display=$('lkGun').style.display=looksTab==='cor'?'':'none';const box_=$('pLooksB');box_.textContent='';if(looksTab==='cor'){syncSkin();return}
   const T_=looksTab==='wing'?WINGS:looksTab==='hat'?HATS:SWORDS,list=looksTab==='sword'?Object.keys(SWORDS).filter(k=>k==='ciano'||P.own.sword.includes(k)):[''].concat(P.own[looksTab]);
   const g=document.createElement('div');g.className='cgrid';
-  for(const k of list){const it=k?T_[k]:{n:'Nenhum'},on=(P.eq[looksTab]||'')===k,c=document.createElement('button');c.type='button';c.className='ccard'+(on?' sel':'');const n=document.createElement('b');n.textContent=it.n;c.append(n);
+  for(const k of list){const it=k?T_[k]:{n:'Nenhum'},on=(P.eq[looksTab]||'')===k,c=document.createElement('button');c.type='button';c.className='ccard'+(on?' sel':'');const n=document.createElement('b');n.textContent=it.n;if(k&&window.MenuLoja){const th=document.createElement('i');th.className='swatch';MenuLoja.thumbInto(th,looksTab,k);c.append(th)}c.append(n);
     c.addEventListener('click',()=>{P.eq[looksTab]=k;save();myCos();renderLooks()});g.append(c)}
   const more=document.createElement('p');more.className='whint';more.textContent='Mais itens na Loja.';box_.append(g,more);
 }
 {
-  const homeSync=()=>{const b=homeB(),x=homeX();$('mModeSel').innerHTML='<em>Modo</em><b>'+(x?'X1':b?'Plante a Bomba':'Outros modos')+'</b><i>⇅</i>';$('mEquip').style.display=b||x?'':'none';document.body.classList.toggle('homebomba',b);document.body.classList.toggle('homex1',x);menuModels();renderTop()};
+  const homeSync=()=>{const b=homeB(),x=homeX();$('mModeSel').innerHTML='<em>Modo</em><b>'+(x?'X1':b?'Plante a Bomba':'Outros modos')+'</b><i>⇅</i>';document.body.classList.toggle('homebomba',b);document.body.classList.toggle('homex1',x);menuModels();renderTop()};
   $('mModeSel').addEventListener('click',()=>{S.home=homeX()?'outros':homeB()?'x1':'bomba';save();homeSync()});homeSync();
-  $('mEquip').addEventListener('click',()=>{startGesture();openEquip()});$('equipBack').addEventListener('click',equipBack);
+  $('equipBack').addEventListener('click',equipBack);
   $('clsGo').addEventListener('click',clsDone);
   $('mPlay').addEventListener('click',()=>{startGesture();if(homeX()){openX1();return}show(homeB()?'pBomb':'pPlay')});
   $('pbTreino').addEventListener('click',()=>{S.cfg.mode='mmb';if(!mapsFor('mmb').includes(S.cfg.map))S.cfg.map='vespera';save();openSetup(false,'treino');$('setupTitle').textContent='Treino · mata-mata estilo bomba'});
@@ -7168,8 +7170,7 @@ function renderLooks(){
   $('cbAnim').addEventListener('click',()=>{S.animPlus=S.animPlus===false;save();for(const id in CHARS)apClothSet(CHARS[id]);cbSync();sub(S.animPlus?'Animação+ ligada: pé no chão, reação ao tiro, inclinar na curva, aterrissagem e capa balançando':'Animação+ desligada (animação de antes, para comparar)',2.4)});
   $('cbFold').addEventListener('click',()=>{document.body.classList.toggle('cbfold');$('cbFold').textContent=document.body.classList.contains('cbfold')?'Treino ▾':'Treino ▴'});
   for(const id of ['cbDown','cbAH','cbAdd','cbAlly','cbDel','cbAll','cbW','cbI','cbCr','cbAr','cbDie','cbShoot','cbSide','cbAnim','cbFold'])$(id).addEventListener('pointerdown',e=>e.stopPropagation());
-  $('mProf').addEventListener('click',()=>openPanel('pProf'));$('mMiss').addEventListener('click',()=>openPanel('pMiss'));$('mChars').addEventListener('click',()=>openPanel('pChars'));
-  $('mShop').addEventListener('click',()=>openPanel('pShop'));$('mBag').addEventListener('click',()=>openPanel('pBag'));$('mLooks').addEventListener('click',()=>openPanel('pLooks'));
+  $('mProf').addEventListener('click',()=>openPanel('pProf'));$('mMiss').addEventListener('click',()=>openPanel('pMiss'));   // Visual, Mochila, Loja, Personagens, Itens e Armas: objetos do cenário e menu ☰ (js/menu_loja.js)
   for(const b of document.querySelectorAll('.pback'))b.addEventListener('click',()=>{renderTop();show('menu')});
 }
 
@@ -7239,8 +7240,8 @@ const CHATS=['Vem comigo!','Cuidado!','Boa!','Preciso de ajuda!','Vou pela esque
 function chatSay(i,f){const m=CHATS[i];if(!m)return;const who=f===me?'Você':f.name;const el=document.createElement('div');el.className='chatln'+(teamMode()&&f.team>=0?(f.team?' tB':' tR'):'');el.textContent=who+': '+m;const fd=$('feed');fd.prepend(el);while(fd.children.length>5)fd.lastChild.remove();setTimeout(()=>el.remove(),4500);
   if(f!==me){f.chatT=3;f.chatMsg=m}sfx.pin()}
 function openChat(open){if(window.SOCIAL){SOCIAL.openChat(open?'quick':false);return}$('chatMenu').classList.toggle('show',open)}
-const OVS=['campoCfg','rngOv','pBomb','pX1','pRooms','menu','setup','mp','load','cfg','keysOv','pEquip','clsOv','campoIt','end','lobby','xed','mapEd','pPlay','pProf','pMiss','pChars','pShop','pBag','pLooks'];
-function show(id){if(id==='menu')document.body.classList.remove('campo');if(id==='menu'&&typeof renderTop==='function')setTimeout(renderTop,0);setTimeout(()=>musicOn(!mode||id==='menu'),0);for(const o of OVS)$(o).classList.toggle('show',o===id);document.body.classList.toggle('inmenu',!mode||id==='menu');document.body.classList.add('ovopen')}
+const OVS=['campoCfg','rngOv','pBomb','pX1','pRooms','menu','setup','mp','load','cfg','keysOv','pEquip','clsOv','campoIt','end','lobby','xed','mapEd','pPlay','pProf','pMiss','pChars','pShop','pBag','pLooks','pArms'];
+function show(id){if(id==='menu')document.body.classList.remove('campo');if(id==='menu'&&typeof renderTop==='function')setTimeout(renderTop,0);setTimeout(()=>musicOn(!mode||id==='menu'),0);for(const o of OVS)$(o).classList.toggle('show',o===id);document.body.classList.toggle('inmenu',!mode||id==='menu');document.body.classList.add('ovopen');if(window.MenuLoja)MenuLoja.onShow(id)}
 function hideAll(){musicOn(false);for(const o of OVS)$(o).classList.remove('show');document.body.classList.toggle('inmenu',!mode);document.body.classList.remove('ovopen')}
 const overlayOpen=()=>OVS.some(o=>$(o).classList.contains('show'));
 function lockMouse(){if(isTouch)return;try{const r=renderer.domElement.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
@@ -8554,6 +8555,9 @@ function loop(now){
 if(QL.sw&&!S.swTip&&!navigator.webdriver){S.swTip=1;save();setTimeout(()=>{const d=document.createElement('div');d.id='swTip';d.innerHTML='<b>O jogo está sem a placa de vídeo</b><br>O navegador está desenhando só com o processador, por isso fica lento. Ative a aceleração: no Chrome, Configurações → Sistema → "Usar aceleração gráfica quando disponível", e reinicie o navegador.<br><button class="btn sm">Entendi</button>';document.body.appendChild(d);d.querySelector('button').onclick=()=>d.remove();setTimeout(()=>d.remove(),30000)},1500)}
 fpsBox();
 if(window.EfAbate)EfAbate.init({T,get scene(){return scene},get world(){return world},get camera(){return camera},me,fighters,get S(){return S},save,get AC(){return AC},OUT,tn,nz,spot,say,feed,get gm(){return G.mode},get mode(){return mode},teamMode,roundMode,arenaMode,fighterById,groundAt,rayWorld,overlayOpen,get isTouch(){return isTouch}});
+if(window.MenuLoja)try{MenuLoja.init({T,get scene(){return scene},get world(){return world},get camera(){return camera},get renderer(){return renderer},me,twin,S,P,save,MENU,$,show,openPanel,openEquip,renderTop,renderShop,renderBag,renderLooks,renderChars,homeX,homeB,sideOf,equip,menuModels,startGesture,sub,sfx,
+    WEAP,GSK,RARITY,RAR_ORD,COLECOES,COSX,WINGS,HATS,SWORDS,lojaItens,lojaTem,gskList,gskEquip,gskEq,gskOwned,gskFits,gskWhere,gpvDraw,gpvQueue,GPV,GSKT,pay,canPay,priceTxt,mwEv,cosWing,cosHat,myCos,M,Basic,boxGeo,kProp,
+    get mode(){return mode},get mapName(){return mapName},get looksTab(){return looksTab},set looksTab(v){looksTab=v},get shopTab(){return shopTab},set shopTab(v){shopTab=v}})}catch(e){console.warn('[menu] ',e)}
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
 window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get camPos(){return camPos},get camDir(){return camDir},RNG,rngStart,rngGo,rngMenu,rngS,matchSideSwap,applyProt,openCampoCfg,renderWeps:()=>renderWeps(),get twin(){return twin},get scene(){return scene},toMenu,endMatch,startCampo,BOTLOG,BSTAT,BOTD,get PLAN(){return PLAN},get DEFI(){return DEFI},siteEntrances,botNadeDir,nadePow,grenadeVel,botThrow,KPF,RUP,rupShot,rupField,rupBoard,FL,look,recoilKick,FPV,FP2,VM,GSOCK,GRIP,GRIPT,SMF,MELG,MELV,get CAMZ(){return CAMZ},obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},get AREA(){return AREA},step(n,dt){for(let i=0;i<n;i++)update(dt||1/30)},get matchOver(){return matchOver},get prepT(){return prepT},inArea,chargesOf,x1Items,x1Toggle,openX1,cdHud,SUBMAPS,ITEM_CD,SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS},RIG,twin,rebuildModel,rigRebuild,rigPose,rigSockets,poseHero,hitParts,PRONE_EXT,AP,INSP,inspToggle,get time(){return time},toMenu,PERF,get renderer(){return renderer},get scene(){return scene}};

@@ -587,12 +587,10 @@ body.hotbar #slots{display:none}
 #nadePow.full i{box-shadow:0 0 8px #ffb03a}
 #nadePow b{position:absolute;left:50%;top:9px;transform:translateX(-50%);white-space:nowrap;font:700 11px "Chakra Petch",sans-serif;color:#fff;text-shadow:0 1px 2px #000}
 .vmset{border-top:1px solid rgba(255,255,255,.15);border-bottom:1px solid rgba(255,255,255,.15);margin:8px 0;padding:6px 0}.vmset>b{font-size:14px;opacity:.85}.vmset .btn{padding:7px 14px;font-size:13px;margin:4px 0}
-<<<<<<< HEAD
 /* contador de FPS e aviso de navegador sem placa de vídeo */
 #fpsBox{position:fixed;left:6px;top:4px;z-index:60;font:600 11px/1.2 system-ui,sans-serif;color:#aef7c8;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:4px;pointer-events:none;display:none}
 #swTip{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:80;max-width:520px;background:rgba(12,18,28,.94);border:1px solid #ffb04a;color:#fff;padding:10px 14px;border-radius:10px;font:14px/1.35 system-ui,sans-serif;text-align:center}
 #swTip button{margin-top:8px}
-=======
 
 /* mira: o desenho pode abrir bem mais que o quadradinho de 34 px (mira dinâmica = espalhamento real) */
 #cross #crossc{position:absolute!important;left:50%!important;top:50%!important;width:260px!important;height:260px!important;transform:translate(-50%,-50%);pointer-events:none}
@@ -614,4 +612,3 @@ body:not(.desk) #fxT .fxr em{font-size:13px}
 body.editing #fxT{display:flex!important;min-width:120px;min-height:30px}
 body.editing #fxT:empty::before{content:"Tempos dos efeitos";padding:2px 8px;background:rgba(0,0,0,.4)}
 #itemChip i.chcd{font-style:normal;color:#ffb84a}
->>>>>>> 1f068ed (Menu volta certo depois da partida, teclas novas, tempos das habilidades na tela e mira que mostra o espalhamento real)

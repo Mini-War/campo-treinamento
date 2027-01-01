@@ -1,0 +1,295 @@
+// @ts-check
+// Uma sala (partida). O servidor é a autoridade: ele move os jogadores a partir das entradas,
+// decide tiros/acertos/dano, e manda a cada jogador só o que ele pode ver.
+import { BTN, EFLAG, quantize, diffMask, encodeSnapshot } from '../../shared/protocol.js';
+import { stepPlayer, newPlayerState, eyeOf, aimDir, hitParts, visPoints, MOVE } from '../../shared/sim/player.js';
+import { raySphere } from '../../shared/sim/world.js';
+import { rawDamage, hitDamage, PART_OF } from '../../shared/sim/damage.js';
+import { WEAP, weaponIndex } from './data.js';
+import { AntiCheat } from './anticheat.js';
+
+export const MODE_RULES = Object.freeze({
+  tdm: { max: 10, teams: true, min: 2, scoreLimit: 50 },
+  dm: { max: 8, teams: false, min: 2, scoreLimit: 25 },
+  bomba: { max: 10, teams: true, min: 2, scoreLimit: 50 },   // regras da bomba ainda não foram para o servidor (etapa 2)
+  mmb: { max: 10, teams: true, min: 2, scoreLimit: 50 },
+  x1: { max: 2, teams: false, min: 2, scoreLimit: 10 },
+  ffa6: { max: 6, teams: false, min: 2, scoreLimit: 20 },
+});
+
+const HISTORY = 32;          // passos guardados para voltar no tempo (~1 s a 30/s)
+const MAX_REWIND_MS = 250;   // no máximo volta 250 ms (jogador com ping muito alto leva desvantagem, não o alvo)
+const VIS_GRACE_S = .5;      // continua mandando o inimigo por 0,5 s depois de sumir da vista (evita piscar)
+const VIS_MAX_DIST = 160;
+const MAX_QUEUE = 8;         // entradas guardadas por jogador
+const RESPAWN_S = 3;
+const COUNTDOWN_S = 5;
+const RESULTS_S = 10;
+const HEAR_DIST = 45;        // quem está perto escuta o tiro (recebe só a direção aproximada)
+
+let roomSeq = 0;
+
+export class Room {
+  /**
+   * @param {{id?:string, code?:string, mode:string, map:string, world:import('../../shared/sim/world.js').World, tickRate?:number, matchSeconds?:number, snapshotEvery?:number, visEvery?:number, rng?:()=>number}} o
+   */
+  constructor(o) {
+    this.id = o.id || 'r' + (++roomSeq);
+    this.code = o.code || '';
+    this.mode = o.mode; this.map = o.map; this.world = o.world;
+    this.rules = MODE_RULES[o.mode] || MODE_RULES.tdm;
+    this.max = this.rules.max;
+    this.tickRate = o.tickRate || 30; this.dt = 1 / this.tickRate;
+    this.matchSeconds = o.matchSeconds ?? 600;
+    this.snapshotEvery = o.snapshotEvery || 1; this.visEvery = o.visEvery || 3;
+    this.rng = o.rng || Math.random;
+    this.tick = 0; this.time = 0;
+    this.state = 'waiting'; this.stateT = 0; this.timeLeft = 0;
+    /** @type {Map<number, any>} */
+    this.players = new Map();
+    this.score = [0, 0];
+    this.history = new Array(HISTORY);
+    this.emptySince = Date.now();
+    this.events = [];
+    this.stats = { rays: 0, shots: 0 };
+  }
+
+  get count() { return this.players.size; }
+  get full() { return this.players.size >= this.max; }
+  get joinable() { return !this.full && this.state !== 'closed'; }
+
+  freeId() { for (let i = 1; i < 255; i++) if (!this.players.has(i)) return i; return -1; }
+
+  /** põe um jogador na sala. p precisa ter send(data) e userId, name. */
+  add(p) {
+    if (this.full) return false;
+    const id = this.freeId(); if (id < 0) return false;
+    let team = 0;
+    if (this.rules.teams) { const n = [0, 0]; for (const q of this.players.values()) n[q.team]++; team = n[0] <= n[1] ? 0 : 1; } else team = id;
+    Object.assign(p, {
+      id, team, room: this, st: newPlayerState(), inputs: [], lastInput: null, lastSeq: -1, lastButtons: 0,
+      hp: 100, armor: 0, helmet: false, weapon: p.weapon && WEAP[p.weapon] ? p.weapon : 'rifle', mag: 0, reloadT: 0, fireCd: 0, burstN: 0,
+      deadT: 0, kills: 0, deaths: 0, baselines: new Map(), ackTick: 0, visUntil: new Map(), visible: new Set(),
+      ac: p.ac || new AntiCheat(p), floodT: 0,
+    });
+    p.mag = WEAP[p.weapon].mag || 30;
+    this.players.set(id, p);
+    this.spawn(p);
+    p.send(JSON.stringify({ t: 'joined', room: this.id, code: this.code, mode: this.mode, map: this.map, you: id, team, tick: this.tick, tickRate: this.tickRate, st: this.state }));
+    this.broadcast({ t: 'roster', l: this.roster() });
+    if (this.state === 'waiting' && this.players.size >= this.rules.min) this.setState('countdown');
+    return true;
+  }
+
+  remove(p) {
+    if (!this.players.delete(p.id)) return;
+    p.room = null;
+    this.broadcast({ t: 'roster', l: this.roster() });
+    if (this.players.size === 0) { this.emptySince = Date.now(); this.setState('waiting'); }
+    else if (this.players.size < this.rules.min && this.state === 'countdown') this.setState('waiting');
+  }
+
+  roster() { return [...this.players.values()].map(p => ({ id: p.id, n: p.name, tm: p.team, k: p.kills, d: p.deaths, g: p.guest ? 1 : 0 })); }
+
+  spawn(p) {
+    const w = this.world, list = this.rules.teams && w.tspawns[p.team] && w.tspawns[p.team].length ? w.tspawns[p.team] : w.spawns;
+    const s = list[Math.floor(this.rng() * list.length)] || { x: 0, y: 0, z: 0 };
+    const st = p.st; st.x = s.x + (this.rng() - .5) * 1.5; st.y = s.y || 0; st.z = s.z + (this.rng() - .5) * 1.5; st.vy = 0; st.alive = true; st.ground = false;
+    st.y = Math.max(st.y, w.groundAt(st.x, st.z, st.y + 2, MOVE.footR));
+    p.hp = 100; p.reloadT = 0; p.fireCd = 0; p.mag = (WEAP[p.weapon] || WEAP.rifle).mag || 30; p.deadT = 0;
+  }
+
+  setState(s) {
+    this.state = s; this.stateT = 0;
+    if (s === 'playing') { this.timeLeft = this.matchSeconds; this.score = [0, 0]; for (const p of this.players.values()) { p.kills = 0; p.deaths = 0; this.spawn(p); } }
+    this.broadcast({ t: 'room', st: s, tl: Math.round(this.timeLeft), sc: this.score });
+  }
+
+  /** entrada já decodificada (protocol.decodeInput) de um jogador */
+  queueInput(p, inp) {
+    // número de sequência precisa andar para frente (com volta em 65535)
+    if (p.lastSeq >= 0) { const d = (inp.seq - p.lastSeq + 65536) & 0xffff; if (d === 0 || d > 30000) return false; }
+    p.lastSeq = inp.seq;
+    if (inp.ackTick && p.baselines.has(inp.ackTick)) p.ackTick = inp.ackTick;
+    if (p.inputs.length >= MAX_QUEUE) { p.inputs.shift(); p.ac.flag('input_flood', .2); }
+    p.inputs.push(inp);
+    return true;
+  }
+
+  step() {
+    this.tick++; this.time += this.dt; this.stateT += this.dt;
+    this.lifecycle();
+    const hist = new Map();
+    for (const p of this.players.values()) {
+      // até 2 entradas por passo (para pôr em dia quem atrasou); mais que isso é descartado aos poucos
+      let n = Math.min(2, p.inputs.length);
+      if (n === 0) { if (p.lastInput) this.apply(p, { ...p.lastInput, buttons: p.lastInput.buttons & ~(BTN.FIRE | BTN.JUMP) }, false); }
+      else while (n--) this.apply(p, p.inputs.shift(), true);
+      if (!p.st.alive) { p.deadT += this.dt; if (p.deadT >= RESPAWN_S && this.state !== 'ended') this.spawn(p); }
+      const s = p.st; hist.set(p.id, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, stance: s.stance, alive: s.alive });
+    }
+    this.history[this.tick % HISTORY] = { tick: this.tick, pos: hist };
+    this.updateVisibility(this.tick % this.visEvery);   // cada passo confere 1/visEvery dos jogadores (carga espalhada)
+    if (this.tick % this.snapshotEvery === 0) this.sendSnapshots();
+    if (this.events.length) this.flushEvents();
+  }
+
+  lifecycle() {
+    if (this.state === 'countdown' && this.stateT >= COUNTDOWN_S) this.setState('playing');
+    else if (this.state === 'playing') {
+      this.timeLeft -= this.dt;
+      const top = this.rules.teams ? Math.max(...this.score) : Math.max(0, ...[...this.players.values()].map(p => p.kills));
+      if (this.timeLeft <= 0 || top >= this.rules.scoreLimit) this.setState('ended');
+      else if (this.tick % (this.tickRate * 5) === 0) this.broadcast({ t: 'room', st: 'playing', tl: Math.round(this.timeLeft), sc: this.score });
+    } else if (this.state === 'ended' && this.stateT >= RESULTS_S) this.setState(this.players.size >= this.rules.min ? 'countdown' : 'waiting');
+  }
+
+  apply(p, inp, fresh) {
+    p.lastInput = inp;
+    if (fresh) p.ac.onAim(this.tick, inp.yaw, inp.pitch);
+    const W = WEAP[p.weapon] || WEAP.rifle;
+    stepPlayer(p.st, inp, this.dt, this.world, W);
+    if (p.fireCd > 0) p.fireCd -= this.dt;
+    if (p.reloadT > 0) { p.reloadT -= this.dt; if (p.reloadT <= 0) p.mag = W.mag || 30; }
+    if (!p.st.alive) return;
+    if (inp.buttons & BTN.RELOAD && p.reloadT <= 0 && p.mag < (W.mag || 30)) p.reloadT = W.reload || 1.5;
+    const edge = (inp.buttons & BTN.FIRE) && !(p.lastButtons & BTN.FIRE);
+    if (fresh && inp.buttons & BTN.FIRE && this.state !== 'ended') {
+      if (p.mag <= 0) { if (p.reloadT <= 0) p.reloadT = W.reload || 1.5; }
+      else if (p.reloadT <= 0 && p.fireCd <= 0 && (!W.semi || edge || p.burstN > 0)) this.fire(p, inp, W);
+    }
+    p.lastButtons = inp.buttons;
+  }
+
+  /** tiro instantâneo (hitscan) com volta no tempo: confere onde os alvos estavam no que o atirador VIA */
+  fire(p, inp, W) {
+    p.mag--; p.fireCd = W.rate || .1; p.ac.onShot(); this.stats.shots++;
+    if (W.burst) { if (p.burstN <= 0) p.burstN = W.burst; p.burstN--; if (p.burstN <= 0) p.fireCd = W.burstCd || .3; }
+    const maxBack = Math.round(MAX_REWIND_MS / 1000 * this.tickRate);
+    let vt = inp.viewTick;
+    if (vt > this.tick) { p.ac.flag('future_view', .5); vt = this.tick; }
+    if (vt < this.tick - maxBack) vt = this.tick - maxBack;
+    const h = this.history[vt % HISTORY];
+    const past = h && h.tick === vt ? h.pos : null;
+    const o = eyeOf(p.st), base = aimDir(inp.yaw, inp.pitch);
+    // o servidor sorteia o espalhamento: "sem recuo/sem espalhar" no cliente não adianta
+    const spread = (W.spread || .01) * (.45 + 1.75 * Math.min(1, p.st.moveAmt)) * (p.st.ground ? 1 : 3) * [1, .7, .5][p.st.stance];
+    const byVictim = new Map();
+    for (let k = 0; k < (W.pellets || 1); k++) {
+      const d = { x: base.x + (this.rng() * 2 - 1) * spread, y: base.y + (this.rng() * 2 - 1) * spread, z: base.z + (this.rng() * 2 - 1) * spread };
+      const L = Math.hypot(d.x, d.y, d.z); d.x /= L; d.y /= L; d.z /= L;
+      const range = W.range || 170;
+      let t = this.world.rayWorld(o, d, range, 1); this.stats.rays++;
+      let hit = null, part = 0;
+      for (const v of this.players.values()) {
+        if (v === p || !this.enemies(p, v)) continue;
+        const s = past ? past.get(v.id) : null; const at = s || v.st;
+        if (!at.alive) continue;
+        const parts = hitParts(at);
+        for (let i = 0; i < parts.length; i++) { const [x, y, z, r] = parts[i]; const k2 = raySphere(o, d, { x, y, z }, r); if (k2 > 0 && k2 < t) { t = k2; hit = v; part = i; } }
+      }
+      if (!hit) continue;
+      const pt = PART_OF[part] || 'body';
+      const prev = byVictim.get(hit) || { dmg: 0, pt: 'leg', ds: t, head: false };
+      prev.dmg += rawDamage(W, pt, t); if (pt === 'head') prev.head = true;
+      if (pt === 'head' || (pt === 'body' && prev.pt === 'leg')) prev.pt = pt;
+      byVictim.set(hit, prev);
+    }
+    for (const [v, hInfo] of byVictim) {
+      if (W.head >= 99 && hInfo.head) hInfo.dmg = 999;
+      const dmg = hitDamage(v, hInfo.dmg, W, hInfo.pt, hInfo.ds, false);
+      p.ac.onHit(this.tick, hInfo.head);
+      this.damage(v, dmg, p, hInfo.head);
+    }
+    this.events.push({ k: 'shot', a: p.id, w: weaponIndex(p.weapon) });
+  }
+
+  enemies(a, b) { return this.rules.teams ? a.team !== b.team : a !== b; }
+
+  damage(v, dmg, by, head) {
+    if (!v.st.alive) return;
+    v.hp -= dmg;
+    by.send(JSON.stringify({ t: 'hit', v: v.id, d: Math.round(dmg), hd: head ? 1 : 0 }));
+    v.send(JSON.stringify({ t: 'hurt', by: by.id, d: Math.round(dmg), hp: Math.max(0, Math.round(v.hp)) }));
+    if (v.hp <= 0) {
+      v.hp = 0; v.st.alive = false; v.deadT = 0; v.deaths++;
+      if (this.state === 'playing') { by.kills++; if (this.rules.teams) this.score[by.team]++; }
+      this.events.push({ k: 'kill', a: by.id, v: v.id, hd: head ? 1 : 0, w: weaponIndex(by.weapon) });
+    }
+  }
+
+  /** anti-wallhack: decide quem cada jogador pode ver. Inimigo fora da vista nunca é enviado. */
+  updateVisibility(phase = 0) {
+    const graceT = Math.round(VIS_GRACE_S * this.tickRate);
+    const list = [...this.players.values()];
+    for (const a of list) {
+      if (a.id % this.visEvery !== phase) continue;
+      const eye = eyeOf(a.st);
+      // olho um pouco para os lados: quem está prestes a aparecer numa quina já chega antes (menos "vantagem de quem espia")
+      const rx = Math.cos(a.st.yaw) * .6, rz = -Math.sin(a.st.yaw) * .6;
+      const eyes = [eye, { x: eye.x + rx, y: eye.y, z: eye.z + rz }, { x: eye.x - rx, y: eye.y, z: eye.z - rz }];
+      for (const b of list) {
+        if (a === b) continue;
+        if (!this.enemies(a, b)) { a.visUntil.set(b.id, this.tick + graceT); continue; }
+        const dx = b.st.x - a.st.x, dz = b.st.z - a.st.z;
+        if (dx * dx + dz * dz > VIS_MAX_DIST * VIS_MAX_DIST) continue;
+        let seen = false;
+        outer: for (const e of eyes) for (const q of visPoints(b.st)) { this.stats.rays++; if (this.world.los(e, q)) { seen = true; break outer; } }
+        if (seen) a.visUntil.set(b.id, this.tick + graceT);
+      }
+    }
+    for (const a of list) {
+      a.visible.clear();
+      for (const [id, until] of a.visUntil) { if (until >= this.tick && this.players.has(id)) a.visible.add(id); else a.visUntil.delete(id); }
+    }
+  }
+
+  flagsOf(p) {
+    const s = p.st; let f = 0;
+    if (s.alive) f |= EFLAG.ALIVE; if (s.stance === 1) f |= EFLAG.CROUCH; if (s.stance === 2) f |= EFLAG.PRONE;
+    if (p.reloadT > 0) f |= EFLAG.RELOAD; if (this.rules.teams && p.team === 1) f |= EFLAG.TEAM_B; if (s.ground) f |= EFLAG.GROUND;
+    if (p.fireCd > 0) f |= EFLAG.FIRING;
+    return f;
+  }
+
+  /** foto do mundo para cada jogador: só quem ele vê, e só o que mudou desde a última foto que ele confirmou */
+  sendSnapshots() {
+    const qs = new Map();
+    for (const p of this.players.values()) qs.set(p.id, quantize({ id: p.id, x: p.st.x, y: p.st.y, z: p.st.z, yaw: p.st.yaw, pitch: p.st.pitch, hp: p.hp, flags: this.flagsOf(p), weap: weaponIndex(p.weapon) }));
+    for (const p of this.players.values()) {
+      const base = p.ackTick ? p.baselines.get(p.ackTick) : null;
+      const cur = new Map(), ents = [], gone = [];
+      for (const id of p.visible) {
+        const q = qs.get(id); if (!q) continue;
+        cur.set(id, q);
+        const mask = diffMask(base ? base.get(id) : null, q);
+        if (mask) ents.push({ q, mask });
+      }
+      if (base) for (const id of base.keys()) if (!cur.has(id)) gone.push(id);
+      const buf = encodeSnapshot({ tick: this.tick, baseTick: base ? p.ackTick : 0, lastSeq: Math.max(0, p.lastSeq), you: { x: p.st.x, y: p.st.y, z: p.st.z, vy: p.st.vy, flags: this.flagsOf(p), hp: p.hp, ammo: p.mag }, ents, gone });
+      p.baselines.set(this.tick, cur);
+      p.baselines.delete(this.tick - 32 * this.snapshotEvery);
+      p.send(buf);
+    }
+  }
+
+  /** eventos: abates para todos; tiros só para quem vê o atirador (e um "barulho" aproximado para quem está perto) */
+  flushEvents() {
+    const all = [], shots = [];
+    for (const e of this.events) (e.k === 'shot' ? shots : all).push(e);
+    this.events.length = 0;
+    if (all.length) this.broadcast({ t: 'ev', l: all });
+    if (!shots.length) return;
+    for (const p of this.players.values()) {
+      const l = [];
+      for (const s of shots) {
+        if (s.a === p.id) continue;
+        if (p.visible.has(s.a)) l.push(s);
+        else { const a = this.players.get(s.a); if (!a) continue; const dx = a.st.x - p.st.x, dz = a.st.z - p.st.z; if (dx * dx + dz * dz < HEAR_DIST * HEAR_DIST) l.push({ k: 'snd', dir: Math.round(Math.atan2(dx, dz) * 8 / Math.PI) }); }
+      }
+      if (l.length) p.send(JSON.stringify({ t: 'ev', l }));
+    }
+  }
+
+  broadcast(m) { const s = JSON.stringify(m); for (const p of this.players.values()) p.send(s); }
+}

@@ -1,0 +1,47 @@
+# Mini War — servidor + túnel da Cloudflare.
+# Uso (nesta pasta, com o arquivo .env preenchido):  docker compose up -d --build
+# O token do túnel fica SÓ no arquivo .env deste PC (que o git ignora). Nunca cole o token em chat ou no GitHub.
+name: miniwar
+
+services:
+  servidor:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: miniwar-servidor:local
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "8080"
+      TRUST_PROXY: "1"        # o IP real do jogador vem do Cloudflare
+    ports:
+      - "127.0.0.1:8080:8080" # só para testar no próprio PC (http://localhost:8080/health); a internet entra pelo túnel
+    stop_grace_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1g
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  tunel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?preencha TUNNEL_TOKEN no arquivo .env}
+    depends_on:
+      servidor:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }

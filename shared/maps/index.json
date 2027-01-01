@@ -1,0 +1,114 @@
+[
+ {
+  "map": "praia",
+  "boxes": 84,
+  "obb": 0,
+  "terr": false,
+  "ceil": false,
+  "kb": 5
+ },
+ {
+  "map": "predio",
+  "boxes": 279,
+  "obb": 0,
+  "terr": false,
+  "ceil": false,
+  "kb": 15
+ },
+ {
+  "map": "navio",
+  "boxes": 200,
+  "obb": 0,
+  "terr": false,
+  "ceil": false,
+  "kb": 11
+ },
+ {
+  "map": "neve",
+  "boxes": 219,
+  "obb": 0,
+  "terr": false,
+  "ceil": false,
+  "kb": 12
+ },
+ {
+  "map": "shopping",
+  "boxes": 411,
+  "obb": 0,
+  "terr": false,
+  "ceil": false,
+  "kb": 22
+ },
+ {
+  "map": "lua",
+  "boxes": 647,
+  "obb": 0,
+  "terr": false,
+  "ceil": false,
+  "kb": 39
+ },
+ {
+  "map": "represa",
+  "boxes": 367,
+  "obb": 76,
+  "terr": false,
+  "ceil": false,
+  "kb": 22
+ },
+ {
+  "map": "fazenda",
+  "boxes": 180,
+  "obb": 0,
+  "terr": false,
+  "ceil": false,
+  "kb": 10
+ },
+ {
+  "map": "metro",
+  "boxes": 230,
+  "obb": 0,
+  "terr": false,
+  "ceil": false,
+  "kb": 14
+ },
+ {
+  "map": "castelo",
+  "boxes": 330,
+  "obb": 0,
+  "terr": false,
+  "ceil": false,
+  "kb": 18
+ },
+ {
+  "map": "kepler",
+  "boxes": 1612,
+  "obb": 814,
+  "terr": true,
+  "ceil": true,
+  "kb": 572
+ },
+ {
+  "map": "vespera",
+  "boxes": 5635,
+  "obb": 1711,
+  "terr": false,
+  "ceil": false,
+  "kb": 337
+ },
+ {
+  "map": "nacar",
+  "boxes": 2689,
+  "obb": 1111,
+  "terr": false,
+  "ceil": false,
+  "kb": 162
+ },
+ {
+  "map": "ruptura",
+  "boxes": 3611,
+  "obb": 1858,
+  "terr": false,
+  "ceil": false,
+  "kb": 225
+ }
+]

@@ -612,3 +612,4 @@ body:not(.desk) #fxT .fxr em{font-size:13px}
 body.editing #fxT{display:flex!important;min-width:120px;min-height:30px}
 body.editing #fxT:empty::before{content:"Tempos dos efeitos";padding:2px 8px;background:rgba(0,0,0,.4)}
 #itemChip i.chcd{font-style:normal;color:#ffb84a}
+.contabox{margin:4px 0 10px;padding:8px 12px;border:1px solid #2c5560;border-radius:10px;background:rgba(10,30,36,.55)}.contabox .whint{margin:2px 0}.contabox .acts{justify-content:flex-start;gap:8px;margin-top:6px}

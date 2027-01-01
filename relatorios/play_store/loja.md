@@ -170,6 +170,27 @@ Respostas sugeridas:
    - Todo o resto (localização, informações pessoais, financeiras, saúde, mensagens, fotos, áudio, arquivos, agenda, contatos, histórico de navegação): **Não**.
 5. Se preferir a opção mais simples e a Google aceitar: "Não coleta dados". Mas a resposta acima é a mais correta e não causa problema.
 
+### 7.1 Quando o login (Google / convidado) for ligado — troque as respostas por estas
+
+O login com Supabase já está pronto no código (veja `relatorios/login_supabase/relatorio.md`) e liga quando o Project URL for colocado em `js/conta_config.js`.
+A partir daí o jogo **guarda dados numa conta na nuvem** e as respostas mudam:
+
+1. **Coleta ou compartilha dados?** → **Sim**.
+2. **Criptografados em trânsito?** → **Sim** (HTTPS).
+3. **Os usuários podem pedir a exclusão?** → **Sim**. O jogo tem **Perfil → Apagar minha conta** (apaga na hora).
+   A Google também pede um **link na web** para pedir exclusão: use `https://campo-treinamento.pages.dev/privacidade.html#apagar`
+   (depois `https://jogar.miniwar.com.br/privacidade.html#apagar`).
+4. **Tipos de dados** (todos: Coletado **Sim**, Compartilhado **Não**, **não** é temporário, Finalidade **Funcionalidade do app** e **Gerenciamento da conta**; "Prevenção de fraudes, segurança e conformidade" também vale para o extrato de moedas):
+   - **Informações pessoais → Nome**: Opcional (só quem entra com Google).
+   - **Informações pessoais → Endereço de e-mail**: Opcional (só quem entra com Google).
+   - **Informações pessoais → IDs de usuário**: Obrigatório (o número da conta, até do convidado).
+   - **Atividade no app → Outro conteúdo gerado pelo usuário** (apelido, nome da sala): Opcional.
+   - **Atividade no app → Outras ações** (partidas, vitórias, abates, compras com moedas do jogo): Obrigatório para quem tem conta.
+   - Fotos: **Não** (a foto do Google não é guardada pelo jogo; o avatar é um personagem do jogo).
+   - Todo o resto: **Não**.
+5. **Acesso ao app** (item 8): continua "todas as funções sem restrição", porque dá para jogar como convidado.
+6. Troque `privacidade.html` pela versão pronta `relatorios/login_supabase/privacidade_com_login.html` no mesmo dia em que ligar o login.
+
 ## 8. Outras perguntas do Console
 
 - **Acesso ao app:** "Todas as funções estão disponíveis sem restrições" (não tem login).

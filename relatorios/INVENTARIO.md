@@ -13,7 +13,7 @@ Atualizado em 01/01/2027. **Nenhuma senha aqui.** As senhas ficam só no Bitward
 | **Tripo** (tripo3d.ai) | Gera os modelos 3D a partir das imagens | Sem crédito na parte de API | Senha. A chave da API já está guardada no ambiente, não no jogo |
 | **ChatGPT** | Gera as imagens e texturas (as artes ficam no Drive) | Em uso | Senha |
 | **Google Play Console** | Publicar o app Android | **A criar** (taxa única de uns 25 dólares) | Senha + a **chave de assinatura do app** (arquivo + senha, guardar em 2 lugares) |
-| **Supabase** (projeto "miniwar", São Paulo) | Login, nível, moedas, skins, ranking, conferência no servidor | **Criando agora** | Senha da conta + senha do banco que ele pedir |
+| **Supabase** (projeto "miniwar", São Paulo) | Login, nível, moedas, skins, ranking, conferência no servidor | **Código pronto e testado; falta o dono criar o projeto** (ver `supabase/LEIA-ME.md` e `relatorios/login_supabase/relatorio.md`) | Senha da conta + senha do banco que ele pedir |
 | **Servidor de partidas** | Partidas no servidor (anti-hack) | Começa no seu PC (Docker + Cloudflare Tunnel) | Chave do túnel: só num arquivo `.env` no PC |
 | **Bitwarden** | Guarda tudo isso | Criado (no celular) | Senha mestra anotada **no papel** |
 

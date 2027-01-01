@@ -214,7 +214,7 @@
       if (API.user && !API.anonimo) return { id: API.user.id, nome: (API.user.user_metadata || {}).full_name || '' };
       return entrarGoogle();
     };
-    T.onStart.push(u => { if (!u && !API.user) convidado() });   // convidado: cria uma conta anônima em segundo plano (se o Supabase permitir)
+    T.onStart.push(u => { if (!u && !API.user && T.loginEnabled) convidado() });   // convidado: cria uma conta anônima em segundo plano (se o Supabase permitir)
   }
   function tituloComConta() {
     const g = $('tGoogle'); if (!g || !g.isConnected || !API.user || API.anonimo) return;

@@ -42,7 +42,7 @@
 <div id="keyHud"></div>
 <div id="itemChip" style="display:none"></div>
 <div id="warmBar" style="display:none"><span id="warmTxt"></span><button id="warmGo" type="button">Começar Plante a Bomba</button></div>
-<div id="campoBar"><button id="cbFold" class="cbf">Treino ▴</button><button id="cbSide"></button><button id="cbAnim"></button><button id="cbAdd">Colocar boneco <kbd>H</kbd></button><button id="cbAlly">Boneco aliado <kbd>J</kbd></button><button id="cbAH"></button><button id="cbDown">Derrubar aliados</button><button id="cbDel">Remover <kbd>Del</kbd></button><button id="cbAll">Remover todos</button><button id="cbW">Armas <kbd>B</kbd></button><button id="cbI">Itens <kbd>I</kbd></button><button id="cbCr"></button><button id="cbAr"></button><button id="cbDie"></button><button id="cbShoot"></button></div>
+<div id="rngHud"><b id="rngT"></b><span id="rngC"></span><small id="rngS"></small></div><div id="rngRes"></div><div id="campoBar"><button id="cbFold" class="cbf">Treino ▴</button><button id="cbCfg">⚙ Opções do treino <kbd>O</kbd></button><button id="cbW">Comprar <kbd>B</kbd></button><button id="cbI">Itens <kbd>I</kbd></button><button id="cbRange">🎯 Estande de tiro</button></div>
   <div id="tl" class="hm" data-hid="tl">
     <button class="hb" id="gear" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="hb" id="mapBtn" aria-label="Mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></button>
@@ -121,6 +121,7 @@
   <div class="modes">
     <button class="mode" type="button" disabled><b>Ranqueada</b><span>Em breve.</span></button>
     <button class="mode" type="button" disabled><b>Casual</b><span>Em breve.</span></button>
+    <button class="mode solo" id="pbSolo" type="button"><b>Solo contra bots</b><span>Todos os modos (Plante a Bomba, mata-mata, X1, zumbis...) contra bots, com mapa e dificuldade à sua escolha.</span></button>
     <button class="mode" id="pbTreino" type="button"><b>Treino (mata-mata)</b><span>Mata-mata contra bots em primeira pessoa com a mesma movimentação e o mesmo tiro do Plante a Bomba.</span></button>
     <button class="mode" id="pbSalas" type="button"><b>Jogar online</b><span>Entre numa sala aberta, use um código ou crie a sua.</span></button>
     <button class="mode" id="pbCampo" type="button"><b>Campo de treinamento</b><span>Bonecos inimigos e aliados para testar armas e itens.</span></button>
@@ -136,7 +137,7 @@
   </div>
   <div class="opt"><span>Itens da partida: vão 3 dos seus 4 (toque num item para deixar ele de fora) · <b id="x1ItN">3/3</b></span><div id="x1Items" class="x1items"></div>
   <p class="whint">Sem dinheiro: as armas são grátis e cada item recarrega sozinho. Comum (cinza) 15 s · Raro 30 s · Épico 50 s · Lendário 75 s. A recarga começa quando o uso termina. Itens com mais de um uso têm cargas: cada uma volta no seu tempo. Na partida, cada item tem o seu botão ★ (1, 2 e 3).</p></div>
-  <div class="acts"><button class="btn g" id="x1Equip" type="button">Trocar os 4 itens</button><button class="btn g" id="x1Back" type="button">Voltar</button></div>
+  <div class="acts"><button class="btn" id="x1Solo" type="button">Solo contra bots (todos os modos)</button><button class="btn g" id="x1Equip" type="button">Trocar os 4 itens</button><button class="btn g" id="x1Back" type="button">Voltar</button></div>
 </div></div>
 <div class="ov" id="pRooms"><div class="card">
   <h2>Jogar online</h2>
@@ -156,7 +157,7 @@
 <div class="ov" id="pPlay"><div class="card wide">
   <h2>Jogar</h2>
   <div class="modes">
-    <button class="mode" id="mBots"><b>Contra bots</b><span>Todos os modos e mapas, com dificuldade fácil, média ou difícil.</span></button>
+    <button class="mode solo" id="mBots"><b>Solo contra bots</b><span>Todos os modos e mapas (até Plante a Bomba e X1), com 5 níveis de dificuldade.</span></button>
     <button class="mode" id="mMP"><b>Multiplayer</b><span>Crie uma sala ou entre com o código ou link de um amigo.</span></button>
     <button class="mode" id="mCampo"><b>Campo de treino</b><span>Sala aberta para testar armas e itens em bonecos imortais que mostram o dano.</span></button>
     <button class="mode" id="mTrain"><b>Treino</b><span>Ondas de zumbis e feras para treinar a mira.</span></button>
@@ -328,6 +329,25 @@
   <h2>Escolha sua classe <span id="clsTime" class="clst"></span></h2>
   <div id="clsBody"></div>
   <div class="acts"><button class="btn" id="clsGo">Confirmar</button></div>
+</div></div>
+
+<div class="ov" id="campoCfg"><div class="card wide">
+  <h2>Opções do campo de treino</h2>
+  <div class="ccfg">
+    <section><h4>Você</h4><div><button id="cbSide"></button><button id="cbAnim"></button><button id="cbW2">Comprar armas <kbd>B</kbd></button><button id="cbI2">Itens de classe <kbd>I</kbd></button></div></section>
+    <section><h4>Bonecos</h4><div><button id="cbAdd" data-close="1">Colocar boneco <kbd>H</kbd></button><button id="cbAlly" data-close="1">Boneco aliado <kbd>J</kbd></button><button id="cbAH"></button><button id="cbDown" data-close="1">Derrubar aliados</button><button id="cbDel" data-close="1">Remover o da mira <kbd>Delete</kbd></button><button id="cbAll">Remover todos</button><button id="cbCr"></button><button id="cbAr"></button><button id="cbDie"></button><button id="cbShoot"></button></div></section>
+    <section><h4>Estande de tiro (treino de mira)</h4><div><button id="cbRange2" data-close="1">🎯 Ir para o estande</button><button id="cbRngCfg">Configurar o treino de mira</button></div><p class="whint">No estande, atire nos botões: PLAY começa, MODO troca o treino, VELOCIDADE muda a rapidez e MENU abre todas as opções.</p></section>
+  </div>
+  <div class="acts"><button class="btn" id="campoCfgBack">Voltar ao treino</button></div>
+</div></div>
+
+<div class="ov" id="rngOv"><div class="card wide">
+  <h2>Estande de tiro</h2>
+  <div class="seg wtabs" id="rngModes"></div>
+  <p class="whint" id="rngDesc"></p>
+  <div id="rngOpts" class="rngopts"></div>
+  <p class="status" id="rngBest"></p>
+  <div class="acts"><button class="btn" id="rngPlay">▶ Jogar</button><button class="btn g" id="rngReset">Padrão deste modo</button><button class="btn g" id="rngBack">Voltar</button></div>
 </div></div>
 
 <div class="ov" id="campoIt"><div class="card wide">

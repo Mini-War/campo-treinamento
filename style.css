@@ -666,3 +666,47 @@ body.editing #fxT:empty::before{content:"Tempos dos efeitos";padding:2px 8px;bac
 #gskLbl.show{opacity:1;transform:translate(-50%,0)}
 #gskLbl em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 #gskLbl b{font-size:17px;letter-spacing:.02em}#gskLbl small{font-size:11px;color:#bcd}
+/* loja do Campo com abas, proteção grátis, trocar de lado */
+.btabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.btabs button{flex:1 1 auto;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(10,20,30,.85);color:#e6eef0;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.btabs button.sel{background:#e8b64c;border-color:#e8b64c;color:#1a1408}
+.weps.tabbed .buycols{grid-template-columns:repeat(3,minmax(0,1fr))}
+.weps.tabbed .buycols.one{grid-template-columns:1fr}
+.weps.tabbed .bcol.solo{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.weps.tabbed .bcol.solo h4{grid-column:1/-1}
+.buybot.has3{grid-template-columns:5fr 3fr 4fr}
+.buybot.one,.weps.tabbed .buybot.has3{grid-template-columns:1fr}
+@media(max-width:760px){.buybot.has3{grid-template-columns:1fr}}
+.bitem{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;color:#cfe3e6}
+.buytop .sideswap{margin:0 8px 0 auto;font-size:13px;padding:6px 12px;min-height:34px}
+.mode.solo{border-color:#e8b64c!important;box-shadow:0 0 0 1px #e8b64c55 inset}
+/* opções do Campo numa tela só */
+.ccfg{display:flex;flex-direction:column;gap:12px;max-height:62vh;overflow:auto}
+.ccfg h4{margin:0 0 6px;color:#ffd34a;font-size:15px}
+.ccfg section>div{display:flex;flex-wrap:wrap;gap:6px}
+.ccfg button{min-height:40px;padding:6px 12px;border-radius:9px;border:1px solid #ffd34a88;background:#0b1020cc;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+.ccfg button.off{border-color:#888;color:#bbb}
+.ccfg kbd{font-size:11px;color:#ffd34a;margin-left:3px}
+body:not(.desk) .ccfg kbd{display:none}
+#campoBar #cbRange{border-color:#5ad0ff}
+body.rngrun #campoBar{display:none!important}
+/* estande de tiro: relógio e contador no alto, resultado no fim */
+#rngHud{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);flex-direction:column;align-items:center;pointer-events:none;z-index:5;text-shadow:0 2px 6px #000}
+body.rngrun #rngHud{display:flex}
+#rngHud b{font-size:40px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+#rngHud span{font-size:20px;font-weight:700;color:#ffd34a;margin-top:2px}
+#rngHud small{font-size:14px;color:#9fd8ff}
+#rngRes{display:none;position:absolute;top:24%;left:50%;transform:translateX(-50%);min-width:min(420px,92vw);max-width:94vw;padding:14px 18px;border-radius:14px;background:rgba(8,16,26,.92);border:2px solid #5ad0ff;color:#fff;text-align:center;pointer-events:none;z-index:6}
+#rngRes.show{display:block}
+#rngRes h3{margin:0;font-size:16px;color:#9fd8ff}
+#rngRes>b{display:block;font-size:38px;color:#ffd34a;margin:4px 0}
+#rngRes em{display:block;font-style:normal;font-weight:800;color:#7dffb0;letter-spacing:1px}
+#rngRes p{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:8px 0 4px}
+#rngRes p span{display:flex;flex-direction:column;font-size:12px;color:#b8c8d0}
+#rngRes p i{font-style:normal;font-size:20px;font-weight:700;color:#fff}
+#rngRes small{display:block;color:#b8c8d0;font-size:12px}
+.rngopts{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
+.rngopts .opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.rngopts .opt>span{min-width:170px;color:#cfe3e6;font-size:14px}
+body.ovopen #campoBar{display:none!important}
+.pgrp .brow{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}

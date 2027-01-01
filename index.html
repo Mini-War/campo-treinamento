@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="title.css?v=202701011706">
-<link rel="stylesheet" href="style.css?v=202701011706">
+<link rel="stylesheet" href="title.css?v=202701011708">
+<link rel="stylesheet" href="style.css?v=202701011708">
 </head>
 <body>
 <!-- tela de início (some depois do toque; ver js/title.js) -->
@@ -35,13 +35,13 @@
   </div>
   <div class="tFoot"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a><span id="tVer"></span></div>
 </div>
-<script src="js/title.js?v=202701011706"></script>
+<script src="js/title.js?v=202701011708"></script>
 <div id="look"></div>
 <div id="hud">
 <div id="keyHud"></div>
 <div id="itemChip" style="display:none"></div>
 <div id="warmBar" style="display:none"><span id="warmTxt"></span><button id="warmGo" type="button">Começar Plante a Bomba</button></div>
-<div id="campoBar"><button id="cbFold" class="cbf">Treino ▴</button><button id="cbSide"></button><button id="cbAnim"></button><button id="cbAdd">Colocar boneco <kbd>N</kbd></button><button id="cbAlly">Boneco aliado <kbd>U</kbd></button><button id="cbAH"></button><button id="cbDown">Derrubar aliados</button><button id="cbDel">Remover <kbd>Del</kbd></button><button id="cbAll">Remover todos</button><button id="cbW">Armas <kbd>F</kbd></button><button id="cbI">Itens <kbd>I</kbd></button><button id="cbCr"></button><button id="cbAr"></button><button id="cbDie"></button><button id="cbShoot"></button></div>
+<div id="campoBar"><button id="cbFold" class="cbf">Treino ▴</button><button id="cbSide"></button><button id="cbAnim"></button><button id="cbAdd">Colocar boneco <kbd>H</kbd></button><button id="cbAlly">Boneco aliado <kbd>J</kbd></button><button id="cbAH"></button><button id="cbDown">Derrubar aliados</button><button id="cbDel">Remover <kbd>Del</kbd></button><button id="cbAll">Remover todos</button><button id="cbW">Armas <kbd>B</kbd></button><button id="cbI">Itens <kbd>I</kbd></button><button id="cbCr"></button><button id="cbAr"></button><button id="cbDie"></button><button id="cbShoot"></button></div>
   <div id="tl" class="hm" data-hid="tl">
     <button class="hb" id="gear" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="hb" id="mapBtn" aria-label="Mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></button>
@@ -54,6 +54,7 @@
   <div id="mm" class="hm" data-hid="mm"><canvas id="mmc"></canvas></div>
   <div id="tr" class="hm" data-hid="tr"><span id="wname">Metralhadora</span><b id="ammo">30</b><span id="res"> / 60</span><span id="money"></span><div id="slots"></div></div>
   <div id="hot" class="hm" data-hid="hot" style="display:none"></div>
+  <div id="fxT" class="hm" data-hid="fxT" style="display:none"></div>
   <div id="scope"></div>
   <div id="reddot"><i></i></div>
   <div id="cross"><canvas id="crossc"></canvas></div><div id="nadePow" style="display:none"><i></i><b></b></div>
@@ -160,12 +161,7 @@
     <button class="mode" id="mTrain"><b>Treino</b><span>Ondas de zumbis e feras para treinar a mira.</span></button>
     <button class="mode" id="mEditor"><b>Editor de mapas</b><span>Construa seu mapa no modo criativo e jogue nele.</span></button>
   </div>
-  <div class="keys" id="keyhelp">
-    <div><kbd>WASD</kbd> andar · <kbd>mouse</kbd> mirar</div><div><kbd>clique</kbd> atirar · <kbd>botão direito</kbd> mira</div>
-    <div><kbd>Espaço</kbd> pular (2x e segure: voar)</div><div><kbd>R</kbd> recarregar · <kbd>Q</kbd> trocar arma · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> principal, pistola, faca</div>
-    <div><kbd>G</kbd> granada · <kbd>B</kbd> ou <kbd>4</kbd> trocar granada</div><div><kbd>E</kbd> ação (portas secretas, alçapões)</div>
-    <div><kbd>C</kbd> agachar (correndo: deslizar) · <kbd>X</kbd> deitar · <kbd>P</kbd> primeira pessoa</div><div><kbd>Espaço</kbd> perto de uma borda: escalar · <kbd>K</kbd> usar recompensa</div><div><kbd>Tab</kbd> segurar: ver o ranking (no celular: toque no placar)</div><div><kbd>M</kbd> mapa inteiro (no celular: segure o mapa) · <kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
-  </div>
+  <div class="keys" id="keyhelp"></div>
   <div class="acts"><button class="btn g pback" type="button">Voltar</button></div>
 </div></div>
 
@@ -402,16 +398,16 @@
   <div class="acts"><button class="btn" id="endAgain">Jogar de novo</button><button class="btn g" id="endReplay">Ver melhor jogada</button><button class="btn g" id="endMenu">Menu</button></div>
 </div></div>
 
-<script src="js/three.min.js?v=202701011706"></script>
-<script src="js/GLTFLoader.js?v=202701011706"></script>
-<script src="js/SkeletonUtils.js?v=202701011706"></script>
-<script src="js/peerjs.min.js?v=202701011706"></script>
-<script src="js/kepler_data.js?v=202701011706"></script>
-<script src="js/vespera_data.js?v=202701011706"></script>
-<script src="js/vespera_pieces.js?v=202701011706"></script>
-<script src="js/nacar_data.js?v=202701011706"></script>
-<script src="js/ruptura_data.js?v=202701011706"></script>
-<script src="js/game.js?v=202701011706"></script>
+<script src="js/three.min.js?v=202701011708"></script>
+<script src="js/GLTFLoader.js?v=202701011708"></script>
+<script src="js/SkeletonUtils.js?v=202701011708"></script>
+<script src="js/peerjs.min.js?v=202701011708"></script>
+<script src="js/kepler_data.js?v=202701011708"></script>
+<script src="js/vespera_data.js?v=202701011708"></script>
+<script src="js/vespera_pieces.js?v=202701011708"></script>
+<script src="js/nacar_data.js?v=202701011708"></script>
+<script src="js/ruptura_data.js?v=202701011708"></script>
+<script src="js/game.js?v=202701011708"></script>
 <script>
 /* app instalado (Google Play / tela inicial): service worker que sempre busca o código novo (ver sw.js) */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/[?&]nosw/.test(location.search))addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){})});

@@ -531,7 +531,7 @@ img.iic{width:1.6em;height:1.6em;object-fit:contain;vertical-align:middle}.itb i
 body.placing .ctl:not([data-id=fire]):not([data-id=stick]):not([data-id=jump]):not([data-id=crouch]):not(.rotb):not([data-id=item]):not([data-id=item2]):not([data-id=item3]){display:none!important}
 body.placing .ctl[data-id=fire] span{font-size:0}body.placing .ctl[data-id=fire] span::after{content:'Colocar';font-size:15px}
 
-.ctl[data-id=freelook]{display:none!important}body.campo .ctl[data-id=freelook]{display:flex!important}
+.ctl[data-id=freelook]{display:none!important}body.campo:not(.desk) .ctl[data-id=freelook]{display:flex!important}
 
 body.flview #cross,body.flview #crossc{visibility:hidden}
 /* rig fase 2: mirando pela óptica em primeira pessoa, a marca de mira some (o ponto luminoso fica dentro da lente) */
@@ -587,7 +587,31 @@ body.hotbar #slots{display:none}
 #nadePow.full i{box-shadow:0 0 8px #ffb03a}
 #nadePow b{position:absolute;left:50%;top:9px;transform:translateX(-50%);white-space:nowrap;font:700 11px "Chakra Petch",sans-serif;color:#fff;text-shadow:0 1px 2px #000}
 .vmset{border-top:1px solid rgba(255,255,255,.15);border-bottom:1px solid rgba(255,255,255,.15);margin:8px 0;padding:6px 0}.vmset>b{font-size:14px;opacity:.85}.vmset .btn{padding:7px 14px;font-size:13px;margin:4px 0}
+<<<<<<< HEAD
 /* contador de FPS e aviso de navegador sem placa de vídeo */
 #fpsBox{position:fixed;left:6px;top:4px;z-index:60;font:600 11px/1.2 system-ui,sans-serif;color:#aef7c8;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:4px;pointer-events:none;display:none}
 #swTip{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:80;max-width:520px;background:rgba(12,18,28,.94);border:1px solid #ffb04a;color:#fff;padding:10px 14px;border-radius:10px;font:14px/1.35 system-ui,sans-serif;text-align:center}
 #swTip button{margin-top:8px}
+=======
+
+/* mira: o desenho pode abrir bem mais que o quadradinho de 34 px (mira dinâmica = espalhamento real) */
+#cross #crossc{position:absolute!important;left:50%!important;top:50%!important;width:260px!important;height:260px!important;transform:translate(-50%,-50%);pointer-events:none}
+/* tempos dos efeitos ativos (quanto falta): à esquerda e abaixo da mira, longe do resto do HUD; dá para mover no editor do HUD */
+#fxT{position:absolute;right:calc(50% + 70px);top:calc(50% + 66px);display:flex;flex-direction:column;gap:5px;align-items:flex-end;pointer-events:none;z-index:6}
+#fxT .fxr{--c:#7ff3ff;position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) 44px;align-items:center;column-gap:6px;width:172px;box-sizing:border-box;padding:4px 8px 7px 6px;border-radius:8px;background:rgba(6,10,18,.62);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:13px;line-height:1.1;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#fxT .fxr i{font-style:normal;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--c)}
+#fxT .fxr i img{width:22px;height:22px;object-fit:contain}
+#fxT .fxr b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+#fxT .fxr em{font-style:normal;font-weight:800;font-size:16px;text-align:right;color:var(--c);font-variant-numeric:tabular-nums}
+#fxT .fxr.low em{color:#ff6a5a;animation:fxpulse .5s ease-in-out infinite alternate}
+#fxT .fxr s{position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:2px;background:rgba(255,255,255,.15);text-decoration:none;overflow:hidden}
+#fxT .fxr s u{display:block;height:100%;width:100%;background:var(--c);text-decoration:none;transition:width .1s linear}
+@keyframes fxpulse{from{opacity:1}to{opacity:.55}}
+body:not(.desk) #fxT{right:calc(50% + 44px);top:auto;bottom:calc(50% + 24px);flex-direction:column-reverse}
+body:not(.desk) #fxT .fxr{width:132px;font-size:11px;grid-template-columns:18px minmax(0,1fr) 36px;padding:3px 6px 6px 4px}
+body:not(.desk) #fxT .fxr i,body:not(.desk) #fxT .fxr i img{width:18px;height:18px}
+body:not(.desk) #fxT .fxr em{font-size:13px}
+body.editing #fxT{display:flex!important;min-width:120px;min-height:30px}
+body.editing #fxT:empty::before{content:"Tempos dos efeitos";padding:2px 8px;background:rgba(0,0,0,.4)}
+#itemChip i.chcd{font-style:normal;color:#ffb84a}
+>>>>>>> 1f068ed (Menu volta certo depois da partida, teclas novas, tempos das habilidades na tela e mira que mostra o espalhamento real)

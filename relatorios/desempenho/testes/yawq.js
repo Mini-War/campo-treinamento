@@ -1,0 +1,10 @@
+// triângulos/chamadas em 8 direções, escolhendo a qualidade: Q=media node yawq.js PORTA bomba:kepler
+// gira a câmera em 8 direções e soma triângulos/chamadas por quadro (mostra o ganho do recorte)
+const {chromium}=require('playwright');const [PORT,SCEN]=[process.argv[2]||8105,process.argv[3]||'bomba:kepler'];
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await (await b.newContext({viewport:{width:240,height:135}})).newPage();
+ await p.addInitScript(q=>{try{const k='campoTreino.v1';const o=JSON.parse(localStorage.getItem(k)||'{}');o.quality=q;o.qv2=1;localStorage.setItem(k,JSON.stringify(o))}catch(e){}},process.env.Q||'alta');
+ await p.route('**/fonts.googleapis.com/**',r=>r.abort());await p.route('**/*pages.dev/**',r=>r.abort());await p.goto('http://localhost:'+PORT+'/');await p.waitForTimeout(2500);const [kind,map]=SCEN.split(':');
+ await p.evaluate(([M,MP])=>{const g=window.__game;g.S.home='bomba';g.startMatch('local',Object.assign({},g.S.cfg,{mode:M,map:MP,diff:'impossivel',size:M==='x1'?1:6,bots:9,fill:1}))},[kind,map]);await p.waitForTimeout(3000);
+ await p.evaluate(()=>{const l=document.getElementById('load');if(l)l.classList.remove('show');const c=document.getElementById('clsGo');if(c&&c.offsetParent)c.click();const g=window.__game;g.me.protect=1e9;window.__setPrep(0)});await p.waitForTimeout(6000);
+ const r=await p.evaluate(async()=>{const g=window.__game,i=g.renderer.info,out=[];window.__freeze=true;for(let k=0;k<8;k++){g.me.yaw=k*Math.PI/4;g.me.pitch=0;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));i.autoReset=false;i.reset();const n0=g.PERF.n;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const n=g.PERF.n-n0;i.autoReset=true;out.push([Math.round(i.render.calls/n),Math.round(i.render.triangles/n)])}window.__freeze=false;return out});
+ const avg=j=>Math.round(r.reduce((a,x)=>a+x[j],0)/r.length);console.log(PORT,SCEN,process.env.Q||'alta','media calls',avg(0),'tris',avg(1),JSON.stringify(r));await b.close()})();

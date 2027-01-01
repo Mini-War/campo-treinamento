@@ -185,7 +185,7 @@
     const card = document.querySelector('#pProf .card'); if (!card) return;
     let box = $('contaBox');
     if (!box) { box = document.createElement('div'); box.id = 'contaBox'; box.className = 'contabox'; const row = card.querySelector('.profrow'); (row ? row.nextSibling : null) ? card.insertBefore(box, row.nextSibling) : card.appendChild(box) }
-    const lv = card.querySelector('.lvtest'); if (lv) lv.style.display = API.user ? 'none' : '';   // o botão de teste de nível não vale com a nuvem (ela desfaz)
+    const lv = card.querySelector('.lvtest'); if (lv) lv.remove();   // botões antigos de nível: ninguém usa mais (contas de teste no lugar)   // o botão de teste de nível não vale com a nuvem (ela desfaz)
     box.textContent = '';
     const p = document.createElement('p'); p.className = 'whint';
     const st = document.createElement('p'); st.className = 'whint'; st.id = 'contaSt';
@@ -203,7 +203,41 @@
         try { await apagarConta(); p.textContent = 'Conta apagada. O progresso neste aparelho continua aqui.' } catch (e) { p.textContent = 'Não deu para apagar agora. Tente de novo com internet.' }
       });
     }
+    // sem conta: dá para zerar o progresso do aparelho
+    if (!API.user) bt('Zerar meu progresso', 'g', () => {
+      if (!confirm('Zerar o seu progresso neste aparelho? Nível, XP, moedas, diamantes, itens e missões voltam ao começo. (Configurações e teclas continuam.)')) return;
+      zerarLocal(); location.reload();
+    });
     box.append(p, st, acts); st.textContent = textoStatus();
+    // painel de teste: só aparece quando o SERVIDOR diz que esta conta é testadora (coluna testador, ligada só pelo painel do Supabase)
+    if (API.user && API.estado && API.estado.perfil && API.estado.perfil.testador) box.appendChild(painelTeste());
+  }
+
+  // ---------- zerar e painel de teste ----------
+  function zerarLocal() {
+    const G = window.__mw; if (!G) return; const P = G.P;
+    Object.assign(P, { lvl: 1, xp: 0, gold: 300, dia: 20, av: '', games: 0, wins: 0, kills: 0, daily: null,
+      own: { chars: [], wing: [], hat: [], sword: ['ciano'], perks: {} }, eq: { wing: '', hat: '', sword: 'ciano', perks: ['', ''] } });
+    G.save();
+  }
+  function painelTeste() {
+    const d = document.createElement('div'); d.className = 'testebox';
+    const h = document.createElement('b'); h.textContent = 'Painel de teste (só contas de teste)'; d.appendChild(h);
+    const msg = document.createElement('p'); msg.className = 'whint';
+    const linha = document.createElement('div'); linha.className = 'acts';
+    const exec = async (acao, valor, recarregar) => {
+      msg.textContent = 'Fazendo…';
+      try { aplicar(await rpc('mw_teste', { acao, valor: valor | 0 })); msg.textContent = 'Feito.'; if (recarregar) location.reload() }
+      catch (e) { msg.textContent = 'Não deu: ' + e.message }
+    };
+    const bt = (txt, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm g'; b.textContent = txt; b.addEventListener('click', fn); linha.appendChild(b) };
+    const P = () => window.__mw.P;
+    bt('Nível −10', () => exec('nivel', P().lvl - 10)); bt('Nível −1', () => exec('nivel', P().lvl - 1));
+    bt('Nível +1', () => exec('nivel', P().lvl + 1)); bt('Nível +10', () => exec('nivel', P().lvl + 10)); bt('Nível 100', () => exec('nivel', 100));
+    bt('+10.000 ouro', () => exec('ouro', 10000)); bt('+500 diamantes', () => exec('diamante', 500));
+    bt('Liberar tudo da loja', () => exec('liberar', 0));
+    bt('Zerar progresso', () => { if (confirm('Zerar o progresso desta conta de teste (nível 1, moedas iniciais, sem itens)?')) exec('zerar', 0, true) });
+    d.append(linha, msg); return d;
   }
 
   // ---------- tela de início ----------

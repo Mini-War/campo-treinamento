@@ -17,6 +17,7 @@ No painel: **SQL Editor → New query**. Para cada arquivo abaixo, abra no GitHu
 1. `supabase/migrations/0001_base.sql` — tabelas, regras "cada um vê só o seu" e funções seguras.
 2. `supabase/migrations/0002_catalogo.sql` — preços da loja (sempre que mudar um preço no jogo, rode `node tools/gerar_catalogo.js` e cole de novo).
 3. `supabase/migrations/0003_ranking_amigos.sql` — ranking, amigos e ranqueada (preparado).
+4. `supabase/migrations/0004_testadores.sql` — contas de teste (veja o item 6).
 
 Deve aparecer "Success. No rows returned". Se aparecer erro, mande a foto do erro.
 
@@ -53,6 +54,16 @@ Deve aparecer "Success. No rows returned". Se aparecer erro, mande a foto do err
 Depois dos passos 1 a 4, mande no chat: **"Supabase pronto"** + o Project URL + a chave publishable.
 O agente coloca os dois em `js/conta_config.js`, troca a política de privacidade e publica. A partir daí aparecem na tela de início
 os botões **Entrar com Google** e **Jogar como convidado**.
+
+## 6. Marcar a sua conta como conta de teste
+Os antigos botões "Nível (teste)" saíram do jogo. Agora só uma **conta de teste** vê o **Painel de teste** no Perfil
+(mudar nível, ganhar ouro e diamantes, liberar tudo da loja, zerar o progresso). Só você consegue marcar uma conta assim, pelo painel do Supabase:
+1. Entre no jogo uma vez com a conta Google que vai testar (assim ela aparece no banco).
+2. No Supabase: **Table Editor** (ícone de tabela, no menu da esquerda) → tabela **perfis**.
+3. Ache a linha da sua conta (coluna **nome** = seu apelido no jogo; se tiver dúvida, a coluna **criado_em** mostra quando entrou).
+4. Na coluna **testador**, dê dois cliques, troque para **TRUE** e salve (*Save* ou Enter).
+5. No jogo, abra o Perfil de novo (ou recarregue a página): aparece o **Painel de teste**.
+Para tirar: troque de volta para **FALSE**. Contas de teste não aparecem no ranking.
 
 ## Perguntas
 - **Preciso pagar?** Não no começo. O plano Free aguenta bem (até 50 mil jogadores ativos por mês). O projeto Free "dorme" se ficar 7 dias sem ninguém usar; é só entrar no painel e clicar em *Restore*.

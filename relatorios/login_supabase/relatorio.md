@@ -58,3 +58,11 @@ Fotos: `1_inicio_login.jpg` (celular), `2_perfil_convidado.jpg`, `3_inicio_conec
 2. Agente: pedir a liberação do endereço do projeto na rede desta sessão, preencher `js/conta_config.js`, trocar `privacidade.html`,
    publicar e testar o login de verdade no celular e no PC.
 3. Depois: tela de ranking e amigos no menu; Edge Function `relatar-partida` para o servidor de partidas.
+
+## Parte 2: contas de teste (no lugar dos botões "Nível (teste)")
+- Os botões −10/−1/+1/+10/100 saíram para todo mundo (sem endereço secreto).
+- Nova coluna **perfis.testador**, que só o dono liga pelo Table Editor do Supabase. Nenhuma função do jogo consegue mudar essa marca: teste 28 do `teste_regras.sql`, onde a conta tenta se marcar e é recusada.
+- Função **mw_teste** (nível, +ouro, +diamantes, liberar tudo, zerar): confere a marca no servidor e recusa conta normal. Testadores ficam fora do ranking. Arquivo: `supabase/migrations/0004_testadores.sql`.
+- No Perfil, o **Painel de teste** só aparece quando o servidor diz que a conta é testadora. Sem conta, aparece só **"Zerar meu progresso"** (com confirmação; mantém teclas e configurações).
+- Sobre o nível 60 que o dono pegou com os botões antigos: se ele entrar com Google sem zerar antes, o `mw_importar` leva esse progresso para a nuvem como se fosse real (o teto é justamente nível 60, 30 mil de ouro, 600 diamantes). Para evitar: usar **"Zerar meu progresso"** antes de entrar; ou, se já entrou, marcar a conta como testadora e usar **Zerar progresso** no painel.
+- Testes: 7 de 7 no navegador (`supabase/testes/teste_testador.js`) e as regras novas no Postgres. Foto: `5_painel_teste.jpg`.

@@ -424,7 +424,7 @@ button.ccard{cursor:pointer}
 #mChar{bottom:max(12px,env(safe-area-inset-bottom))}
 #mChar>.chpick{display:flex;min-width:0}
 @media(max-width:1000px){#mLeft{width:min(300px,29vw)}#mLeft .mbtn{padding:0 6px;font-size:14px}.chpick>div{width:5.6em}#mChar{left:calc(50% + 24px)}.chpick span{display:none}.chpick b{font-size:13px}.chpick .arw{width:30px;height:30px;font-size:18px;padding:0 0 3px}#mChar{gap:6px}}
-.lvtest{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px;border:1px dashed rgba(255,191,60,.5);border-radius:10px;font-size:13px;color:#bcd}
+.lvtest{display:none!important;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px;border:1px dashed rgba(255,191,60,.5);border-radius:10px;font-size:13px;color:#bcd}
 /* ===== tela de compra (estilo competitivo) ===== */
 #load .card{width:min(1100px,100%)}
 .weps.buy{display:block}
@@ -646,3 +646,4 @@ body.editing #fxT:empty::before{content:"Tempos dos efeitos";padding:2px 8px;bac
 @keyframes tIn{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}
 @media (max-height:430px){#title .tLogo{width:min(62vw,440px)}#title .tLoad{margin-top:2px}}
 @media (prefers-reduced-motion:reduce){#title .tBg,#title .tTap,#title .tLogo{animation:none}}
+.contabox .testebox{margin-top:10px;padding:8px;border:1px dashed #ffbf3c;border-radius:8px}.contabox .testebox .acts{flex-wrap:wrap}

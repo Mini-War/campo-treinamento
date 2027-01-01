@@ -76,3 +76,14 @@ select count(*) amizades_que_E_ve from amizades;
 insert into ranqueadas (modo, mapa, servidor) values ('bomba', 'nacar', 'eu');
 \echo '--- 27. ranking aberto mostra só nome/nível'
 reset role; set role anon; select posicao, nome, nivel from mw_ranking(3);
+\echo '--- 28. conta normal não usa o painel de teste (ERRO) nem consegue se marcar testadora (ERRO)'
+reset role; set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+select mw_teste('ouro', 1000);
+update perfis set testador = true where id = auth.uid();
+\echo '--- 29. dono marca C como testadora pelo painel; C muda nível, ganha ouro, libera tudo, zera'
+reset role; update perfis set testador = true where id = '00000000-0000-0000-0000-00000000000c';
+set role authenticated;
+select (mw_teste('nivel', 42) -> 'perfil') ->> 'nivel' nivel, (mw_teste('ouro', 5000) -> 'perfil') ->> 'ouro' ouro;
+select jsonb_array_length(mw_teste('liberar') -> 'inventario') itens_liberados;
+select (r -> 'perfil') ->> 'nivel' nivel, (r -> 'perfil') ->> 'ouro' ouro, jsonb_array_length(r -> 'inventario') itens from (select mw_teste('zerar') r) x;

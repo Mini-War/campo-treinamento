@@ -1,9 +1,10 @@
 // @ts-check
-// Carrega mapas e armas exportados do jogo (shared/). Cada mapa é lido uma vez e dividido entre as salas.
+// Carrega os mapas exportados do jogo (shared/maps) e a tabela de armas (shared/armas.js). Cada mapa é lido uma vez e dividido entre as salas.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { World } from '../../shared/sim/world.js';
+import ARMAS from '../../shared/armas.js';
 import { config } from './config.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -29,9 +30,9 @@ export function flatWorld(name = 'teste') {
   return new World({ map: name, boxes, spawns: [{ x: -20, y: 0, z: -20 }, { x: 20, y: 0, z: 20 }], tspawns: [[{ x: -20, y: 0, z: 0 }], [{ x: 20, y: 0, z: 0 }]] });
 }
 
-const wfile = path.join(sharedDir, 'weapons.json');
-const wdata = fs.existsSync(wfile) ? JSON.parse(fs.readFileSync(wfile, 'utf8')) : { weapons: { rifle: { dmg: 30, head: 4, rate: .1, mag: 30, reload: 1.6, spread: .013, pellets: 1, range: 90 } } };
-export const WEAP = wdata.weapons;
-/** número (u8) <-> nome da arma; a ordem vem do arquivo exportado e não muda dentro de uma versão do protocolo */
+// tabela única das armas (a mesma que o jogo usa)
+export const WEAP = ARMAS.WEAP;
+export const penOf = ARMAS.penOf;
+/** número (u8) <-> nome da arma; a ordem é a de shared/armas.js e não muda dentro de uma versão do protocolo */
 export const WEAPON_IDS = Object.keys(WEAP);
 export const weaponIndex = k => Math.max(0, WEAPON_IDS.indexOf(k));

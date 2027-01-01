@@ -160,43 +160,46 @@ function musicStep(){
 }
 
 /* =================== armas =================== */
+// os números das armas (dano, cadência, pente, espalhamento, penetração...) ficam em shared/armas.js, junto com o servidor;
+// aqui ficam nome, texto, modelo, som e preço da loja. Os números entram no WEAP logo depois da lista oficial (ROSTER).
+const ARMAS=window.MW_ARMAS,TIRO=window.MW_TIRO;
 const WEAP={
-  rifle:{name:'Fuzil AK',desc:'Automático, 30 balas. Mira 2X.',model:'AK',sm:'fuzil2x',len:1.0,dmg:15,head:2,rate:.1,mag:30,res:90,reload:1.6,spread:.013,pellets:1,range:90,ads:true,snd:'rifle',stats:[.38,.9,.7]},
-  smg:{name:'Submetralhadora',desc:'Muito rápida. Perde força de longe.',model:'SMG',len:.8,dmg:10,head:1.8,rate:.065,mag:35,res:105,reload:1.4,spread:.02,pellets:1,range:60,fall:[18,45],ads:true,snd:'rifle',stats:[.25,1,.45]},
-  pistol:{name:'Pistola',desc:'Leve e precisa. Recarrega rápido.',model:'Pistol',sm:'pistola',len:.55,dmg:22,head:2,rate:.22,mag:12,res:48,reload:1.1,spread:.01,pellets:1,range:70,ads:true,snd:'rifle',stats:[.4,.7,.55]},
-  revolver:{name:'Revólver',desc:'6 tiros fortes e lentos.',model:'Revolver',sm:'revolver',len:.68,dmg:48,head:2,rate:.6,mag:6,res:24,reload:2,spread:.007,pellets:1,range:90,ads:true,snd:'sniper',stats:[.7,.3,.7]},
-  revolver_s:{name:'Revólver curto',desc:'Mais rápido que o revólver.',model:'Revolver_Small',len:.5,dmg:32,head:2,rate:.38,mag:6,res:30,reload:1.6,spread:.013,pellets:1,range:60,ads:true,snd:'sniper',stats:[.55,.45,.5]},
-  shotgun:{name:'Escopeta 12',desc:'9 bagos. Devastadora de perto. Bombeia a cada tiro.',model:'Shotgun',sm:'pump',len:1.05,dmg:12,head:1.5,rate:.85,mag:6,res:18,reload:2,spread:.075,pellets:9,range:40,fall:[7,20],snd:'shotgun',stats:[.95,.25,.25]},
-  cannon:{name:'Canhão curto',desc:'2 disparos enormes de perto.',model:'ShortCannon',len:.85,dmg:20,head:1.3,rate:.7,mag:2,res:12,reload:1.8,spread:.09,pellets:7,range:30,fall:[5,14],snd:'shotgun',stats:[1,.35,.15]},
-  sniper:{name:'Sniper',desc:'Use a mira. Puxa o ferrolho a cada tiro.',model:'Sniper',sm:'boltsn',len:1.35,dmg:95,head:99,rate:1.25,mag:5,res:15,reload:2.3,spread:.05,zoomSpread:.0015,pellets:1,range:160,scope:true,snd:'sniper',stats:[1,.12,1]},
-  dmr:{name:'SVD',desc:'Sniper semiautomática, 10 tiros. Bom na cabeça.',model:'Sniper_2',sm:'svd',len:1.2,dmg:50,head:2.2,rate:.5,mag:10,res:30,reload:2,spread:.035,zoomSpread:.003,pellets:1,range:140,scope:true,snd:'sniper',stats:[.65,.45,.9]},
-  glauncher:{name:'Lança-granadas',desc:'Granadas que explodem ao bater.',model:'GrenadeLauncher',len:.85,proj:'gren',dmg:105,blast:4.5,rate:.9,mag:6,res:18,reload:2.4,spread:.01,pellets:1,range:60,snd:'shotgun',stats:[.85,.35,.55]},
-  bow:{name:'Arco',desc:'Flecha silenciosa e forte. Cai com a distância.',proc:'bow',model:'',len:.9,proj:'arrow',spd:46,grav:9,dmg:75,head:2,rate:.75,mag:1,res:14,reload:.55,spread:.004,pellets:1,range:70,snd:'bow',stats:[.8,.3,.6]},
-  crossbow:{name:'Besta',desc:'Dardo rápido e certeiro. Tem mira.',proc:'crossbow',model:'',len:.9,proj:'arrow',spd:70,grav:4,dmg:90,head:2,rate:1.1,mag:1,res:12,reload:1.3,spread:.003,pellets:1,range:110,ads:true,snd:'bow',stats:[.9,.2,.85]},
-  flame:{name:'Lança-chamas',desc:'Fogo contínuo de perto. Queima o inimigo.',model:'GrenadeLauncher',len:.85,flame:true,dmg:6,head:1,rate:.07,mag:80,res:160,reload:2.2,spread:.09,pellets:2,range:9,snd:'flame',stats:[.7,1,.1]},
-  dual:{name:'Pistolas duplas',desc:'Uma em cada mão. Muitas balas, menos precisão.',model:'Pistol',sm:'pistola',dualSm:true,len:.55,dmg:19,head:2,rate:.12,mag:24,res:96,reload:1.8,spread:.022,pellets:1,range:55,snd:'rifle',stats:[.35,.9,.45]},
-  silenciosa:{name:'Pistola silenciosa',desc:'Tiro baixinho. Não aparece no radar.',sm:'silenciosa',len:.72,dmg:20,head:2.2,rate:.2,mag:15,res:60,reload:1.2,spread:.009,pellets:1,range:70,ads:true,quiet:true,snd:'rifle',stats:[.37,.72,.55]},
-  mini:{name:'Mini metralhadora',desc:'Pistola automática. Rápida e curta.',sm:'mini',len:.46,dmg:10,head:1.8,rate:.065,mag:20,res:80,reload:1.3,spread:.028,pellets:1,range:40,fall:[12,30],ads:true,snd:'rifle',stats:[.22,1,.3]},
-  granadeira:{name:'Pistola de granada',desc:'1 granada por vez. Explode ao bater.',sm:'granadeira',len:.6,proj:'gren',dmg:85,blast:3.6,rate:1,mag:1,res:8,reload:1.5,spread:.01,pellets:1,range:45,snd:'shotgun',stats:[.75,.2,.4]},
-  auto12:{name:'12 automática',desc:'8 tiros seguidos de chumbo. Muito forte de perto.',sm:'auto12',len:1.0,dmg:9,head:1.4,rate:.3,mag:8,res:24,reload:2.2,spread:.085,pellets:8,range:35,fall:[6,18],snd:'shotgun',stats:[.85,.5,.2]},
-  uzi:{name:'Uzi',desc:'Submetralhadora compacta e muito rápida.',sm:'uzi',len:.66,dmg:12,head:1.8,rate:.075,mag:32,res:96,reload:1.6,spread:.022,pellets:1,range:50,fall:[16,40],ads:true,snd:'rifle',stats:[.3,.95,.4]},
-  dualuzi:{name:'2 Uzi',desc:'Uma Uzi em cada mão. Chuva de balas.',sm:'uzi',dualSm:true,len:.62,dmg:11,head:1.7,rate:.05,mag:64,res:128,reload:2.3,spread:.034,pellets:1,range:45,fall:[14,34],snd:'rifle',stats:[.28,1,.3]},
-  p90:{name:'P90',desc:'50 balas no pente. Precisa e rápida.',sm:'p90',len:.9,dmg:13,head:1.9,rate:.07,mag:50,res:100,reload:2,spread:.016,pellets:1,range:65,fall:[22,55],ads:true,snd:'rifle',stats:[.33,.95,.55]},
-  semi:{name:'Fuzil semiautomático',desc:'Um tiro por toque. Forte e preciso.',sm:'semi',len:1.0,dmg:30,head:2,rate:.2,mag:20,res:60,reload:1.7,spread:.008,pellets:1,range:110,ads:true,snd:'rifle',stats:[.55,.6,.8]},
-  m4:{name:'M4',desc:'Fuzil moderno. Rápido e estável.',sm:'m4',len:.95,dmg:14,head:2,rate:.085,mag:30,res:90,reload:1.5,spread:.011,pellets:1,range:95,ads:true,snd:'rifle',stats:[.36,.95,.75]},
-  lmg:{name:'Metralhadora',desc:'100 balas e mira 2X. Pesada para recarregar.',sm:'lmg',len:1.15,dmg:15,head:1.8,rate:.09,mag:100,res:200,reload:3.6,spread:.02,pellets:1,range:95,ads:true,snd:'rifle',stats:[.4,.9,.75]},
-  thompson:{name:'Thompson',desc:'Pente de tambor com 50 balas.',sm:'thompson',len:.95,dmg:13,head:1.8,rate:.08,mag:50,res:100,reload:2.4,spread:.022,pellets:1,range:60,fall:[20,48],ads:true,snd:'rifle',stats:[.34,.92,.45]},
-  minigun:{name:'Minigun',desc:'6 canos. Muita bala, pouca precisão.',sm:'minigun',len:1.15,dmg:9,head:1.5,rate:.045,mag:150,res:300,reload:4,spread:.04,pellets:1,range:60,snd:'rifle',stats:[.3,1,.4]},
-  hunt:{name:'Sniper de caça',desc:'Mira 3X. Coloca bala por bala.',sm:'hunt',len:1.15,dmg:70,head:2.5,rate:1,mag:5,res:20,reload:2.6,spread:.04,zoomSpread:.002,pellets:1,range:140,scope:true,snd:'sniper',stats:[.8,.2,.9]},
-  awm:{name:'AWM',desc:'A sniper mais forte. Elimina com um tiro no corpo.',sm:'awm',len:1.35,dmg:120,head:99,rate:1.5,mag:5,res:15,reload:2.8,spread:.05,zoomSpread:.001,pellets:1,range:180,scope:true,snd:'sniper',stats:[1,.1,1]},
-  rocket:{name:'Lança-foguetes',desc:'1 foguete por vez. Explosão enorme.',model:'RocketLauncher',len:.95,proj:'rocket',dmg:140,blast:5,rate:1,mag:1,res:6,reload:2.2,spread:.004,pellets:1,range:120,snd:'shotgun',stats:[1,.15,.85]}
+  rifle:{name:'Fuzil AK',desc:'Automático, 30 balas. Mira 2X.',model:'AK',sm:'fuzil2x',len:1,snd:'rifle',stats:[.38,.9,.7]},
+  smg:{name:'Submetralhadora',desc:'Muito rápida. Perde força de longe.',model:'SMG',len:.8,snd:'rifle',stats:[.25,1,.45]},
+  pistol:{name:'Pistola',desc:'Leve e precisa. Recarrega rápido.',model:'Pistol',sm:'pistola',len:.55,snd:'rifle',stats:[.4,.7,.55]},
+  revolver:{name:'Revólver',desc:'6 tiros fortes e lentos.',model:'Revolver',sm:'revolver',len:.68,snd:'sniper',stats:[.7,.3,.7]},
+  revolver_s:{name:'Revólver curto',desc:'Mais rápido que o revólver.',model:'Revolver_Small',len:.5,snd:'sniper',stats:[.55,.45,.5]},
+  shotgun:{name:'Escopeta 12',desc:'9 bagos. Devastadora de perto. Bombeia a cada tiro.',model:'Shotgun',sm:'pump',len:1.05,snd:'shotgun',stats:[.95,.25,.25]},
+  cannon:{name:'Canhão curto',desc:'2 disparos enormes de perto.',model:'ShortCannon',len:.85,snd:'shotgun',stats:[1,.35,.15]},
+  sniper:{name:'Sniper',desc:'Use a mira. Puxa o ferrolho a cada tiro.',model:'Sniper',sm:'boltsn',len:1.35,snd:'sniper',stats:[1,.12,1]},
+  dmr:{name:'SVD',desc:'Sniper semiautomática, 10 tiros. Bom na cabeça.',model:'Sniper_2',sm:'svd',len:1.2,snd:'sniper',stats:[.65,.45,.9]},
+  glauncher:{name:'Lança-granadas',desc:'Granadas que explodem ao bater.',model:'GrenadeLauncher',len:.85,snd:'shotgun',stats:[.85,.35,.55]},
+  bow:{name:'Arco',desc:'Flecha silenciosa e forte. Cai com a distância.',proc:'bow',model:'',len:.9,snd:'bow',stats:[.8,.3,.6]},
+  crossbow:{name:'Besta',desc:'Dardo rápido e certeiro. Tem mira.',proc:'crossbow',model:'',len:.9,snd:'bow',stats:[.9,.2,.85]},
+  flame:{name:'Lança-chamas',desc:'Fogo contínuo de perto. Queima o inimigo.',model:'GrenadeLauncher',len:.85,snd:'flame',stats:[.7,1,.1]},
+  dual:{name:'Pistolas duplas',desc:'Uma em cada mão. Muitas balas, menos precisão.',model:'Pistol',sm:'pistola',dualSm:true,len:.55,snd:'rifle',stats:[.35,.9,.45]},
+  silenciosa:{name:'Pistola silenciosa',desc:'Tiro baixinho. Não aparece no radar.',sm:'silenciosa',len:.72,snd:'rifle',stats:[.37,.72,.55]},
+  mini:{name:'Mini metralhadora',desc:'Pistola automática. Rápida e curta.',sm:'mini',len:.46,snd:'rifle',stats:[.22,1,.3]},
+  granadeira:{name:'Pistola de granada',desc:'1 granada por vez. Explode ao bater.',sm:'granadeira',len:.6,snd:'shotgun',stats:[.75,.2,.4]},
+  auto12:{name:'12 automática',desc:'8 tiros seguidos de chumbo. Muito forte de perto.',sm:'auto12',len:1,snd:'shotgun',stats:[.85,.5,.2]},
+  uzi:{name:'Uzi',desc:'Submetralhadora compacta e muito rápida.',sm:'uzi',len:.66,snd:'rifle',stats:[.3,.95,.4]},
+  dualuzi:{name:'2 Uzi',desc:'Uma Uzi em cada mão. Chuva de balas.',sm:'uzi',dualSm:true,len:.62,snd:'rifle',stats:[.28,1,.3]},
+  p90:{name:'P90',desc:'50 balas no pente. Precisa e rápida.',sm:'p90',len:.9,snd:'rifle',stats:[.33,.95,.55]},
+  semi:{name:'Fuzil semiautomático',desc:'Um tiro por toque. Forte e preciso.',sm:'semi',len:1,snd:'rifle',stats:[.55,.6,.8]},
+  m4:{name:'M4',desc:'Fuzil moderno. Rápido e estável.',sm:'m4',len:.95,snd:'rifle',stats:[.36,.95,.75]},
+  lmg:{name:'Metralhadora',desc:'100 balas e mira 2X. Pesada para recarregar.',sm:'lmg',len:1.15,snd:'rifle',stats:[.4,.9,.75]},
+  thompson:{name:'Thompson',desc:'Pente de tambor com 50 balas.',sm:'thompson',len:.95,snd:'rifle',stats:[.34,.92,.45]},
+  minigun:{name:'Minigun',desc:'6 canos. Muita bala, pouca precisão.',sm:'minigun',len:1.15,snd:'rifle',stats:[.3,1,.4]},
+  hunt:{name:'Sniper de caça',desc:'Mira 3X. Coloca bala por bala.',sm:'hunt',len:1.15,snd:'sniper',stats:[.8,.2,.9]},
+  awm:{name:'AWM',desc:'A sniper mais forte. Elimina com um tiro no corpo.',sm:'awm',len:1.35,snd:'sniper',stats:[1,.1,1]},
+  rocket:{name:'Lança-foguetes',desc:'1 foguete por vez. Explosão enorme.',model:'RocketLauncher',len:.95,snd:'shotgun',stats:[1,.15,.85]}
 };
 const MELEE={
-  sword:{name:'Espada de energia',desc:'Golpe largo, brilha no escuro.',dmg:50,rate:.42,reach:3,stats:[.6,.6,.6]},
-  knife1:{name:'Faca',desc:'O golpe mais rápido. No Plante a Bomba: pelas costas mata, de frente são 2 golpes, e com ela na mão você corre mais.',model:'Knife_1',len:.75,dmg:40,rate:.3,reach:2.4,stats:[.45,.9,.35]},
-  knife2:{name:'Facão',desc:'Equilíbrio entre força e velocidade.',model:'Knife_2',len:.85,dmg:55,rate:.45,reach:2.7,stats:[.6,.6,.45]},
-  claw:{name:'Unhada',desc:'Ataque do zumbi.',hidden:true,dmg:24,rate:.55,reach:2.6,stats:[.5,.6,.4]},
-  shovel:{name:'Pá',desc:'Lenta, mas derruba forte.',model:'Shovel',len:1.15,dmg:70,rate:.7,reach:3.2,stats:[.85,.3,.7]}
+  sword:{name:'Espada de energia',desc:'Golpe largo, brilha no escuro.',stats:[.6,.6,.6]},
+  knife1:{name:'Faca',desc:'O golpe mais rápido. No Plante a Bomba: pelas costas mata, de frente são 2 golpes, e com ela na mão você corre mais.',model:'Knife_1',len:.75,stats:[.45,.9,.35]},
+  knife2:{name:'Facão',desc:'Equilíbrio entre força e velocidade.',model:'Knife_2',len:.85,stats:[.6,.6,.45]},
+  claw:{name:'Unhada',desc:'Ataque do zumbi.',hidden:true,stats:[.5,.6,.4]},
+  shovel:{name:'Pá',desc:'Lenta, mas derruba forte.',model:'Shovel',len:1.15,stats:[.85,.3,.7]}
 };
 const THROW={
   gren:{name:'Granada',desc:'Explode depois de 1,5 s.',model:'Grenade',stats:[.9,.4,.6]},
@@ -217,13 +220,12 @@ const GUNS='toonshooter/guns/';
 const swingDur=f=>(MELEE[f.mel]||MELEE.sword).rate;
 const OLD_GUNS=['smg','revolver_s','cannon','glauncher','bow','crossbow','flame','rocket','dual'];for(const k of OLD_GUNS)if(WEAP[k])WEAP[k].hidden=true;
 const BOT_GUNS=['rifle','m4','uzi','p90','auto12','semi','lmg','thompson','awm','hunt','shotgun','sniper','dmr','minigun','dualuzi'];
-const STANCE_SPD=[1,.5,.25],STANCE_SPR=[1,.7,.5],STANCE_EYE=[1.6,1.15,.55];
+const STANCE_SPD=ARMAS.STANCE_SPD,STANCE_SPR=ARMAS.STANCE_SPR,STANCE_EYE=ARMAS.STANCE_EYE;
 const WCATS=[['pist','Pistolas'],['sub','Submetralhadoras'],['fuzil','Fuzis'],['snip','Snipers'],['d12','12'],['expl','Explosivos'],['esp','Especiais']];
 {const WM={pistol:['pist',0],revolver_s:['pist',300],revolver:['pist',550],smg:['sub',800],semi:['fuzil',1300],m4:['fuzil',1500],lmg:['fuzil',2200],thompson:['sub',1400],minigun:['esp',3000],hunt:['snip',1200],awm:['snip',3200],silenciosa:['pist',450],mini:['pist',650],granadeira:['pist',900],auto12:['d12',1400],uzi:['sub',900],dualuzi:['sub',1300],p90:['sub',1500],rifle:['fuzil',1250],sniper:['snip',2000],dmr:['snip',1500],shotgun:['d12',900],cannon:['d12',1100],glauncher:['expl',2200],rocket:['expl',2800],bow:['esp',700],crossbow:['esp',1400],flame:['esp',1800],dual:['pist',600]};
- for(const k in WEAP){const m=WM[k]||['fuzil',1000];WEAP[k].cat=m[0];WEAP[k].price=m[1]}}
+ for(const k in WEAP){const m=WM[k]||['fuzil',1000];WEAP[k].price=m[1]}}
 // força de penetração (quantos 'metros de parede' a bala atravessa)
-const PEN={pistol:.25,silenciosa:.22,mini:.2,revolver:.45,granadeira:0,dual:.2,shotgun:.12,auto12:.12,uzi:.28,dualuzi:.25,p90:.4,thompson:.32,smg:.28,
-  rifle:.6,semi:.75,m4:.55,lmg:.8,minigun:.45,sniper:1.3,hunt:1.1,dmr:.95,awm:2.2};
+const PEN=ARMAS.PEN;   // números em shared/armas.js
 const penOf=k=>PEN[k]!=null?PEN[k]:.3;
 const penTxt=k=>{const v=PEN[k];return v==null||v===0?'':v<.3?'Atravessa: fraca':v<.7?'Atravessa: média':v<1.5?'Atravessa: forte':'Atravessa: muito forte'};
 const MONEY0=800;
@@ -232,29 +234,30 @@ const BPRICE={semi:2400,m4:3100,lmg:5200,thompson:2200,minigun:6000,hunt:2000,aw
 // ===== lista oficial de armas: nomes próprios, preços e regras de dano =====
 // dano: dmg = corpo sem colete; head = vezes na cabeça; limb = vezes em braço/perna; helmPen = capacete não segura;
 // hsKill = até quantos metros a cabeça mata mesmo com capacete (depois deixa com hsLeft de vida); oneShot = mata em qualquer parte; chestKill = cabeça e peito matam
-WEAP.curta={name:'Coice',desc:'12 de cano curto. 2 tiros e recarrega.',sm:'pump',len:.7,dmg:11,head:1.5,rate:.32,mag:2,res:12,reload:1.7,spread:.09,pellets:8,range:25,fall:[5,14],snd:'shotgun',stats:[.9,.4,.15]};
-WEAP.burst={name:'Tríade',desc:'Rajada de 3 tiros por toque. Mira red dot.',sm:'semi',len:1.0,dmg:24,head:2.5,rate:.075,burst:3,burstCd:.33,mag:24,res:72,reload:1.7,spread:.011,pellets:1,range:95,snd:'rifle',stats:[.5,.7,.7]};
+WEAP.curta={name:'Coice',desc:'12 de cano curto. 2 tiros e recarrega.',sm:'pump',len:.7,snd:'shotgun',stats:[.9,.4,.15]};
+WEAP.burst={name:'Tríade',desc:'Rajada de 3 tiros por toque. Mira red dot.',sm:'semi',len:1,snd:'rifle',stats:[.5,.7,.7]};
 const ROSTER={
-  pistol:{name:'Faísca',desc:'Pistola padrão. Fraca, mas sempre com você.',dmg:12.5,head:1.6,limb:.8,rate:.15,semi:1,ads:false,mag:12,stats:[.25,.7,.5]},
-  silenciosa:{name:'Sussurro',desc:'Silenciosa. Um tiro na cabeça derruba quem está sem capacete.',dmg:26,head:4,limb:.75,rate:.2,semi:1,ads:false,quiet:true,mag:15,stats:[.45,.6,.55]},
-  mini:{name:'Vespa',desc:'Rajada de 3 tiros por toque. 12 balas. 3 tiros na cabeça.',dmg:17,head:2,rate:.065,burst:3,burstCd:.3,ads:false,mag:12,res:48,fall:[12,30],stats:[.3,1,.3]},
-  revolver:{name:'Trovão',desc:'Tiro na cabeça mata até com capacete (até 20 m). Andando ou pulando erra muito.',dmg:55,head:2,limb:.75,rate:.5,semi:1,ads:false,mag:6,moveM:3,hsKill:20,hsLeft:15,stats:[.8,.3,.7]},
-  curta:{sub:'Espingarda',semi:1,ads:false},
-  dualuzi:{name:'Gêmeas',desc:'Duas submetralhadoras. Muito rápidas; de longe espalham e perdem força.',dmg:14,head:1.8,rate:.05,ads:false,mag:50,res:100,fall:[10,28],sprayK:.45,stats:[.3,1,.3]},
-  p90:{name:'Colmeia',desc:'25 balas e mira red dot. Ótima para defender lugares fechados.',dmg:12,head:1.9,rate:.07,mag:25,res:75,fall:[16,40],ads:true,dot:1,sprayK:.3,stats:[.35,.95,.5]},
-  shotgun:{sub:'Espingarda',name:'Martelo',desc:'12 de bombear. Recarrega bala por bala e dá para atirar no meio.',mag:6,res:12,shell:.5,semi:1,stats:[.95,.25,.25]},
-  auto12:{sub:'Espingarda',name:'Tufão',desc:'12 automática. Troca o tambor inteiro de uma vez.',mag:8,stats:[.85,.5,.2]},
-  thompson:{name:'Tambor',desc:'80 balas. Espalha muito, até parado.',dmg:17,head:1.8,mag:80,res:160,spread:.022,stillM:1,sprayK:.5,stats:[.4,.95,.35]},
-  minigun:{sub:'Supermetralhadora',name:'Moedor',desc:'Parado é bem precisa; andando ou pulando espalha demais.',spread:.02,stillM:.18,sprayK:.1,stats:[.35,1,.45]},
-  burst:{ads:true,dot:1,sprayK:.5},
-  semi:{name:'Veredito',desc:'Calibre alto, red dot. Tiro na cabeça mata até 40 m, mesmo com capacete.',dmg:38,head:3,rate:.25,semi:1,mag:15,res:45,ads:true,dot:1,hsKill:40,hsLeft:5,hipM:3,stats:[.7,.45,.85]},
-  rifle:{name:'Fúria',desc:'Automática e forte, mas difícil de controlar. Cabeça mata até 20 m.',dmg:30,head:4,rate:.1,mag:30,ads:true,dot:1,hsKill:20,hsLeft:5,sprayK:.6,stats:[.7,.85,.7]},
-  m4:{name:'Sombra',desc:'Silenciosa e fácil de controlar. 2 tiros na cabeça matam.',dmg:26,head:2.15,helmPen:1,rate:.08,mag:20,res:60,ads:true,dot:1,quiet:true,sprayK:.28,rcM:.5,stats:[.55,.9,.75]},
-  lmg:{name:'Titã',desc:'O melhor fuzil. Mira 2X, cabeça mata e atravessa mais a parede.',dmg:34,head:4,helmPen:1,rate:.11,mag:30,res:90,reload:2.4,ads:true,x2:1,sprayK:.42,stats:[.8,.8,.9]},
-  hunt:{name:'Falcão',desc:'Sniper de 5 balas, mira 3X, recarrega bala por bala. Na cabeça mata. Andando com a mira erra.',dmg:75,head:2,helmPen:1,limb:.7,shell:.55,mag:5,res:10,zl1:1,rate:1,stats:[.8,.25,.9]},
-  awm:{name:'Ceifadora',desc:'Mata com um tiro em qualquer parte. Varada no pé deixa com 5.',oneShot:1,stats:[1,.1,1]},
-  dmr:{gone:1,name:'Relâmpago',desc:'A arma mais forte. Semiautomática, 7 balas. Cabeça e peito matam.',dmg:70,head:2,chestKill:1,semi:1,rate:.35,mag:7,res:21,zoomSpread:.001,stats:[1,.4,1]}};
+  pistol:{name:'Faísca',desc:'Pistola padrão. Fraca, mas sempre com você.',stats:[.25,.7,.5]},
+  silenciosa:{name:'Sussurro',desc:'Silenciosa. Um tiro na cabeça derruba quem está sem capacete.',stats:[.45,.6,.55]},
+  mini:{name:'Vespa',desc:'Rajada de 3 tiros por toque. 12 balas. 3 tiros na cabeça.',stats:[.3,1,.3]},
+  revolver:{name:'Trovão',desc:'Tiro na cabeça mata até com capacete (até 20 m). Andando ou pulando erra muito.',stats:[.8,.3,.7]},
+  curta:{sub:'Espingarda'},
+  dualuzi:{name:'Gêmeas',desc:'Duas submetralhadoras. Muito rápidas; de longe espalham e perdem força.',stats:[.3,1,.3]},
+  p90:{name:'Colmeia',desc:'25 balas e mira red dot. Ótima para defender lugares fechados.',stats:[.35,.95,.5]},
+  shotgun:{sub:'Espingarda',name:'Martelo',desc:'12 de bombear. Recarrega bala por bala e dá para atirar no meio.',stats:[.95,.25,.25]},
+  auto12:{sub:'Espingarda',name:'Tufão',desc:'12 automática. Troca o tambor inteiro de uma vez.',stats:[.85,.5,.2]},
+  thompson:{name:'Tambor',desc:'80 balas. Espalha muito, até parado.',stats:[.4,.95,.35]},
+  minigun:{sub:'Supermetralhadora',name:'Moedor',desc:'Parado é bem precisa; andando ou pulando espalha demais.',stats:[.35,1,.45]},
+  burst:{},
+  semi:{name:'Veredito',desc:'Calibre alto, red dot. Tiro na cabeça mata até 40 m, mesmo com capacete.',stats:[.7,.45,.85]},
+  rifle:{name:'Fúria',desc:'Automática e forte, mas difícil de controlar. Cabeça mata até 20 m.',stats:[.7,.85,.7]},
+  m4:{name:'Sombra',desc:'Silenciosa e fácil de controlar. 2 tiros na cabeça matam.',stats:[.55,.9,.75]},
+  lmg:{name:'Titã',desc:'O melhor fuzil. Mira 2X, cabeça mata e atravessa mais a parede.',stats:[.8,.8,.9]},
+  hunt:{name:'Falcão',desc:'Sniper de 5 balas, mira 3X, recarrega bala por bala. Na cabeça mata. Andando com a mira erra.',stats:[.8,.25,.9]},
+  awm:{name:'Ceifadora',desc:'Mata com um tiro em qualquer parte. Varada no pé deixa com 5.',stats:[1,.1,1]},
+  dmr:{gone:1,name:'Relâmpago',desc:'A arma mais forte. Semiautomática, 7 balas. Cabeça e peito matam.',stats:[1,.4,1]}};
 for(const k in WEAP){if(ROSTER[k])Object.assign(WEAP[k],ROSTER[k]);else WEAP[k].hidden=true}
+for(const k in ARMAS.WEAP)Object.assign(WEAP[k],ARMAS.WEAP[k]);for(const k in ARMAS.MELEE)Object.assign(MELEE[k],ARMAS.MELEE[k]);
 // a Ceifadora usa o modelo da antiga Relâmpago; a Relâmpago saiu do jogo
 {const D=WEAP.dmr,A=WEAP.awm;A.sm=D.sm;A.model=D.model;A.len=D.len;A.imgK='dmr';D.hidden=true}
 // armas que não existem no Plante a Bomba (nem no mata-mata estilo bomba) e armas de um lado só
@@ -263,17 +266,11 @@ function bombAllowed(k,f){if(!bombStyle())return true;if(BOMB_OUT.has(k))return 
 function basePistol(f){return bombStyle()&&f&&sideOf(f.char)!=='r'?'silenciosa':'pistol'}
 {const C={pistol:'pist',silenciosa:'pist',mini:'pist',revolver:'pist',curta:'pist',dualuzi:'sub',p90:'sub',shotgun:'d12',auto12:'d12',thompson:'esp',minigun:'esp',burst:'fuzil',semi:'fuzil',rifle:'fuzil',m4:'fuzil',lmg:'fuzil',hunt:'snip',awm:'snip',dmr:'snip'};
  const P={pistol:0,silenciosa:500,mini:400,revolver:800,curta:700,dualuzi:1300,p90:1700,shotgun:1100,auto12:2000,thompson:2300,minigun:3200,burst:2200,semi:2500,rifle:2900,m4:2700,lmg:3500,hunt:2000,awm:4700,dmr:5000};
- for(const k in C){WEAP[k].cat=C[k];WEAP[k].price=Math.max(0,P[k]-200);BPRICE[k]=P[k]}
- Object.assign(PEN,{pistol:.25,silenciosa:.22,mini:.18,revolver:.5,curta:.1,dualuzi:.15,p90:.32,shotgun:.12,auto12:.12,thompson:.3,minigun:.4,burst:.6,semi:.85,rifle:.7,m4:.55,lmg:1.1,hunt:1.2,awm:2.2,dmr:1.6});
+ for(const k in C){WEAP[k].price=Math.max(0,P[k]-200);BPRICE[k]=P[k]}
+
  BPRICE.shield=700;BPRICE.shield2=1600;BOT_GUNS.length=0;BOT_GUNS.push('rifle','m4','lmg','semi','burst','p90','dualuzi','shotgun','auto12','thompson','hunt','awm','dmr')}
 // dano final de um acerto, com colete e capacete (pt = head, body, arm, leg; ds = distância; wb = varou parede)
-function hitDamage(v,dmg,head,w,info){const W_=WEAP[w],pt=(info&&info.pt)||(head?'head':'body'),ds=(info&&info.ds)||0,wb=info&&info.wb;
-  if(W_&&W_.oneShot&&!W_.proj)return wb&&pt==='leg'?Math.max(1,v.hp-5):999;
-  if(W_&&W_.chestKill&&(pt==='head'||pt==='body'&&!wb))return 999;
-  if(W_&&W_.chestKill&&pt==='body'&&wb)return 85;
-  if(pt==='head'){if(W_&&W_.hsKill){if(ds<=W_.hsKill||!v.helmet)return Math.max(dmg,999);return 100-W_.hsLeft}
-    if(v.helmet&&!(W_&&W_.helmPen))dmg*=.5;return dmg}
-  if(v.armor>0&&pt!=='leg'){const ab=Math.min(v.armor,dmg*.5);v.armor-=ab;dmg-=ab}return dmg}
+function hitDamage(v,dmg,head,w,info){return ARMAS.hitDamageW(v,dmg,head,WEAP[w],info)}
 if(!WEAP[S.prim])S.prim='rifle';if(!MELEE[S.mel])S.mel='sword';if(!THROW[S.thr])S.thr='gren';
 // arma principal, pistola e corpo a corpo (versões antigas guardavam só uma arma)
 if(!isShield(S.main)&&(!WEAP[S.main]||WEAP[S.main].cat==='pist'))S.main=WEAP[S.prim]&&WEAP[S.prim].cat!=='pist'?S.prim:'rifle';
@@ -368,7 +365,7 @@ const pushOut=CQ.pushOut;
 // raio contra parede girada: leva o raio para o eixo local e testa como caixa alinhada (a rotação não muda o t)
 const rayBox=COL.rayBox,rayBoxR=COL.rayBoxR;
 // resistência de cada material (por metro): vidro quase nada, caixa pouco, parede mais, metal grosso mais ainda
-const MATRES={barreira:1e6,vidro:1e6,glass:.08,crate:.45,wall:1,metal:1.35,rock:3};
+const MATRES=ARMAS.MATRES;
 // normal da face de uma caixa no ponto p
 // normal sem criar listas; boxNormal devolve um vetor novo (quem guarda), boxNormalTo escreve em out
 const boxNormalTo=COL.boxNormalTo;
@@ -4579,47 +4576,36 @@ const hitCenter=(e,out)=>out.set(e.pos.x,e.D.hitY,e.pos.z);
 
 /* =================== tiro e dano =================== */
 const _c=new T.Vector3();
+// tiro puro (raio, paredes atravessadas, esfera acertada) em shared/sim/tiro.js, igual ao do servidor; aqui só montamos os alvos
+// (zumbis: 1 esfera; bonecos: esferas de hitParts, que seguem o esqueleto) e convertemos o resultado (pontos e normais para os furos)
+const TGT=[],TGR=[];
+function shotTargets(shooter){TGT.length=0;TGR.length=0;
+  for(const e of enemies){if(e.dead)continue;hitCenter(e,_c);TGT.push({parts:[[_c.x,_c.y,_c.z,e.D.hitR*1.12,false]],en:1});TGR.push(e)}
+  for(const f of fighters){if(f===shooter||!f.alive)continue;TGT.push({parts:hitParts(f)});TGR.push(f)}
+  return TGT}
 function cast(o,d,minT,shooter,pen){
-  if(pen>0)return castPen(o,d,minT,shooter,pen);
-  let t=rayWorld(o,d,170,1),en=null,fi=null,head=false,pt=0;
-  for(const e of enemies){if(e.dead)continue;const k=raySphere(o,d,hitCenter(e,_c),e.D.hitR*1.12);if(k>minT&&k<t){t=k;en=e;fi=null}}
-  for(const f of fighters){
-    if(f===shooter||!f.alive)continue;
-    let pi=0;for(const [hx,hy,hz,r,hd] of hitParts(f)){const k=raySphere(o,d,_c.set(hx,hy,hz),r);if(k>minT&&k<t){t=k;fi=f;head=hd;en=null;pt=pi}pi++}
-  }
-  return {t,e:en,f:fi,head,pi:pt,p:o.clone().addScaledVector(d,t)};
-}
-// a bala atravessa caixas, vidros e paredes finas conforme a força da arma; o dano cai do outro lado
-function castPen(o,d,minT,shooter,pen){
-  const SW=CQ.shotWalls(o,d,minT,MATRES),stop=SW.stop,walls=SW.walls;
-  const tg=[];for(const e of enemies){if(e.dead)continue;const k=raySphere(o,d,hitCenter(e,_c),e.D.hitR*1.12);if(k>minT&&k<stop)tg.push({t:k,e,f:null,head:false})}
-  for(const f of fighters){if(f===shooter||!f.alive)continue;let best=null,pi=0;for(const [hx,hy,hz,r,hd] of hitParts(f)){const k=raySphere(o,d,_c.set(hx,hy,hz),r);if(k>minT&&k<stop&&(!best||k<best.t))best={t:k,e:null,f,head:hd,pi};pi++}if(best)tg.push(best)}
-  tg.sort((a,b)=>a.t-b.t);let power=pen,mul=1,wi=0,ti=0,cur=minT;const holes=[];
-  for(;;){const w=walls[wi],g=tg[ti];
-    if(g&&(!w||g.t<w[0])){return {t:g.t,e:g.e,f:g.f,head:g.head,pi:g.pi,mul,holes,p:o.clone().addScaledVector(d,g.t)}}
-    if(!w){const p_=o.clone().addScaledVector(d,stop);return {t:stop,e:null,f:null,head:false,mul,holes,p:p_,n:TERR&&stop<170?terrNormal(p_):null}}
-    // pula alvos escondidos atrás de paredes já atravessadas
-    const a=Math.max(w[0],cur),b=w[1];if(b<=cur){wi++;continue}
-    const cost=(b-a)*w[2];
-    if(power<cost){const p_=o.clone().addScaledVector(d,a);return {t:a,e:null,f:null,head:false,mul,holes,p:p_,n:boxNormal(w[3],p_),b:w[3]}}
-    power-=cost;mul*=Math.max(.15,1-cost/pen)*.8;{const pa=o.clone().addScaledVector(d,a),pb=o.clone().addScaledVector(d,b);holes.push({p:pa,n:boxNormal(w[3],pa),b:w[3]},{p:pb,n:boxNormal(w[3],pb),exit:true,b:w[3]})}cur=b;wi++;
-    while(tg[ti]&&tg[ti].t<cur)ti++}
-}
+  const h=TIRO.castPure(CQ,o,d,minT,pen,shotTargets(shooter),MATRES),g=h.ti>=0?TGR[h.ti]:null,en=g&&TGT[h.ti].en?g:null;
+  const r={t:h.t,e:en,f:g&&!en?g:null,head:h.head,pi:h.pi,p:o.clone().addScaledVector(d,h.t)};
+  if(!h.holes)return r;   // sem penetração
+  // a bala atravessa caixas, vidros e paredes finas conforme a força da arma; o dano cai do outro lado
+  r.mul=h.mul;r.holes=h.holes.map(q=>{const p=o.clone().addScaledVector(d,q.t),x={p,n:boxNormal(q.b,p),b:q.b};if(q.exit)x.exit=true;return x});
+  if(h.wall){r.n=boxNormal(h.wall,r.p);r.b=h.wall}else if(h.atStop)r.n=TERR&&h.stop<170?terrNormal(r.p):null;
+  return r}
+function castPen(o,d,minT,shooter,pen){return cast(o,d,minT,shooter,pen)}
 function hitParts(f){
   const p=f.pos,st=f.stance||0,h=f.model;
   // com esqueleto: as esferas seguem a cabeça, o peito e os joelhos do desenho (deslize, pulo para trás, deitando, escalando...); o tamanho continua o de cada postura
   const c=h&&h.type==='rig'&&h.hb&&time-h.hb.t<.5?h.hb:null;
-  if(c){const R=st===2?HB_R[2]:st===1||(f.slide&&f.slide.t>0)?HB_R[1]:HB_R[0],sy=Math.sin(f.yaw),cy=Math.cos(f.yaw),k=h.g.scale.x;
+  const sl=!!(f.slide&&f.slide.t>0);
+  if(c){const R=TIRO.hbRadii(st,sl),sy=Math.sin(f.yaw),cy=Math.cos(f.yaw),k=h.g.scale.x;
     return c.p.map((q,i)=>[p.x+(q.x*cy+q.z*sy)*k,p.y+q.y*k,p.z+(q.z*cy-q.x*sy)*k,R[i],i===0])}
-  if(f.slide&&f.slide.t>0&&st!==2){const bk=Math.abs(slideAng(f))>2.05;return bk?[[p.x,p.y+1.4,p.z,.43,true],[p.x,p.y+.85,p.z,.48,false],[p.x,p.y+.36,p.z,.34,false]]:[[p.x,p.y+.95,p.z,.43,true],[p.x,p.y+.58,p.z,.48,false],[p.x,p.y+.24,p.z,.34,false]]}
-  if(f.stance===2){const fx=-Math.sin(f.yaw),fz=-Math.cos(f.yaw);return [[p.x+fx*1.45,p.y+.38,p.z+fz*1.45,.4,true],[p.x+fx*.85,p.y+.3,p.z+fz*.85,.42,false],[p.x+fx*.25,p.y+.25,p.z+fz*.25,.32,false]]}
-  if(f.stance===1)return [[p.x,p.y+1.18,p.z,.43,true],[p.x,p.y+.7,p.z,.48,false],[p.x,p.y+.28,p.z,.34,false]];
-  return [[p.x,p.y+1.55,p.z,.45,true],[p.x,p.y+.92,p.z,.5,false],[p.x,p.y+.36,p.z,.36,false]];
+  // sem esqueleto: tabela por postura (a mesma do servidor)
+  return TIRO.hitPartsPose(p,st,f.yaw,sl,sl&&st!==2&&Math.abs(slideAng(f))>2.05);
 }
-const HB_R=[[.45,.5,.36],[.43,.48,.34],[.4,.42,.32]];   // raios das esferas (cabeça, peito, pernas) em pé, agachado, deitado
+const HB_R=ARMAS.HB_R;   // raios das esferas (cabeça, peito, pernas) em pé, agachado, deitado
 const camDir=new T.Vector3(),camPos=new T.Vector3(),pivot=new T.Vector3(),tipW=new T.Vector3();
 function fighterAim(f,out){const sy=Math.sin(f.yaw),cy=Math.cos(f.yaw),cp=Math.cos(f.pitch);return out.set(-sy*cp,Math.sin(f.pitch),-cy*cp)}
-function spreadMul(f){let m=.45+1.75*Math.min(1,f.moveAmt||0);if(f.flying)m=2.6;else if(!f.ground)m=3;m*=STANCE_SPR[f.stance||0];if(f.zoom&&WEAP[f.prim].ads)m*=.5;return m*((f.fx&&f.fx.spr)||1)}
+const spreadMul=f=>TIRO.spreadMul(f,WEAP[f.prim]);
 // modo bomba (ranqueada): parado é certeiro, andando espalha muito, pulando mais ainda; rajada abre a cada tiro (recuo)
 const RC={acc:0,t:0,auto:false};
 function recoilKick(W_){if(RC.acc<=0)RC.mv=0;const pw=(W_.stats&&W_.stats[0])||.5,auto=!W_.semi&&!W_.burst&&W_.pellets===1&&!W_.scope;
@@ -4627,26 +4613,15 @@ function recoilKick(W_){if(RC.acc<=0)RC.mv=0;const pw=(W_.stats&&W_.stats[0])||.
   const yj=(Math.random()-.5)*k*(auto?.9:.35);me.pitch=clamp(me.pitch+k,-1.05,1.1);me.yaw+=yj;RC.acc+=k;RC.t=Math.max(W_.rate||.1,W_.burst?(W_.burstCd||.3):0);RC.auto=auto}
 function recoilTick(dt){if(RC.acc<=0)return;if(RC.t>0){RC.t-=dt;return}if(RC.auto&&press.fire)return;
   const d=Math.min(RC.acc,dt*(RC.auto?1.2:3.5)*Math.max(.12,RC.acc*6));me.pitch=clamp(me.pitch-d,-1.05,1.1);RC.acc-=d;if(RC.acc<.0005)RC.acc=0}
-function bombSpread(f,W_){const mv=Math.min(1,f.moveAmt||0),air=(!f.ground||f.flying),st=f.stance||0,still=mv<.15;
-  if(!f.ground||f.flying)f._airAt=time;const dash=f.dashT>0||f.slide||time-(f._airAt||-9)<.35;
-  // valores de movimento reduzidos 70% em relação à versão anterior (MV=.3)
-  const MV=.3;
-  if(W_.scope){if(f.zoom){if(air||dash)return .45*MV;if(still)return 0;return (.12+.38*mv)*MV}
-    let s_=.08*[1,.7,.5][st];if(air||dash)return Math.max(s_,.6*MV);if(!still)s_*=1+MV*(4+3*mv);return s_}
-  if(W_.pellets>1)return W_.spread*(air?1+MV*1.6:1+MV*1.2*mv);
-  const fz=W_.cat==='fuzil'?2.3:1.5;
-  const m0=W_.stillM||.18;let m=air||dash?26*fz:still?m0:(3.5+13*mv)*fz*(W_.moveM||1);if(air&&W_.moveM)m*=W_.moveM*.6;if(!still||air||dash)m=m0+(m-m0)*MV;if(!air)m*=[1,.75,.55][st];if(f.zoom&&W_.ads&&!air)m*=.75;if(!f.zoom&&W_.hipM&&still&&!air&&!dash)m*=W_.hipM;   // armas de precisão: sem mirar, espalham mais (parado também)
-  
-  let k=W_.sprayK||(W_.rate<.16?.42:.5);if(W_.x2&&f.zoom&&still)k*=.5;m+=Math.min(f.spray||0,9)*k*(still?.9:.5);
-  return W_.spread*m*((f.fx&&f.fx.spr)||1)}
-const PT_RANK={leg:0,arm:1,body:2,head:3};
+const bombSpread=(f,W_)=>TIRO.bombSpread(f,W_,time);   // modo bomba (regra em shared/sim/tiro.js)
+const PT_RANK=ARMAS.PT_RANK;
 // marca de bala nos modelos da Tripo: procura a superfície de verdade do desenho perto de onde a bala bateu
 const _rcH=new T.Raycaster(),_dn=new T.Vector3();
 function surfHole(p,n,b,d,exit){if(b&&b.mesh){_dn.copy(d);if(exit)_dn.negate();_rcH.set(p.clone().addScaledVector(_dn,-.9),_dn);_rcH.far=1.8;const h=_rcH.intersectObject(b.mesh,false)[0];
   if(!h)return;const nn=h.face.normal.clone().transformDirection(b.mesh.matrixWorld);if(nn.dot(_dn)>0)nn.negate();bulletHole(h.point,nn,exit);return}
   bulletHole(p,n,exit)}
 // qual parte do corpo a bala pegou: cabeça, peito, braço ou perna
-function partOf(v,h){if(h.head)return 'head';if(h.pi===2)return 'leg';if(v.stance!==2&&h.p){const lat=Math.abs((h.p.x-v.pos.x)*Math.cos(v.yaw)-(h.p.z-v.pos.z)*Math.sin(v.yaw));if(lat>.3)return 'arm'}return 'body'}
+const partOf=TIRO.partOf;
 function shoot(f,origin,dir,minT){
   const W_=WEAP[f.prim];f.mag--;f.fireCd=W_.rate;if(f.burstN>0){f.burstN--;if(f.burstN<=0)f.fireCd=W_.burstCd||.3}f.protect=0;hearShot(f);if(W_.sm&&f.mag>0){if(SMD[W_.sm].pump)f.cycT=.5;else if(SMD[W_.sm].bolt)f.cycT=.6}
   if(f.kind!=='remote')gunSound(f.prim,f.pos,f===me);
@@ -4661,25 +4636,24 @@ function shoot(f,origin,dir,minT){
     if(mode==='mp'&&f.kind!=='remote')netSend({t:'proj',id:f.id,k:f.prim,p:v3(tipW),v:v3(v)});
     return;
   }
-  const ends=[];let spread=W_.spread*spreadMul(f);if(W_.scope&&f.zoom)spread=W_.zoomSpread*(f.ground&&!f.flying?1+Math.min(1,f.moveAmt||0)*30:45);
+  // espalhamento e bagos: conta pura em shared/sim/tiro.js (a mesma do servidor); aqui ficam recuo da câmera e efeitos
+  const ends=[],SP=TIRO.shotSpread(f,W_,{bomb:bombStyle(),time,climbOk:f!==me,botErr:f.kind==='bot'?f.bot.err:0}),spread=SP.spread,climb=SP.climb;
   if(f===me)recoilKick(W_);
-  let climb=0;if(bombStyle()){const el=time-(f.lastShot||-9);f.spray=Math.max(0,(f.spray||0)-Math.max(0,el-W_.rate)/(W_.rec||.12));spread=bombSpread(f,W_);if(W_.rate<.16&&W_.pellets===1&&f!==me)climb=Math.min(f.spray,10)*W_.spread*.45;f.spray+=1;f.lastShot=time}
-  if(f.kind==='bot')spread+=f.bot.err;
   const hitsBy=new Map();
   for(let i=0;i<W_.pellets;i++){
-    const d=dir.clone().add(new T.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(spread));d.y+=climb;d.normalize();
+    const d=TIRO.pelletDir(dir,spread,climb,window.__shotRnd||rnd,new T.Vector3());   // __shotRnd: só para testes (sorteio com semente)
     const h=cast(origin,d,minT,f,W_.flame?0:penOf(f.prim));if(mapName==='ruptura')rupShot(h);
     if(h.holes)for(const q of h.holes){burst(q.p,0xd8d2c0,1,1.6);surfHole(q.p,q.n,q.b,d,q.exit)}
     if(!h.f&&!h.e&&h.n)surfHole(h.p,h.n,h.b,d,false);
     if(W_.flame&&h.t>W_.range){ends.push(origin.clone().addScaledVector(d,W_.range));continue}
     ends.push(h.p);
-    let dmg=W_.dmg*((f.fx&&f.fx.dmg)||1)*(h.mul||1);if(W_.fall){const dist=h.p.distanceTo(origin);dmg*=clamp(1-(dist-W_.fall[0])/(W_.fall[1]-W_.fall[0]),.15,1)}
+    const dmg=TIRO.pelletDamage(W_,f.fx&&f.fx.dmg,h.mul,W_.fall?h.p.distanceTo(origin):0);
     if(IOBJ.length)objShot(origin,d,h.t,f,dmg);
-    if(h.f){const pt=partOf(h.f,h);const prev=hitsBy.get(h.f)||{dmg:0,head:false,p:h.p,pt:'leg',ds:h.p.distanceTo(origin),wb:false};prev.dmg+=dmg*(pt==='head'?W_.head:pt==='body'?1:(W_.limb||.8));prev.head=prev.head||h.head;if(PT_RANK[pt]>PT_RANK[prev.pt])prev.pt=pt;prev.wb=prev.wb||!!(h.holes&&h.holes.length);hitsBy.set(h.f,prev)}
+    if(h.f)TIRO.addHit(hitsBy,h.f,W_,partOf(h.f,h),dmg,h.head,h.p,h.p.distanceTo(origin),h.holes&&h.holes.length);
     else if(h.e)damageEnemy(h.e,dmg,h.p,d.x,d.z,W_.pellets>1?.25:.6,f);
     else burst(h.p,0xffd27a,W_.pellets>1?1:3,2.5);
   }
-  for(const [v,h] of hitsBy){if(W_.head>=99&&h.head)h.dmg=999;damageFighter(v,h.dmg,f,h.head,h.p,f.prim,{pt:h.pt,ds:+h.ds.toFixed(1),wb:h.wb?1:0})}
+  for(const [v,h] of hitsBy){TIRO.finishHit(W_,h);damageFighter(v,h.dmg,f,h.head,h.p,f.prim,TIRO.hitInfo(h))}
   if(f.bot){f.bot.shots=(f.bot.shots||0)+1;if(hitsBy.size)f.bot.hitShots=(f.bot.hitShots||0)+1}
   if(isAuthority())botSuppress(f,tipW,ends);
   const col=f.kind==='local'?0xfff2a0:0xffb36b;

@@ -11,7 +11,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const NAV = require('../test/equivalencia/navegador.cjs');
+const NAV = require('./equivalencia/navegador.cjs');
 
 const URL = process.argv[2] || 'http://localhost:8095/';
 const ONLY = process.argv.slice(3);

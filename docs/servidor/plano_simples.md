@@ -77,14 +77,28 @@ A senha/chave do banco vai ficar **só num arquivo `.env` no computador do servi
 - O servidor (o juiz): salas, procurar partida, código de sala, laço de 30 vezes por segundo, movimento, tiro com volta no tempo,
   esconder quem está atrás da parede, contas de suspeita de mira automática, limites contra mensagens falsas ou em excesso,
   página de saúde (`/health`).
-- As **paredes de todos os mapas** copiadas automaticamente do jogo, e a tabela de armas.
+- As **paredes de todos os mapas** (e dos 7 pedaços do X1) copiadas automaticamente do jogo.
 - Testes automáticos e o teste com robôs.
 - O pacote para rodar no seu PC (Docker + Túnel).
 
+## Etapa 1, primeira parte: FEITA
+
+- **Paredes, chão e tiro agora são um código só.** Antes o servidor tinha uma cópia das contas do jogo; agora o jogo e o servidor
+  usam **os mesmos arquivos** (pasta `shared/`): um para as paredes e o chão, um para a tabela das armas (dano, cadência, pente,
+  espalhamento, quanto atravessa parede...) e um para a conta do tiro. Mudou uma arma? Muda nos dois ao mesmo tempo.
+- **O jogo continua igual** para quem joga: testamos milhares de tiros com o jogo antigo e o novo, com o mesmo sorteio, e o dano foi
+  o mesmo em todos. As contas de parede ficaram **2 a 5 vezes mais rápidas**.
+- **Teste de "os dois dão igual":** um robô abre o jogo de verdade e faz dezenas de milhares de perguntas aleatórias (onde é o chão,
+  tem parede aqui, até onde vai esta bala, este tiro acerta a cabeça?) no jogo e no servidor, em todos os mapas. Tem que dar
+  exatamente o mesmo número, até a última casa. Deu igual.
+- Duas correções que apareceram no caminho: as **árvores e pedras** eram sorteadas em cada celular (no online, a árvore de um
+  jogador podia ter outra altura no celular do outro) — agora todo mundo tem o mesmo mapa; e a ordem das paredes dependia de qual
+  desenho terminava de carregar primeiro — agora é sempre a mesma.
+- Como o servidor não anima o boneco, a "caixa de acerto" dele é por postura (em pé, agachado, deitado, deslizando). No jogo ela
+  segue o desenho animado. A diferença é de poucos centímetros.
+
 ## O que falta (próxima etapa)
 
-**Etapa 1 — ligar o jogo ao servidor.** Hoje o servidor funciona sozinho com robôs; o jogo ainda não sabe falar com ele. Para isso
-precisamos tirar de dentro do arquivo principal do jogo as partes de "regras" (andar, colidir, atirar, dano) para um lugar que o jogo
-e o servidor usem **igual**, e criar no jogo a opção "Procurar partida (servidor)". Isso mexe no arquivo grande do jogo, então
-vamos começar **depois que os outros trabalhos no jogo (menus, teclas, tempo, tela de início, desempenho) terminarem**, para não
-dar conflito. Primeiro só Mata-mata em equipe e Todos contra todos; depois granadas, bomba, bandeira, itens e bots.
+**Etapa 1 — segunda parte.** Falta o **andar** igual nos dois lados (o celular adivinha o próprio movimento e o servidor confere) e criar
+no jogo a opção "Procurar partida (servidor)". Primeiro só **Mata-mata em equipe** e **Todos contra todos**; depois granadas, bomba,
+bandeira, itens e bots.

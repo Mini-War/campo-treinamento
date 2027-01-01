@@ -2,7 +2,7 @@
 // Sem Three.js e sem DOM: vetores são objetos {x,y,z} (um THREE.Vector3 também serve).
 //
 // Como carregar:
-//   navegador: <script src="shared/sim/colisao.js"> antes do js/game.js  -> window.MW_COLISAO
+//   navegador: cópia js/shared_colisao.js (tools/copiar_shared.sh; o site não publica shared/) antes do js/game.js -> window.MW_COLISAO
 //   Node:      import COL from '../../shared/sim/colisao.js'  (ou require)
 //
 // O estado do mapa fica num objeto "mundo" C com:

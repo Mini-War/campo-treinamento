@@ -15,6 +15,8 @@ e o passo a passo para rodar no PC com Windows está em `rodar_no_pc.md`.
 - **Fase 0:** o servidor roda no PC do dono em Docker, exposto por **Cloudflare Tunnel** (sem abrir porta no roteador, funciona
   atrás de CGNAT, não mostra o IP de casa) em `servidor.miniwar.com.br`. **Fase 1:** o mesmo contêiner vai para uma VPS em São Paulo.
 - O esqueleto funcional já está em `server/` e `shared/` com testes e teste de carga (seção 9).
+- **Etapa 1, passos 1–5 feitos:** colisão, armas e tiro são **um código só** em `shared/`, usado pelo jogo e pelo servidor, com teste
+  de equivalência (seção 8.2).
 
 ## 1. Peças
 
@@ -34,11 +36,13 @@ Pastas:
 | pasta | o que é |
 |---|---|
 | `shared/protocol.js` | formato das mensagens, versão, validação. Sem dependências (roda no navegador e no Node). |
-| `shared/sim/world.js` | colisão do mapa sem Three.js (AABB, OBB, relevo, teto), raio e linha de visão. |
-| `shared/sim/player.js` | movimento e esferas de acerto (versão inicial, simplificada). |
-| `shared/sim/damage.js` | regras de dano (cópia de `hitDamage`). |
-| `shared/maps/*.json` | colisão de cada mapa **exportada do próprio jogo** por `server/tools/exportar_mapas.js`. |
-| `shared/weapons.json` | números das armas exportados de `WEAP` (dano, cadência, pente, espalhamento, queda, penetração). |
+| `shared/sim/colisao.js` | **fonte única da colisão** (AABB, OBB, relevo, teto, grade espacial, chão/teto/parede/empurrar, raio, linha de visão, paredes que a bala atravessa). O `js/game.js` e o servidor usam este arquivo (no navegador via a cópia `js/shared_colisao.js` → `window.MW_COLISAO`; no Node `require`/`import`). |
+| `shared/armas.js` | **tabela única das armas** (dano, cabeça, braço/perna, cadência, rajada, pente, reserva, recarga, espalhamento, bagos, alcance, queda, penetração `PEN`, materiais `MATRES`, corpo a corpo, posturas) + `hitDamage`. O jogo junta nome/texto/modelo/preço. |
+| `shared/sim/tiro.js` | **tiro puro** (espalhamento normal e do modo bomba, direção dos bagos, raio contra mapa e corpos, penetração, parte do corpo, dano por bago, soma dos bagos) e `traceShot()` para o servidor. O `shoot()` do jogo usa as mesmas funções e só desenha os efeitos. Caixas de acerto por postura (`hitPartsPose`). |
+| `shared/sim/world.js` | mundo do servidor: lê `shared/maps/<mapa>.json` e liga as consultas de `colisao.js`; portas/barreiras por id (`setDyn`), caixas de itens (`add/remove`). |
+| `shared/sim/player.js` | movimento (versão inicial, simplificada; etapa 1 passo 6) e esferas de acerto (as de `tiro.js`). |
+| `shared/sim/damage.js` | atalhos de dano para o servidor (chamam `armas.js`/`tiro.js`, sem cópia). |
+| `shared/maps/*.json` | colisão de cada mapa e sub-mapa do X1 **montada pelo próprio jogo** e gravada por `server/tools/exportar_mapas.cjs` (formato 2: números completos, portas/barreiras com id, teto do Kepler como descrição, área do X1). |
 | `server/src/` | servidor (ws, salas, laço, auth, limites, logs). |
 | `server/test/` | testes (`npm test`). |
 | `server/tools/loadtest.js` | robôs de carga. |
@@ -91,6 +95,9 @@ o mesmo esquema já funciona porque a base é sempre uma foto confirmada.
   Diferença pequena (< 5 cm) é suavizada em ~100 ms; grande (empurrão, morte, teleporte do servidor) é aplicada direto.
 - Requisito: o jogador local passa a andar com **passo fixo de 1/30 s** (acumulador) no modo servidor. Hoje `moveFighter` usa o dt do
   quadro, o que dá resultado diferente do servidor.
+- Seno/cosseno: `Math.sin/cos/atan2/exp` do Chromium e do Node podem mudar o último dígito (medido: ~3% dos valores). Tudo que o
+  servidor repete igual usa `COL.sin/COL.cos` (só + − × ÷, iguais em qualquer motor). A previsão do movimento (passo 6) precisa usar
+  esses também para não acumular diferença.
 
 ### 2.5 Interpolação dos outros
 
@@ -102,7 +109,9 @@ que o cliente manda. Substitui o `lerp` + extrapolação atual do `netTick`.
 - O servidor guarda 32 passos de posições. No tiro, usa as posições dos alvos em `viewTick`, limitado a **250 ms** para trás
   (quem tem ping altíssimo perde um pouco, o alvo não é punido com "morri atrás da parede" exagerado).
 - O raio sai do **olho do atirador na posição do servidor** na direção da mira da entrada, com **espalhamento sorteado pelo servidor**
-  (no-spread no cliente não adianta). Paredes: `World.rayWorld` no mapa exportado. Alvos: esferas de `hitParts` (cabeça, peito, pernas).
+  (no-spread no cliente não adianta). O tiro inteiro é o `traceShot()` de `shared/sim/tiro.js` (o mesmo cálculo do `shoot()` do jogo):
+  espalhamento por movimento/postura/mira, bagos, penetração de parede com `PEN`/`MATRES`, esferas por postura, braço/perna, queda de
+  dano, colete/capacete (`hitDamage`).
 - `viewTick` no futuro é recusado (vira o tick atual) e soma ponto de suspeita.
 - Testado em `room.test.js` (acerta na posição antiga com volta no tempo, erra sem ela).
 
@@ -127,7 +136,7 @@ que o cliente manda. Substitui o `lerp` + extrapolação atual do `netTick`.
 | bala mágica / silent aim / atirar através de parede | raio do servidor a partir da posição do servidor, contra a colisão do mapa; volta no tempo limitada a 250 ms |
 | no-spread | espalhamento sorteado no servidor |
 | no-recoil | hoje o recuo é só visual no cliente → etapa 2: recuo aplicado pelo servidor na direção do tiro (padrão por arma, `sprayK`), e estatística de "compensação perfeita" |
-| tiro rápido, munição infinita, dano alterado | cadência (`rate`, `burst`, `semi`), pente, recarga e dano vêm de `shared/weapons.json` no servidor |
+| tiro rápido, munição infinita, dano alterado | cadência (`rate`, `burst`, `semi`), pente, recarga e dano vêm de `shared/armas.js` no servidor (a mesma tabela do jogo) |
 | speed hack, teleporte, noclip, voar | movimento simulado no servidor; excesso de entradas descartado |
 | lag switch | entradas velhas não voltam no tempo além de 250 ms; sem entrada o boneco para |
 | mensagens forjadas | validação estrita de todo texto/binário (`parseClientText`, `decodeInput`), limite de tamanho, balde de fichas por conexão (10 textos/s, 90 binários/s), 30 infrações = desconectado |
@@ -194,8 +203,8 @@ Etapa 3: gravar no banco e ter uma tela de revisão com replay (o jogo já tem r
 - `.env` fica só no PC (ignorado pelo git); modelo em `server/.env.example`.
 - `.github/workflows/servidor-imagem.yml`: só manual ("Run workflow"), roda os testes e publica a imagem em
   `ghcr.io/<dono>/miniwar-servidor` com o `GITHUB_TOKEN` automático. Nenhum segredo a configurar. Na VPS: `docker pull` + compose.
-- Cloudflare Pages publica o repositório inteiro como site estático. `server/` e `shared/` ficam baixáveis (não há segredo neles) e
-  `shared/` **precisa** ficar público porque o jogo vai importar `shared/protocol.js` e `shared/sim/*.js`. Não há build no Pages
+- Cloudflare Pages publica o repositório inteiro como site estático. `server/` fica baixável (não há segredo nele) e
+  **o Pages não publica `shared/`** (responde o `index.html`): o jogo carrega cópias `js/shared_*.js` feitas por `sh tools/copiar_shared.sh` (conferidas por `server/test/copias_shared.test.js`). Não há build no Pages
   (não existe `package.json` na raiz), então o `server/package.json` não interfere.
 
 ## 8. Análise do `js/game.js` para a etapa 1 (extrair a simulação)
@@ -205,15 +214,15 @@ Etapa 3: gravar no banco e ter uma tela de revisão com replay (o jogo já tem r
 
 | sistema | onde | depende de | vai para |
 |---|---|---|---|
-| caixas de colisão | `box()` 307, `obb/obbSeg` 331, construtores de mapa `build*` 409–2734, `NACAR_COL2` 1337, `VCOL2` 1175, `KCOL2` 2129, `convexCol`, `slabBoxes` | cria malha e colisão juntos | **já exportado** para `shared/maps/*.json` (ferramenta); depois, dados de colisão separados dos construtores visuais |
-| grade espacial e consultas | `BG/bgSync/nearBoxes` 317, `fpHit/fpDist2/ptIn` 336, `groundAt/ceilAt/blockedAt/pushOut` 342 | nada de Three | `shared/sim/world.js` (**copiado**) |
-| raio | `rayBox/rayBoxR/obbRay` 363, `boxesOnRay/rayWorld/rayCeil/rayTerr/los` 391–402, `raySphere` 403 | `T.Vector3` só como {x,y,z} | `world.js` (**copiado e acelerado**); falta `rayBoxR` + `castPen` (penetração com `MATRES`) |
-| relevo/teto | `TERR/terrH` 2080, `CEIL` (Kepler) 2282 | dados | exportados (`terr` completo, `ceil` amostrado a 0,5 m) |
-| elementos que mudam a colisão | portas `INTER/useInter` 482, `secretDoor` 500, `trapdoor` 509, `vBreach` 1223, barreiras de item `itemBarrier` 7473, `BARS` do X1, `AREA` 2930 | alteram `boxes` em jogo | `World` precisa de `add/remove` de caixa com id estável e o servidor manda o estado (porta aberta etc.) |
-| armas | `WEAP` 153 + `ROSTER` 227 (sobrescreve), `MELEE` 184, `THROW/NADES` 191, `PEN` 215, `BPRICE` 221, `BOMB_OUT/SIDE_ONLY` 251 | nomes/descrições (UI) misturados com números | números **exportados** para `shared/weapons.json`; etapa 1: `shared/data/weapons.js` único, o jogo importa |
-| dano | `hitDamage` 260, `partOf` 4436, `PT_RANK`, queda `fall`, `limb`, `head`, colete/capacete | nada | `shared/sim/damage.js` (**copiado**) |
-| tiro | `shoot` 4437, `cast/castPen` 4367, `hitParts` 4395, `spreadMul/bombSpread` 4409–4417, `recoilKick` | ponta do cano do modelo (`tips`, `FPV`), efeitos, som | separar `traceShot(world, atirador, alvos, dir, rng)` puro dos efeitos |
-| caixas de acerto | `hitParts`: usa o **esqueleto animado** (`h.hb`) quando existe, senão tabelas por postura/deslize | animação | servidor usa as tabelas; no modo servidor o cliente também (para bater com o servidor) — **decisão de projeto** |
+| caixas de colisão | `box()`, `obb/obbSeg` (agora de `colisao.js`), construtores de mapa `build*`, `NACAR_COL2`, `VCOL2`, `KCOL2`, `convexCol`, `slabBoxes` | cria malha e colisão juntos | **feito (etapa 1):** o jogo monta, `exportar_mapas.cjs` grava sem arredondar; o teste de equivalência falha se o JSON não for o mapa que o jogo monta hoje |
+| grade espacial e consultas | `BG/bgSync/nearBoxes`, `fpHit/fpDist2/ptIn`, `groundAt/ceilAt/blockedAt/pushOut` | nada de Three | **feito:** `shared/sim/colisao.js`, o `game.js` só liga (`CQ=COL.criar({boxes,terr,ceil})`) |
+| raio | `rayBox/rayBoxR/obbRay`, `boxesOnRay/rayWorld/rayCeil/rayTerr/los`, `raySphere` | `T.Vector3` só como {x,y,z} | **feito:** `colisao.js` (a versão acelerada agora vale também no jogo), `shotWalls` = paredes da penetração |
+| relevo/teto | `TERR/terrH`, `CEIL` (Kepler) | dados | **feito:** `terrH/rayTerr` em `colisao.js`; o teto do Kepler virou a descrição `CEILDEF` (`COL.tetoDe`), a mesma conta nos dois lados |
+| elementos que mudam a colisão | portas `INTER/useInter`, `secretDoor`, `trapdoor`, `vBreach`, barreira de item `itemBarrier`, barreiras da preparação `BARS`, campo/tábua da Ruptura, barreiras azuis do X1 `AREA` | alteram `boxes` em jogo | **feito:** no jogo as consultas leem a lista viva; no JSON cada uma tem id (`porta:N`, `prep:N`, `rup:campo`, `rup:tabua`) e `World.setDyn(id, on)`; X1 sai por sub-mapa já fechado; barreira de item = `COL.barreiraItem` + `World.add/remove`. Falta: o servidor mandar o estado (porta aberta) na foto |
+| armas | `WEAP` + `ROSTER`, `MELEE`, `THROW/NADES`, `PEN`, `BPRICE`, `BOMB_OUT/SIDE_ONLY` | nomes/descrições (UI) misturados com números | **feito:** números em `shared/armas.js` (o `game.js` só tem nome, texto, modelo, som, preço); `weapons.json` apagado |
+| dano | `hitDamage`, `partOf`, `PT_RANK`, queda `fall`, `limb`, `head`, colete/capacete | nada | **feito:** `armas.js` (`hitDamage`) e `tiro.js` (`partOf`, `pelletDamage`, `addHit`) |
+| tiro | `shoot`, `cast/castPen`, `hitParts`, `spreadMul/bombSpread`, `recoilKick` | ponta do cano do modelo (`tips`, `FPV`), efeitos, som | **feito:** `tiro.js` (`shotSpread`, `pelletDir`, `castPure`, `traceShot`); no jogo ficam recuo da câmera, ponta do cano, rastro, furos, som, `objShot` (objetos de item), `rupShot` e escudo |
+| caixas de acerto | `hitParts`: usa o **esqueleto animado** (`h.hb`) quando existe, senão tabelas por postura/deslize | animação | **feito:** tabela por postura em `tiro.js` (`hitPartsPose`: em pé, agachado, deitado, deslizando para frente/de costas; raios `HB_R`). Ver 8.1 |
 | movimento | `moveFighter` 5076, velocidade em `updateLocal` 5466, `tryMantle` 5059, deslize, `dash`, gelo `ICE`, água `WATER`, `GRAV`, jato (`fly/fuel`), agachar sozinho em duto, `areaClamp` | efeitos (`burst`, `sfx`) no meio da física, dt variável | `shared/sim/player.js` (versão simples **feita**; falta escalar, deslize, gelo, água, jato, veículos) |
 | granadas e projéteis | `stepGrenade/grenBounce/grenRay` 5006, `addProj/projTick` 4956, `explode` 5030, fogo `addFire`, fumaça `smokeBlock` | `T.Vector3`, `boxNormal` | `shared/sim/projectiles.js` |
 | itens/habilidades | `ITEMS` 7296, `useItem` 7410, portais, drone, barreira, invisibilidade | muito visual | etapa 2, item por item |
@@ -226,17 +235,51 @@ Etapa 3: gravar no banco e ter uma tela de revisão com replay (o jogo já tem r
 simples, que são mais rápidos e não exigem Three. Para portar bots/granadas pode-se usar `three` como dependência do servidor
 onde poupar trabalho; o ideal é que `shared/` não dependa dele.
 
+### 8.1 Caixas de acerto: jogo x servidor
+
+- O jogo (P2P e bots) continua usando o **esqueleto** quando o boneco tem esqueleto (`h.hb`, renovado a cada quadro): as 3 esferas
+  seguem cabeça, peito e joelhos da animação (corrida balança, pulo para trás, deitar, escalar, inclinar). Sem esqueleto (ou com
+  `h.hb` velho), usa a tabela por postura — agora a de `shared/sim/tiro.js`.
+- O servidor não anima: usa **só a tabela por postura** (`hitPartsPose`), com o estado que ele tem: em pé / agachado / deitado
+  (esferas para frente, na direção do olhar) / deslizando (para frente ou de costas). Pulo usa a de em pé na altura do corpo.
+- Diferença: alguns centímetros (balanço da corrida, inclinação, meio do pulo, transição para deitar). O tamanho das esferas é o mesmo
+  (`HB_R`). Perda de precisão visual aceita em troca de justiça. Quando o jogo estiver no modo servidor (passo 8), o jogo deve desenhar
+  as esferas da tabela para quem quiser conferir e, se preferirmos, usar a tabela também no cliente (uma linha em `hitParts`).
+
+### 8.2 Progresso da etapa 1 (passos 1 a 5 abaixo)
+
+Feito e publicado (relatório: `relatorios/servidor_etapa1/relatorio.md`):
+- Passos 1 a 5: colisão única (`shared/sim/colisao.js`), armas únicas (`shared/armas.js`), tiro puro (`shared/sim/tiro.js`), mapas
+  exportados de novo (formato 2, 21 mapas/sub-mapas), servidor usando os três arquivos.
+- **Teste de equivalência** `server/test/equivalencia.test.js`: abre o jogo de verdade no Chromium e compara, número por número, com o
+  Node: consultas aleatórias (chão, teto, parede, empurrar, raio, raio da bala, linha de visão, penetração) e tiros aleatórios
+  (todas as armas de bala, posturas, movimento, mira, colete/capacete). Também confere que o JSON é o mapa atual e que o `shoot()` do
+  jogo (com efeitos) dá o mesmo dano do `traceShot()`. `npm test` roda 3 mapas; `EQ_TODOS=1 npm test` roda todos.
+- Para os dois lados darem igual foi preciso:
+  1. **Ordem fixa das caixas** na grade (pela geometria, `cmpBox`): empurrar para fora e paredes empatadas na penetração dependiam da
+     ordem em que os modelos do mapa terminavam de carregar (era diferente a cada vez, até entre dois jogadores).
+  2. **Sorteio com semente por mapa** na montagem (`seededBuild`): altura das árvores, pedras da Lua etc. eram sorteadas por celular;
+     no online cada jogador tinha uma colisão diferente. Agora todos (e o servidor) têm o mesmo mapa.
+  3. Números sem arredondar no JSON; teto do Kepler como descrição; seno/cosseno próprios (`COL.sin/cos`) no que o servidor repete.
+  4. No X1 o exportador espera as barreiras terminarem de fechar (`AREA.sealed`).
+
+Falta (próximos passos): 6 movimento com passo fixo igual ao do servidor e previsão; 7 (decidido em 8.1); 8 cliente de rede do
+servidor e "Procurar partida (servidor)" para Mata-mata em equipe e Todos contra todos; 9 granadas, modos, itens e bots no servidor.
+Mapa do editor (custom): o jogo funciona igual (consultas na lista viva); para o servidor, a sala teria de mandar os blocos e o servidor
+montar com uma `buildCustom` só de colisão (a parte de colisão dela é pequena: blocos cheios em linha, meio-bloco, escada, árvore, barril).
+Veículos (`VEH`) não têm caixa de colisão hoje.
+
 ### Plano da etapa 1 (começar só depois que os outros agentes terminarem o `game.js`)
 
 Cada passo publica sozinho, com o jogo funcionando e as regressões do `regras_agentes.md` passando.
 
 | # | passo | tamanho | risco |
 |---|---|---|---|
-| 1 | **Exportação dos mapas no fluxo**: rodar `exportar_mapas.js` quando um mapa mudar; teste que compara `shared/maps/<mapa>.json` com `__game.colBoxes` e falha se divergir. Incluir sub-mapas do X1 e o mapa do editor (o servidor recebe os blocos e monta com a mesma `buildCustom`, portada). | P (½ dia) | baixo |
-| 2 | **`game.js` passa a carregar `shared/` por `import()`** (sem mudar comportamento): carregar `protocol.js`, `sim/world.js`, `sim/damage.js` e comparar resultados com as funções atuais num modo de teste (`?simcheck=1`) para provar que são iguais. | P | baixo |
-| 3 | **Colisão única**: trocar `groundAt/ceilAt/blockedAt/pushOut/rayWorld/los/nearBoxes` do `game.js` pela `World` de `shared/` (~150 linhas a menos). `World` ganha `add/remove` para portas, brechas, barreiras e `AREA`. | M (1–2 dias) | médio: mapas com caixas dinâmicas (Véspera brecha, portas do prédio, X1) |
-| 4 | **Armas em um só lugar**: números de `WEAP/ROSTER/PEN/MATRES/MELEE/THROW` em `shared/data/weapons.js`; nomes e textos continuam no jogo. | M (1 dia) | baixo, muitos lugares leem `WEAP` (manter o nome) |
-| 5 | **Dano e tiro puros**: `hitDamage` de `shared/`; `shoot()` dividido em `traceShot` (puro, com `castPen` portado) + efeitos. | M (1–2 dias) | médio: penetração, escudo (`shieldBlocks`), objetos de item (`objShot`) |
+| 1 ✔ | **Exportação dos mapas no fluxo**: rodar `exportar_mapas.js` quando um mapa mudar; teste que compara `shared/maps/<mapa>.json` com `__game.colBoxes` e falha se divergir. Incluir sub-mapas do X1 e o mapa do editor (o servidor recebe os blocos e monta com a mesma `buildCustom`, portada). | P (½ dia) | baixo |
+| 2 ✔ | **`game.js` passa a carregar `shared/`** (feito com `<script>` comum, sem `import()`) (sem mudar comportamento): carregar `protocol.js`, `sim/world.js`, `sim/damage.js` e comparar resultados com as funções atuais num modo de teste (`?simcheck=1`) para provar que são iguais. | P | baixo |
+| 3 ✔ | **Colisão única**: trocar `groundAt/ceilAt/blockedAt/pushOut/rayWorld/los/nearBoxes` do `game.js` pela `World` de `shared/` (~150 linhas a menos). `World` ganha `add/remove` para portas, brechas, barreiras e `AREA`. | M (1–2 dias) | médio: mapas com caixas dinâmicas (Véspera brecha, portas do prédio, X1) |
+| 4 ✔ | **Armas em um só lugar**: números de `WEAP/ROSTER/PEN/MATRES/MELEE/THROW` em `shared/data/weapons.js`; nomes e textos continuam no jogo. | M (1 dia) | baixo, muitos lugares leem `WEAP` (manter o nome) |
+| 5 ✔ | **Dano e tiro puros**: `hitDamage` de `shared/`; `shoot()` dividido em `traceShot` (puro, com `castPen` portado) + efeitos. | M (1–2 dias) | médio: penetração, escudo (`shieldBlocks`), objetos de item (`objShot`) |
 | 6 | **Movimento com passo fixo e igual ao do servidor**: completar `shared/sim/player.js` com escalar borda, deslize, dash, gelo, água, jato, agachar em duto, `areaClamp`; efeitos viram eventos. No modo servidor o jogador local anda com acumulador de 1/30 s. | G (2–4 dias) | **alto**: sensação de controle; precisa de testes lado a lado (gravar entradas e comparar posições) |
 | 7 | **Caixas de acerto**: decidir tabela por postura (servidor) e usar a mesma no cliente em partidas do servidor. | P | médio (design) |
 | 8 | **Cliente de rede do servidor** `js/net_servidor.js`: conectar, `hello/join`, mandar entradas a 30/s, previsão + reconciliação, interpolação 100 ms, `viewTick`, eventos (abate, acerto, som), tela "procurar partida". Só TDM/DM primeiro. | G (3–5 dias) | médio |

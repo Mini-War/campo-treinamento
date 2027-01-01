@@ -2,10 +2,10 @@
 // Uma sala (partida). O servidor é a autoridade: ele move os jogadores a partir das entradas,
 // decide tiros/acertos/dano, e manda a cada jogador só o que ele pode ver.
 import { BTN, EFLAG, quantize, diffMask, encodeSnapshot } from '../../shared/protocol.js';
-import { stepPlayer, newPlayerState, eyeOf, aimDir, hitParts, visPoints, MOVE } from '../../shared/sim/player.js';
-import { raySphere } from '../../shared/sim/world.js';
-import { rawDamage, hitDamage, PART_OF } from '../../shared/sim/damage.js';
-import { WEAP, weaponIndex } from './data.js';
+import { stepPlayer, newPlayerState, eyeOf, aimDir, visPoints, MOVE } from '../../shared/sim/player.js';
+import ARMAS from '../../shared/armas.js';
+import TIRO from '../../shared/sim/tiro.js';
+import { WEAP, weaponIndex, penOf } from './data.js';
 import { AntiCheat } from './anticheat.js';
 
 export const MODE_RULES = Object.freeze({
@@ -172,34 +172,24 @@ export class Room {
     const h = this.history[vt % HISTORY];
     const past = h && h.tick === vt ? h.pos : null;
     const o = eyeOf(p.st), base = aimDir(inp.yaw, inp.pitch);
-    // o servidor sorteia o espalhamento: "sem recuo/sem espalhar" no cliente não adianta
-    const spread = (W.spread || .01) * (.45 + 1.75 * Math.min(1, p.st.moveAmt)) * (p.st.ground ? 1 : 3) * [1, .7, .5][p.st.stance];
-    const byVictim = new Map();
-    for (let k = 0; k < (W.pellets || 1); k++) {
-      const d = { x: base.x + (this.rng() * 2 - 1) * spread, y: base.y + (this.rng() * 2 - 1) * spread, z: base.z + (this.rng() * 2 - 1) * spread };
-      const L = Math.hypot(d.x, d.y, d.z); d.x /= L; d.y /= L; d.z /= L;
-      const range = W.range || 170;
-      let t = this.world.rayWorld(o, d, range, 1); this.stats.rays++;
-      let hit = null, part = 0;
-      for (const v of this.players.values()) {
-        if (v === p || !this.enemies(p, v)) continue;
-        const s = past ? past.get(v.id) : null; const at = s || v.st;
-        if (!at.alive) continue;
-        const parts = hitParts(at);
-        for (let i = 0; i < parts.length; i++) { const [x, y, z, r] = parts[i]; const k2 = raySphere(o, d, { x, y, z }, r); if (k2 > 0 && k2 < t) { t = k2; hit = v; part = i; } }
-      }
-      if (!hit) continue;
-      const pt = PART_OF[part] || 'body';
-      const prev = byVictim.get(hit) || { dmg: 0, pt: 'leg', ds: t, head: false };
-      prev.dmg += rawDamage(W, pt, t); if (pt === 'head') prev.head = true;
-      if (pt === 'head' || (pt === 'body' && prev.pt === 'leg')) prev.pt = pt;
-      byVictim.set(hit, prev);
+    // o servidor sorteia o espalhamento ("sem recuo/sem espalhar" no cliente não adianta). A conta é a MESMA do jogo
+    // (shared/sim/tiro.js): espalhamento por movimento/postura/mira, bagos, penetração de parede, parte do corpo e dano.
+    const sp = TIRO.shotSpread({ moveAmt: p.st.moveAmt, ground: p.st.ground, stance: p.st.stance, zoom: !!(inp.buttons & BTN.ADS) }, W, { bomb: false, time: this.tick * this.dt });
+    const targets = [], refs = [];
+    for (const v of this.players.values()) {
+      if (v === p || !this.enemies(p, v)) continue;
+      const s = past ? past.get(v.id) : null; const at = s || v.st;
+      if (!at.alive) continue;
+      targets.push({ pos: at, yaw: at.yaw, stance: at.stance }); refs.push(v);
     }
-    for (const [v, hInfo] of byVictim) {
-      if (W.head >= 99 && hInfo.head) hInfo.dmg = 999;
-      const dmg = hitDamage(v, hInfo.dmg, W, hInfo.pt, hInfo.ds, false);
-      p.ac.onHit(this.tick, hInfo.head);
-      this.damage(v, dmg, p, hInfo.head);
+    const rnd = (a, b) => a + this.rng() * (b - a);
+    const res = TIRO.traceShot(this.world, W, penOf(p.weapon), o, base, targets, { spread: sp.spread, climb: sp.climb, rnd, minT: 0 });
+    this.stats.rays += res.pellets.length;
+    for (const h of res.hits) {
+      const v = refs[h.ti];
+      const dmg = ARMAS.hitDamageW(v, h.dmg, h.head, W, TIRO.hitInfo(h));
+      p.ac.onHit(this.tick, h.head);
+      this.damage(v, dmg, p, h.head);
     }
     this.events.push({ k: 'shot', a: p.id, w: weaponIndex(p.weapon) });
   }

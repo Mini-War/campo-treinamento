@@ -3,11 +3,13 @@
 // O MESMO código roda no servidor (autoridade) e, depois da etapa 1, no cliente (previsão), para os dois chegarem
 // no mesmo lugar com as mesmas entradas. Ainda não tem: deslize, escalar borda, gelo, água, veículos, mochila a jato.
 import { BTN } from '../protocol.js';
+import TIRO from './tiro.js';
+import ARMAS from '../armas.js';
 
 export const MOVE = Object.freeze({
   speed: 7, speedMelee: 8,
-  stanceSpeed: [1, .5, .25],   // em pé, agachado, deitado (STANCE_SPD)
-  stanceEye: [1.6, 1.15, .55], // altura do olho (STANCE_EYE)
+  stanceSpeed: ARMAS.STANCE_SPD,   // em pé, agachado, deitado (shared/armas.js)
+  stanceEye: ARMAS.STANCE_EYE,     // altura do olho
   bodyH: [1.75, 1.2, .6],
   jumpV: 7.9, gravity: 24, radius: .42, footR: .28, snapDown: .55,
   adsMul: .65, scopeMul: .45,
@@ -62,15 +64,10 @@ export function aimDir(yaw, pitch) {
 }
 
 /**
- * Esferas de acerto [x,y,z,raio,éCabeça] (versão sem esqueleto do hitParts do jogo).
+ * Esferas de acerto [x,y,z,raio,éCabeça] por postura: a MESMA tabela do jogo (shared/sim/tiro.js: hitPartsPose).
  * O jogo usa o esqueleto animado quando tem (h.hb); o servidor usa estas posições fixas por postura.
  */
-export function hitParts(p) {
-  const st = p.stance || 0;
-  if (st === 2) { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); return [[p.x + fx * 1.45, p.y + .38, p.z + fz * 1.45, .4, true], [p.x + fx * .85, p.y + .3, p.z + fz * .85, .42, false], [p.x + fx * .25, p.y + .25, p.z + fz * .25, .32, false]]; }
-  if (st === 1) return [[p.x, p.y + 1.18, p.z, .43, true], [p.x, p.y + .7, p.z, .48, false], [p.x, p.y + .28, p.z, .34, false]];
-  return [[p.x, p.y + 1.55, p.z, .45, true], [p.x, p.y + .92, p.z, .5, false], [p.x, p.y + .36, p.z, .36, false]];
-}
+export function hitParts(p) { return TIRO.hitPartsPose(p, p.stance || 0, p.yaw, !!p.sliding, !!p.slideBack); }
 
 /** pontos que o servidor testa para saber se A consegue ver B (cabeça, peito, pés, e as laterais do corpo) */
 export function visPoints(p) {

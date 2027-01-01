@@ -32,6 +32,10 @@ const TIERS={
 const FIN={};
 const FIN_IDS=()=>Object.keys(FIN);
 const validFin=id=>typeof id==='string'&&FIN[id]?id:'';
+// cosmético pago: o jogador só usa a finalização / o estilo do anúncio que TEM (comprou, grátis 'padrao' ou conta de teste). A.owns vem do game.js.
+const ownFin=id=>{id=validFin(id);return id&&(id==='padrao'||!A||!A.owns||A.owns('fin',id))?id:''};
+const ownKbs=id=>typeof id==='string'&&BANNERS[id]&&(id==='padrao'||!A||!A.owns||A.owns('anun',id))?id:'';
+const myFin=()=>ownFin(A.S.fin)||'padrao';
 
 // ---------- estado ----------
 const REC=new Map();            // por matador: {n,last,life,round:Set,lifeSet:Set}
@@ -46,7 +50,7 @@ function hashId(s){let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0
 function botFin(f){const L=FIN_IDS();return L[hashId(String(f.id||f.name||''))%L.length]}
 function finOf(f){
   if(!f)return '';
-  if(f===A.me)return validFin(A.S.fin)||'padrao';
+  if(f===A.me)return myFin();
   if(f.kind==='bot')return A.S.finBots===false?'padrao':(f.fin=f.fin&&FIN[f.fin]?f.fin:botFin(f));
   return validFin(f.fin)||'padrao';
 }
@@ -108,7 +112,7 @@ function setupDom(){
   dom.cnt=el('eaCnt');dom.ban=el('eaBan');dom.fx=el('eaFx');dom.bars=el('eaBars','div',document.body);dom.fin=el('eaFin','div',document.body);dom.cut=el('eaCut','div',document.body);
   settingsUi();
 }
-function bstyle(){return BANNERS[A.S.kbs]||BANNERS.padrao}
+function bstyle(){return BANNERS[ownKbs(A.S.kbs)]||BANNERS.padrao}
 function applyVars(e,b){e.style.setProperty('--ea1',b.c1);e.style.setProperty('--ea2',b.c2);e.style.setProperty('--ea3',b.c3||b.c2);e.style.setProperty('--eag',b.glow)}
 let cntShown=-1,cntVis=false,kbT=0,kbH=-1;
 function drawCnt(fresh){
@@ -399,22 +403,29 @@ FIN.portal={name:'Portal Alienígena',rar:'ápice',color:'#c56bff',look:.5,camD:
     P.update(dt);
   },dispose(){ten.dispose&&ten.dispose()}}}};
 
-// ---------- tela de configurações: escolha de teste (depois vem da loja) ----------
+// ---------- tela de configurações: escolhe entre as finalizações e estilos do anúncio que você TEM ----------
+// (os outros se compram na Loja → Finalizações / Anúncio de abates; a conta de teste libera tudo pelo Painel de teste)
+let cfgSig='';
+function cfgFill(){const sf=document.getElementById('sFin'),sk=document.getElementById('sKbs');if(!sf||!sk)return;
+  const fins=FIN_IDS().filter(k=>ownFin(k)),kbs=Object.keys(BANNERS).filter(k=>ownKbs(k)),sig=fins.join()+'|'+kbs.join()+'|'+myFin()+'|'+(ownKbs(A.S.kbs)||'padrao');if(sig===cfgSig)return;cfgSig=sig;
+  const put=(s,L,names,val)=>{s.textContent='';for(const [v,t] of L.map(k=>[k,names[k].name+' · '+names[k].rar])){const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)}s.value=val};
+  put(sf,fins,FIN,myFin());put(sk,kbs,BANNERS,ownKbs(A.S.kbs)||'padrao')}
 function settingsUi(){
   if(document.getElementById('sFin'))return;const anchor=document.getElementById('sVoice');if(!anchor||!anchor.closest('label'))return;const lab=anchor.closest('label');
   const wrap=document.createElement('div');wrap.id='eaCfg';wrap.style.cssText='display:grid;gap:6px;margin:6px 0';
-  const mk=(id,txt,opts,val,on)=>{const l=document.createElement('label');l.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';l.textContent=txt+' ';const s=document.createElement('select');s.id=id;for(const [v,t] of opts){const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)}s.value=val;s.addEventListener('change',()=>on(s.value));l.appendChild(s);wrap.appendChild(l);return s};
-  mk('sFin','Finalização (teste de cosmético):',FIN_IDS().map(k=>[k,FIN[k].name+' · '+FIN[k].rar]),validFin(A.S.fin)||'padrao',v=>{A.S.fin=v;A.me.fin=v;A.save();if(v==='robo')loadRobo()});
-  mk('sKbs','Estilo do anúncio de abates:',Object.keys(BANNERS).map(k=>[k,BANNERS[k].name+' · '+BANNERS[k].rar]),BANNERS[A.S.kbs]?A.S.kbs:'padrao',v=>{A.S.kbs=v;A.save();showBanner(2)});
+  const mk=(id,txt,on)=>{const l=document.createElement('label');l.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';l.textContent=txt+' ';const s=document.createElement('select');s.id=id;s.addEventListener('change',()=>on(s.value));s.addEventListener('focus',cfgFill);l.appendChild(s);wrap.appendChild(l);return s};
+  mk('sFin','Finalização:',v=>{v=ownFin(v)||'padrao';A.S.fin=v;A.me.fin=v;A.save();if(v==='robo')loadRobo()});
+  mk('sKbs','Estilo do anúncio de abates:',v=>{v=ownKbs(v)||'padrao';A.S.kbs=v;A.save();showBanner(2)});
+  const hint=document.createElement('small');hint.className='whint';hint.textContent='Aqui aparecem só as que você tem. Outras estão na Loja (Finalizações e Anúncio de abates).';wrap.appendChild(hint);
   const c=document.createElement('label');c.className='chk';const ci=document.createElement('input');ci.type='checkbox';ci.id='sFinCam';ci.checked=A.S.finCam!==false;ci.addEventListener('change',()=>{A.S.finCam=ci.checked;A.save()});c.append(ci,' Câmera da finalização no fim da rodada');wrap.appendChild(c);
-  lab.after(wrap);
+  lab.after(wrap);cfgSig='';cfgFill();
 }
 
 // ---------- ganchos chamados pelo game.js ----------
 const EA={
   MULTI_MS,FIN_S,BANNERS,TIERS,FIN,
-  init(api){A=api;A.me.fin=validFin(A.S.fin)||'padrao';try{setupDom()}catch(e){console.warn(e)}},
-  valid:validFin,finOf,
+  init(api){A=api;A.me.fin=myFin();try{setupDom()}catch(e){console.warn(e)}},
+  valid:validFin,finOf,refreshCfg(){cfgSig='';cfgFill()},
   kill,
   // fim da rodada: devolve quantos segundos a espera depois da rodada precisa ter (0 = sem finalização)
   roundEnd(){const k=lastKill();EA.lastEnd={k:!!k,age:KL.length?Math.round(now()-KL[KL.length-1].t):-1};if(!k)return 0;return startFin(k)?FIN_S+.4:0},
@@ -425,10 +436,10 @@ const EA={
   reset(){stopFin();REC.clear();KL=[];resetRound();endTok++;document.body.classList.remove('eaEnd');if(dom.ban)dom.ban.textContent=''},
   // a cada quadro (antes de desenhar). Devolve true se a câmera da finalização está no controle
   frame(dt,camera){if(!A)return false;
-    if(A.me.fin!==(validFin(A.S.fin)||'padrao'))A.me.fin=validFin(A.S.fin)||'padrao';
+    {const mf=myFin();if(A.me.fin!==mf)A.me.fin=mf}
     const vis=!!(A.mode&&A.mode!=='editor'&&myCnt>0&&A.me.alive&&!A.overlayOpen());if(vis!==cntVis){cntVis=vis;dom.cnt&&dom.cnt.classList.toggle('on',vis)}
     if(F&&!A.mode)stopFin();
-    if((kbT-=dt)<=0){kbT=.5;const kh=document.getElementById('keyHud');const h=kh&&kh.offsetParent?kh.offsetHeight+6:6;if(h!==kbH){kbH=h;document.body.style.setProperty('--eaKb',h+'px')}}   // fica logo acima das dicas de teclas (PC)
+    if((kbT-=dt)<=0){kbT=.5;const kh=document.getElementById('keyHud');const h=kh&&kh.offsetParent?kh.offsetHeight+6:6;if(h!==kbH){kbH=h;document.body.style.setProperty('--eaKb',h+'px')}cfgFill()}   // fica logo acima das dicas de teclas (PC)
     if(!ROBO&&!roboLoading&&A.mode&&(preT-=dt)<=0){preT=2;if(A.fighters.some(f=>finOf(f)==='robo'))loadRobo()}   // baixa o robô antes de precisar
     tickFin(dt*EA.timeScale);const on=camFin(camera,dt);
     if(on){const m=A.me.model;if(m&&m.g&&m.g.visible&&camera.position.distanceTo(_w.set(A.me.pos.x,A.me.pos.y+1,A.me.pos.z))<4)m.g.visible=false}   // não deixa o próprio boneco tampar a câmera

@@ -9,7 +9,7 @@ function grab(name){const m=new RegExp('(const |,)'+name+'=').exec(src);const i=
   return Function('return ('+src.slice(j,k)+')')()}
 const CI=grab('CHAR_INFO'),WINGS=grab('WINGS'),HATS=grab('HATS'),SWORDS=grab('SWORDS'),TP=grab('TIER_PRICE'),PERKS=grab('PERKS'),GSK=grab('GSK'),COSX=grab('COSX');
 const rows=[];const add=(kind,id,o,tier)=>{if(!o.gold&&!o.dia)return;rows.push([kind,id,tier==null?0:tier,o.gold|0,o.dia|0])};
-for(const id in CI)if(!CI[id].lvl)add('chars',id,CI[id]);
+for(const id in CI)add('chars',id,CI[id]);   // personagens com preço (os de nível também podem ser liberados antes com diamantes: 0007_economia.sql)
 for(const id in WINGS)add('wing',id,WINGS[id]);for(const id in HATS)add('hat',id,HATS[id]);for(const id in SWORDS)add('sword',id,SWORDS[id]);
 for(const id in PERKS)TP.forEach((o,t)=>add('perks',id,o,t));
 for(const id in GSK)add('gsk',id,GSK[id]);for(const t in COSX)for(const id in COSX[t])add(t,id,COSX[t][id]);   // skins de arma (as grátis não entram). Primeira vez: 0005_skins_arma.sql

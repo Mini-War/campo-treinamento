@@ -6894,25 +6894,28 @@ function hud(){
 }
 
 /* =================== progresso: nível, moedas, loja, missões =================== */
+// personagens = SÓ VISUAL (skins): todos jogam igual (mesma vida, velocidade, recarga e dano). Sem campo fx.
+// lvl = libera grátis nesse nível · dia = preço em diamantes para liberar antes (catálogo do servidor: 0007_economia.sql)
 const CHAR_INFO={
-  ninja:{ab:'Ágil: corre 6% mais rápido',fx:{spd:1.06}},recruta:{ab:'Sem habilidade',fx:{}},soldado:{ab:'Resistente: +15 de vida',fx:{hp:15}},
-  operario:{gold:1200,ab:'Construtor: começa com colete leve',fx:{armor:50}},mercenario:{gold:1500,ab:'Mira firme: tiros 6% mais fortes',fx:{dmg:1.06}},
-  hazmat:{gold:1500,ab:'Traje: não leva dano de fogo nem ácido',fx:{immune:1}},leo:{gold:1800,ab:'Piloto: o voo dura 50% mais',fx:{fuel:1.5}},
-  agente:{gold:2000,ab:'Mãos rápidas: recarrega 20% mais rápido',fx:{rel:.8}},cavaleiro:{gold:2000,ab:'Espadachim: corpo a corpo 35% mais forte',fx:{mel:1.35}},
-  alien:{ab:'Gravidade baixa: pula 25% mais alto',fx:{jump:1.25}},robozinho:{dia:40,ab:'Explosivo: +1 granada',fx:{nade:1}},
-  ana:{dia:60,ab:'Médica: recupera vida 60% mais rápido',fx:{regen:1.6}},robo:{dia:80,ab:'Blindado: +25 de vida',fx:{hp:25}},
-  sold1:{lvl:1,ab:'Personagem inicial do lado azul',fx:{}},sold2:{lvl:15,ab:'+15 de vida e corre 3% mais',fx:{hp:15,spd:1.03}},
-  sold3:{lvl:30,ab:'+20 de vida e recarrega 10% mais rápido',fx:{hp:20,rel:.9}},sold4:{lvl:60,ab:'+25 de vida, corre 5% mais e recarrega 10% mais rápido',fx:{hp:25,spd:1.05,rel:.9}},
-  sold5:{lvl:100,ab:'+30 de vida, corre 6% mais, recarrega 15% mais rápido e tiros 5% mais fortes',fx:{hp:30,spd:1.06,rel:.85,dmg:1.05}},
-  alien1:{lvl:1,ab:'Personagem inicial do lado vermelho',fx:{}},alien2:{lvl:15,ab:'+15 de vida e corre 3% mais',fx:{hp:15,spd:1.03}},
-  alien3:{lvl:30,ab:'+20 de vida e recarrega 10% mais rápido',fx:{hp:20,rel:.9}},alien4:{lvl:60,ab:'+25 de vida, corre 5% mais e recarrega 10% mais rápido',fx:{hp:25,spd:1.05,rel:.9}},
-  alien5:{lvl:100,ab:'+30 de vida, corre 6% mais, recarrega 15% mais rápido e tiros 5% mais fortes',fx:{hp:30,spd:1.06,rel:.85,dmg:1.05}}
+  ninja:{ab:'Personagem antigo (só visual)'},recruta:{ab:'Personagem antigo (só visual)'},soldado:{ab:'Personagem antigo (só visual)'},
+  operario:{gold:1200,ab:'Personagem antigo (só visual)'},mercenario:{gold:1500,ab:'Personagem antigo (só visual)'},
+  hazmat:{gold:1500,ab:'Personagem antigo (só visual)'},leo:{gold:1800,ab:'Personagem antigo (só visual)'},
+  agente:{gold:2000,ab:'Personagem antigo (só visual)'},cavaleiro:{gold:2000,ab:'Personagem antigo (só visual)'},
+  alien:{ab:'Personagem antigo (só visual)'},robozinho:{dia:40,ab:'Personagem antigo (só visual)'},
+  ana:{dia:60,ab:'Personagem antigo (só visual)'},robo:{dia:80,ab:'Personagem antigo (só visual)'},
+  sold1:{lvl:1,ab:'Visual: armadura azul de recruta'},sold2:{lvl:15,dia:150,ab:'Visual: armadura branca e laranja de patrulha'},
+  sold3:{lvl:30,dia:300,ab:'Visual: armadura de elite prata e dourada'},sold4:{lvl:60,dia:500,ab:'Visual: comandante com capa vermelha'},
+  sold5:{lvl:100,dia:800,ab:'Visual: armadura lendária dourada com capa'},
+  alien1:{lvl:1,ab:'Visual: guerreiro alienígena escuro'},alien2:{lvl:15,dia:150,ab:'Visual: alienígena roxo com placas'},
+  alien3:{lvl:30,dia:300,ab:'Visual: alienígena de armadura pesada'},alien4:{lvl:60,dia:500,ab:'Visual: alienígena de elite com cristais verdes'},
+  alien5:{lvl:100,dia:800,ab:'Visual: alienígena lendário com tentáculos'}
 };
 const FREE_CHARS=['sold1','alien1'];
 const WINGS={anjo:{n:'Asas de anjo',gold:2500},morcego:{n:'Asas de morcego',gold:2500},jato:{n:'Asas a jato',dia:50},neon:{n:'Asas de neon',dia:80},fogo:{n:'Asas de fogo',dia:120}};
 const HATS={bone:{n:'Boné',gold:600},antena:{n:'Antena',gold:800},cartola:{n:'Cartola',gold:900},orelhas:{n:'Orelhas de gato',gold:900},moicano:{n:'Moicano',gold:1200},chifres:{n:'Chifres',gold:1500},aureola:{n:'Auréola',dia:30},coroa:{n:'Coroa',dia:60}};
 const SWORDS={ciano:{n:'Ciano',c:0x39e6ff},vermelha:{n:'Vermelha',c:0xff3030,gold:800},verde:{n:'Verde',c:0x3aff6a,gold:800},branca:{n:'Branca',c:0xffffff,gold:1000},roxa:{n:'Roxa',c:0xb05aff,gold:1200},dourada:{n:'Dourada',c:0xffc93a,dia:25},arco:{n:'Arco-íris',c:0xff3030,dia:60,rainbow:1}};
-const TIERS=['Comum','Raro','Épico','Lendário'],TIER_PRICE=[{gold:600},{gold:1800},{dia:30},{dia:80}],TIER_COL=['#cfd8dc','#5bb8ff','#b18cff','#ffbf3c'];
+// habilidades: só ouro (conta em relatorios/economia/relatorio.md; o servidor confere pelo 0007_economia.sql)
+const TIERS=['Comum','Raro','Épico','Lendário'],TIER_PRICE=[{gold:600},{gold:2000},{gold:4000},{gold:7000}],TIER_COL=['#cfd8dc','#5bb8ff','#b18cff','#ffbf3c'];
 const PERKS={velo:{n:'Corredor',d:v=>'corre '+Math.round(v*100)+'% mais rápido',lv:[.04,.07,.1,.14]},vida:{n:'Pele dura',d:v=>'+'+v+' de vida',lv:[8,15,22,30]},
   recarga:{n:'Mãos rápidas',d:v=>'recarrega '+Math.round((1-v)*100)+'% mais rápido',lv:[.9,.82,.74,.65]},pulo:{n:'Mola',d:v=>'pula '+Math.round((v-1)*100)+'% mais alto',lv:[1.08,1.15,1.22,1.3]},
   regen:{n:'Regeneração',d:v=>'recupera vida '+Math.round((v-1)*100)+'% mais rápido',lv:[1.25,1.5,1.8,2.2]},mira:{n:'Mão firme',d:v=>'tiro espalha '+Math.round((1-v)*100)+'% menos',lv:[.92,.85,.78,.7]},
@@ -6921,6 +6924,8 @@ const PDEF={lvl:1,xp:0,gold:300,dia:20,av:'',avf:'',games:0,wins:0,kills:0,own:{
 const P=S.prof=Object.assign(copy(PDEF),S.prof||{});P.own=Object.assign(copy(PDEF.own),P.own||{});P.eq=Object.assign(copy(PDEF.eq),P.eq||{});
 // skins de arma: P.own.gsk = compradas · P.eq.gsk = {arma: skin, '*': skin de todas as armas}. A "Cor da arma" antiga (S.gskin) vira a skin de todas.
 for(const t of ['gsk','fin','anun'])if(!Array.isArray(P.own[t]))P.own[t]=[];if(!P.eq.gsk||typeof P.eq.gsk!=='object'||Array.isArray(P.eq.gsk))P.eq.gsk={};if(S.gskin&&GSK[S.gskin]&&!('*' in P.eq.gsk))P.eq.gsk['*']=S.gskin;GSK_READY=true;
+// cosmético pago só fica equipado se for seu (asas, cabeça, espada). O que já foi comprado continua seu.
+if(P.eq.wing&&!P.own.wing.includes(P.eq.wing))P.eq.wing='';if(P.eq.hat&&!P.own.hat.includes(P.eq.hat))P.eq.hat='';if(P.eq.sword!=='ciano'&&!P.own.sword.includes(P.eq.sword))P.eq.sword='ciano';
 const xpNeed=l=>200+l*40;
 const charName=id=>CHARS[id]?CHARS[id].name:(CHAR_INFO[id]&&CHAR_INFO[id].name)||id;
 function charOwned(id){if(!PLAY_CHARS.includes(id))return false;const ci=CHAR_INFO[id];if(!CHARS[id]||id==='zumbi')return false;if(FREE_CHARS.includes(id)||P.own.chars.includes(id))return true;if(ci&&ci.lvl)return P.lvl>=ci.lvl;return !ci}
@@ -6942,17 +6947,16 @@ function canPay(o){return o.dia?P.dia>=o.dia:P.gold>=(o.gold||0)}
 function pay(o){if(!canPay(o))return false;if(o.dia)P.dia-=o.dia;else P.gold-=(o.gold||0);save();return true}
 // conta na nuvem (js/conta.js): o jogo avisa o que aconteceu; o servidor confere e devolve os valores certos
 const mwEv=(t,d)=>{try{if(window.MWConta)window.MWConta.ev(t,d)}catch(e){}};
-window.__mw={get P(){return P},get S(){return S},save,refresh(){try{if(!Array.isArray(P.own.gsk))P.own.gsk=[];if(!P.eq.gsk||typeof P.eq.gsk!=='object')P.eq.gsk={};GSK_EQV++;renderTop();for(const [id,f] of [['pProf',renderProf],['pMiss',renderMiss],['pChars',renderChars],['pShop',renderShop],['pBag',renderBag]])if($(id).classList.contains('show'))f()}catch(e){}}};
+window.__mw={get P(){return P},rankedOk:()=>rankedOk(),get S(){return S},save,refresh(){try{if(!Array.isArray(P.own.gsk))P.own.gsk=[];if(!P.eq.gsk||typeof P.eq.gsk!=='object')P.eq.gsk={};GSK_EQV++;renderTop();for(const [id,f] of [['pProf',renderProf],['pMiss',renderMiss],['pChars',renderChars],['pShop',renderShop],['pBag',renderBag]])if($(id).classList.contains('show'))f()}catch(e){}}};
 const priceTxt=o=>o.dia?'◆ '+o.dia:o.gold?'● '+o.gold:'Grátis';
 function addXP(n){
   P.xp+=n;const ups=[];while(P.xp>=xpNeed(P.lvl)){P.xp-=xpNeed(P.lvl);P.lvl++;P.dia+=5;P.gold+=100;ups.push(P.lvl)}
   const unl=[];for(const l of ups)for(const id in CHAR_INFO)if(CHAR_INFO[id].lvl===l)unl.push(charName(id)+(CHAR_INFO[id].soon?' (em breve)':''));
   save();return {ups,unl};
 }
-// efeitos do personagem e das habilidades equipadas
+// efeitos das habilidades equipadas (personagens são só visual)
 function myFx(){
-  const fx={hp:0,spd:1,rel:1,jump:1,regen:1,dmg:1,mel:1,immune:0,nade:0,armor:0,fuel:1,spr:1};const ci=CHAR_INFO[me.char]||CHAR_INFO[baseChar()];
-  if(ci&&ci.fx)for(const k in ci.fx){if(k==='hp'||k==='nade'||k==='armor'||k==='immune')fx[k]+=ci.fx[k];else fx[k]*=ci.fx[k]}
+  const fx={hp:0,spd:1,rel:1,jump:1,regen:1,dmg:1,mel:1,immune:0,nade:0,armor:0,fuel:1,spr:1};   // o personagem não dá bônus (só visual): só as habilidades equipadas
   for(const k of P.eq.perks){const t=P.own.perks[k];if(t==null||!PERKS[k])continue;const v=PERKS[k].lv[t];
     if(k==='velo')fx.spd*=1+v;else if(k==='vida')fx.hp+=v;else if(k==='recarga')fx.rel*=v;else if(k==='pulo')fx.jump*=v;else if(k==='regen')fx.regen*=v;else if(k==='mira')fx.spr*=v;else if(k==='gran')fx.nade+=v}
   return fx;
@@ -6975,6 +6979,7 @@ function missionEvent(id,n){
   if(mode==='editor')return;const D=daily();let done=false;for(const m of D.list){if(m.id!==id||m.prog>=m.goal)continue;m.prog=Math.min(m.goal,m.prog+(n||1));if(m.prog>=m.goal)done=true}
   save();if(done){sub('Missão diária concluída! Receba no menu.',2.2);tone(900,1500,.25,.08,'triangle')}
 }
+const MISS_BONUS_GOLD=250;   // bônus das 3 missões do dia (além dos ◆ 15). Servidor: mw_missao no 0007_economia.sql
 const missText=m=>MPOOL.find(q=>q.id===m.id).t.replace('{n}',m.goal);
 /* ---- recompensa no fim da partida ---- */
 function matchReward(win,extra){
@@ -7023,9 +7028,14 @@ function avEl(f){const im=document.createElement('img');im.className='av'+((f===
 function renderTop(){
   const D=daily(),ready=D.list.filter(m=>m.prog>=m.goal&&!m.claimed).length+(D.list.every(m=>m.claimed)&&!D.bonus?1:0);
   $('mAv').src=avImg(P.av||baseChar());$('mName').textContent=S.name;$('mLvl').textContent='Nível '+P.lvl+' · '+P.xp+'/'+xpNeed(P.lvl)+' XP';$('mXp').style.width=Math.round(P.xp/xpNeed(P.lvl)*100)+'%';
-  $('mGold').textContent=P.gold;$('mDia').textContent=P.dia;$('mMissN').textContent=ready?String(ready):'';
+  $('mGold').textContent=P.gold;$('mDia').textContent=P.dia;rankUi();$('mMissN').textContent=ready?String(ready):'';
   {const x=homeX(),c=x?S.charX1:S.char;$('chName').textContent=CHARS[c].name;$('mAbil').textContent=(CHAR_INFO[c]||{}).ab||'';const em=document.querySelector('.chpick.b em');if(em)em.textContent=x?'X1 · '+(sideOf(c)==='r'?'alienígena':'soldado'):'Lado azul'}$('chNameR').textContent=CHARS[S.charR].name;$('mAbilR').textContent=(CHAR_INFO[S.charR]||{}).ab||'';
 }
+// Ranqueada: só a partir do nível 10 (solo, casual, treino e online continuam abertos). O modo em si ainda não existe: quando existir, confira rankedOk().
+const RANK_LVL=10,rankedOk=()=>P.lvl>=RANK_LVL;
+function rankUi(){const b=$('pbRank');if(!b)return;const ok=rankedOk();b.classList.toggle('lock',!ok);b.classList.toggle('ok',ok);
+  $('pbRankT').textContent=ok?'Liberada para você! O modo chega em breve.':'Libera no nível '+RANK_LVL+' · você está no nível '+P.lvl+' de '+RANK_LVL;
+  const f=$('pbRankBar').firstChild;if(f)f.style.width=Math.round(clamp((P.lvl-1+P.xp/xpNeed(P.lvl))/(RANK_LVL-1),0,1)*100)+'%'}
 function openPanel(id){show(id);({pProf:renderProf,pMiss:renderMiss,pChars:renderChars,pShop:renderShop,pBag:renderBag,pLooks:renderLooks}[id]||(()=>{}))()}
 function renderProf(){
   $('pAv').src=avImg(P.av||baseChar());$('pname').value=S.name;
@@ -7034,24 +7044,24 @@ function renderProf(){
     b.addEventListener('click',()=>{P.av=id;save();renderProf();renderTop()});g.append(b)}
 }
 function renderMiss(){
-  const D=daily(),el=$('pMissL');el.textContent='';$('pMissT').textContent='Novas missões todo dia. Complete as 3 para ganhar um bônus de ◆ 15.';
+  const D=daily(),el=$('pMissL');el.textContent='';$('pMissT').textContent='Novas missões todo dia. Complete as 3 para ganhar um bônus de ◆ 15 + ● '+MISS_BONUS_GOLD+'. O ouro compra as Habilidades na Loja.';
   for(const m of D.list){const r=document.createElement('div');r.className='mrow'+(m.claimed?' done':'');const t=document.createElement('div');t.innerHTML='';const b_=document.createElement('b');b_.textContent=missText(m);const s_=document.createElement('small');s_.textContent='+'+m.xp+' XP · +'+m.gold+' de ouro';
     const bar=document.createElement('i');bar.className='xpbar';const fi=document.createElement('i');fi.style.width=Math.round(m.prog/m.goal*100)+'%';bar.append(fi);const pr=document.createElement('span');pr.textContent=m.prog+'/'+m.goal;t.append(b_,s_,bar,pr);
     const btn=document.createElement('button');btn.type='button';btn.className='btn'+(m.prog>=m.goal&&!m.claimed?'':' g');btn.textContent=m.claimed?'Recebido':m.prog>=m.goal?'Receber':'Em andamento';btn.disabled=m.claimed||m.prog<m.goal;
     btn.addEventListener('click',()=>{if(m.claimed||m.prog<m.goal)return;m.claimed=true;P.gold+=m.gold;const r_=addXP(m.xp);mwEv('missao',{dia:D.day,vaga:D.list.indexOf(m),xp:m.xp,ouro:m.gold});sfx.pick();if(r_.ups.length)banner('Nível '+P.lvl+'!',r_.unl.length?'Liberado: '+r_.unl.join(', '):'+◆ 5',3);renderMiss();renderTop()});
     r.append(t,btn);el.append(r)}
-  if(D.list.every(m=>m.claimed)){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=D.bonus?'Bônus recebido':'Receber bônus: ◆ 15';b.disabled=D.bonus;b.addEventListener('click',()=>{if(D.bonus)return;D.bonus=true;P.dia+=15;save();mwEv('bonus',{dia:D.day});sfx.pick();renderMiss();renderTop()});el.append(b)}
+  if(D.list.every(m=>m.claimed)){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=D.bonus?'Bônus recebido':'Receber bônus: ◆ 15 + ● '+MISS_BONUS_GOLD;b.disabled=D.bonus;b.addEventListener('click',()=>{if(D.bonus)return;D.bonus=true;P.dia+=15;P.gold+=MISS_BONUS_GOLD;save();mwEv('bonus',{dia:D.day});sfx.pick();renderMiss();renderTop()});el.append(b)}
 }
 function renderChars(){
   const g=$('pCharsG');g.textContent='';
   const ids=PLAY_CHARS.slice();
   ids.sort((a,b)=>(sideOf(a)>sideOf(b))-(sideOf(a)<sideOf(b)));
   for(const id of ids){const ci=CHAR_INFO[id]||{},own=charOwned(id),using=homeX()?S.charX1===id:S.char===id||S.charR===id,b=document.createElement('div');b.className='ccard'+(using?' sel':'')+(own?'':' lock')+' side'+sideOf(id);
-    const im=document.createElement('img');im.alt='';im.src=avImg(id);if(!CHARS[id])im.style.filter='brightness(0)';const sdl=document.createElement('em');sdl.className='tier';sdl.textContent=sideOf(id)==='r'?'Lado vermelho':'Lado azul';sdl.style.color=sideOf(id)==='r'?'#ff6b5b':'#5bb8ff';const n=document.createElement('b');n.textContent=charName(id);const d=document.createElement('small');d.textContent=ci.soon?'Chega em breve':ci.ab||'';
+    const im=document.createElement('img');im.alt='';im.src=avImg(id);if(!CHARS[id])im.style.filter='brightness(0)';const sdl=document.createElement('em');sdl.className='tier';sdl.textContent=sideOf(id)==='r'?'Lado vermelho':'Lado azul';sdl.style.color=sideOf(id)==='r'?'#ff6b5b':'#5bb8ff';const n=document.createElement('b');n.textContent=charName(id);const d=document.createElement('small');d.textContent=ci.soon?'Chega em breve':(ci.ab||'')+(!own&&ci.lvl&&ci.dia?' · Grátis no nível '+ci.lvl:'');
     const btn=document.createElement('button');btn.type='button';btn.className='btn sm'+(using?' g':'');
     if(ci.soon){btn.textContent='Nível '+ci.lvl;btn.disabled=true}
     else if(own){btn.textContent=using?'Usando':'Usar';btn.addEventListener('click',()=>{useChar(id);renderChars()})}
-    else if(ci.lvl){btn.textContent='Libera no nível '+ci.lvl;btn.disabled=true}
+    else if(ci.lvl&&!ci.dia){btn.textContent='Libera no nível '+ci.lvl;btn.disabled=true}
     else{btn.textContent='Comprar '+priceTxt(ci);btn.addEventListener('click',()=>{if(!pay(ci)){sub('Moedas insuficientes',1.4);return}P.own.chars.push(id);save();mwEv('compra',{tipo:'chars',item:id,nivel:0});sfx.pick();useChar(id);me.char=id;rebuildModel(me);renderChars();renderTop()})}
     b.append(im,sdl,n,d,btn);g.append(b)}
 }
@@ -7060,7 +7070,7 @@ function renderShop(){
   const ML=window.MenuLoja;if(!ML&&shopTab==='dest')shopTab='wing';
   const tabs=$('pShopT');tabs.textContent='';for(const [k,l] of (ML?[['dest','Destaque']]:[]).concat([['gsk','Skins de arma'],['wing','Asas'],['hat','Cabeças'],['sword','Espadas']],ML?[['fin','Finalizações'],['anun','Anúncio de abates']]:[],[['perk','Habilidades']])){const b=document.createElement('button');b.type='button';b.textContent=l;if(shopTab===k)b.className='sel';b.addEventListener('click',()=>{shopTab=k;renderShop()});tabs.append(b)}
   $('gskTop').hidden=true;if(ML&&ML.shopTab(shopTab,$('pShopG'),$('pShopH')))return;if(shopTab==='gsk'){$('pShopH').textContent='Só muda o visual da arma (todo mundo vê, também online). Escolha a arma, compre e toque em Usar.';renderGsk();return}
-  const g=$('pShopG');g.textContent='';$('pShopH').textContent=shopTab==='perk'?'Cada compra melhora a habilidade: Comum, Raro, Épico e Lendário. Coloque na Mochila para usar.':'Depois de comprar, coloque no Visual.';
+  const g=$('pShopG');g.textContent='';$('pShopH').textContent=shopTab==='perk'?'Habilidades se compram só com ouro (ganho nas partidas e nas missões diárias). Cada compra melhora: Comum, Raro, Épico e Lendário. Coloque na Mochila para usar.':'Depois de comprar, coloque no Visual.';
   if(shopTab==='perk'){for(const k in PERKS){const p=PERKS[k],t=P.own.perks[k],next=t==null?0:t+1,c=document.createElement('div');c.className='ccard';
       const n=document.createElement('b');n.textContent=p.n;const r=document.createElement('em');r.className='tier';r.textContent=t==null?'Não tem':TIERS[t];r.style.color=t==null?'#9bb':TIER_COL[t];
       const d=document.createElement('small');d.textContent=t==null?'Comum: '+p.d(p.lv[0]):next<4?TIERS[next]+': '+p.d(p.lv[next]):'Máximo: '+p.d(p.lv[3]);
@@ -8554,7 +8564,7 @@ function loop(now){
 // navegador sem aceleração da placa de vídeo: aviso uma vez
 if(QL.sw&&!S.swTip&&!navigator.webdriver){S.swTip=1;save();setTimeout(()=>{const d=document.createElement('div');d.id='swTip';d.innerHTML='<b>O jogo está sem a placa de vídeo</b><br>O navegador está desenhando só com o processador, por isso fica lento. Ative a aceleração: no Chrome, Configurações → Sistema → "Usar aceleração gráfica quando disponível", e reinicie o navegador.<br><button class="btn sm">Entendi</button>';document.body.appendChild(d);d.querySelector('button').onclick=()=>d.remove();setTimeout(()=>d.remove(),30000)},1500)}
 fpsBox();
-if(window.EfAbate)EfAbate.init({T,get scene(){return scene},get world(){return world},get camera(){return camera},me,fighters,get S(){return S},save,get AC(){return AC},OUT,tn,nz,spot,say,feed,get gm(){return G.mode},get mode(){return mode},teamMode,roundMode,arenaMode,fighterById,groundAt,rayWorld,overlayOpen,get isTouch(){return isTouch}});
+if(window.EfAbate)EfAbate.init({owns:(t,id)=>lojaTem(t,id),T,get scene(){return scene},get world(){return world},get camera(){return camera},me,fighters,get S(){return S},save,get AC(){return AC},OUT,tn,nz,spot,say,feed,get gm(){return G.mode},get mode(){return mode},teamMode,roundMode,arenaMode,fighterById,groundAt,rayWorld,overlayOpen,get isTouch(){return isTouch}});
 if(window.MenuLoja)try{MenuLoja.init({T,get scene(){return scene},get world(){return world},get camera(){return camera},get renderer(){return renderer},me,twin,S,P,save,MENU,$,show,openPanel,openEquip,renderTop,renderShop,renderBag,renderLooks,renderChars,homeX,homeB,sideOf,equip,menuModels,startGesture,sub,sfx,
     WEAP,GSK,RARITY,RAR_ORD,COLECOES,COSX,WINGS,HATS,SWORDS,lojaItens,lojaTem,gskList,gskEquip,gskEq,gskOwned,gskFits,gskWhere,gpvDraw,gpvQueue,GPV,GSKT,pay,canPay,priceTxt,mwEv,cosWing,cosHat,myCos,M,Basic,boxGeo,kProp,
     get mode(){return mode},get mapName(){return mapName},get looksTab(){return looksTab},set looksTab(v){looksTab=v},get shopTab(){return shopTab},set shopTab(v){shopTab=v}})}catch(e){console.warn('[menu] ',e)}

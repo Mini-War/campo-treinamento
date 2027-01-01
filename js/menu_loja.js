@@ -304,8 +304,9 @@ function bigLive(){if(SHOP.raf)return;const f=()=>{SHOP.raf=0;const B=SHOP.big;i
 const TIPO_N={gsk:'Skin de arma',wing:'Asas',hat:'Cabeça',sword:'Espada',fin:'Finalização',anun:'Anúncio de abates'};
 const CAT_H={wing:'Asas nas costas do seu boneco. Depois de comprar, toque em Usar (ou escolha no Visual).',hat:'Enfeite na cabeça. Depois de comprar, toque em Usar.',sword:'Cor da lâmina da espada de energia.',
   fin:'Finalização: o efeito quando você elimina alguém no fim da rodada.',anun:'Estilo do anúncio de abates (DOUBLE KILL, ACE...).'};
-function isUsing(o){const S=A.S,P=A.P;if(o.tipo==='fin')return (S.fin||'padrao')===o.id;if(o.tipo==='anun')return (S.kbs||'padrao')===o.id;if(o.tipo==='sword')return (P.eq.sword||'ciano')===o.id;return (P.eq[o.tipo]||'')===o.id}
-function useItem(o){const S=A.S,P=A.P;if(o.tipo==='fin'){S.fin=o.id;if(A.me)A.me.fin=o.id;const s=$('sFin');if(s)s.value=o.id}else if(o.tipo==='anun'){S.kbs=o.id;const s=$('sKbs');if(s)s.value=o.id}else{P.eq[o.tipo]=o.id;if(A.myCos)A.myCos()}A.save()}
+const effSel=(t,v)=>v&&owns(catItem(t,v))?v:'padrao';   // finalização/anúncio escolhido só vale se for seu
+function isUsing(o){const S=A.S,P=A.P;if(o.tipo==='fin')return effSel('fin',S.fin)===o.id;if(o.tipo==='anun')return effSel('anun',S.kbs)===o.id;if(o.tipo==='sword')return (P.eq.sword||'ciano')===o.id;return (P.eq[o.tipo]||'')===o.id}
+function useItem(o){const S=A.S,P=A.P;if(o.tipo==='fin'){S.fin=o.id;if(A.me)A.me.fin=o.id;const s=$('sFin');if(s)s.value=o.id}else if(o.tipo==='anun'){S.kbs=o.id;const s=$('sKbs');if(s)s.value=o.id}else{P.eq[o.tipo]=o.id;if(A.myCos)A.myCos()}A.save();try{if(window.EfAbate&&EfAbate.refreshCfg)EfAbate.refreshCfg()}catch(e){}}
 function renderCat(tipo,g,h){
   g.textContent='';g.classList.remove('mldest');h.textContent=CAT_H[tipo]||'';
   const L=A.lojaItens().filter(o=>o.tipo===tipo).sort((a,b)=>A.RAR_ORD.indexOf(a.raridade)-A.RAR_ORD.indexOf(b.raridade)||(a.moeda==='diamante')-(b.moeda==='diamante')||a.preco-b.preco);

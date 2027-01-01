@@ -802,3 +802,8 @@ body.hub .mlfeat{grid-template-columns:1fr}
 body.hub #pShopT{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}body.hub #pShopT::-webkit-scrollbar{display:none}body.hub #pShopT button{flex:none}
 @media(max-aspect-ratio:1/1){body.hub #armsTop canvas{width:min(220px,55%)!important}body.hub .ov.show:not(#menu)>.card>h2{font-size:17px}body.hub .ov.show:not(#menu) .whint{font-size:12px}}
 @media(max-aspect-ratio:1/1){#mChar{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 96px);left:50%}#mModeSel{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 168px)}}
+/* Ranqueada: trava até o nível 10 (barra de progresso) */
+.mode.rank .rkbar{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:2px}
+.mode.rank .rkbar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbf3c,#ffe08a)}
+.mode.rank.lock b::before{content:'🔒 ';font-size:.9em}
+.mode.rank.ok .rkbar{display:none}

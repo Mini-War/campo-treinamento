@@ -12,12 +12,15 @@ Tudo aqui é feito no navegador do PC. Leva uns 20 minutos. **Nunca mande senha,
    - a chave **publishable** (`sb_publishable_...`) ou **anon public**
    Mande essas duas no chat. Elas são públicas de propósito (vão dentro do jogo).
 
-## 2. Colar o banco de dados (3 arquivos)
+## 2. Colar o banco de dados (um arquivo de cada vez, na ordem)
 No painel: **SQL Editor → New query**. Para cada arquivo abaixo, abra no GitHub, copie tudo, cole e clique **Run** (na ordem):
 1. `supabase/migrations/0001_base.sql` — tabelas, regras "cada um vê só o seu" e funções seguras.
 2. `supabase/migrations/0002_catalogo.sql` — preços da loja (sempre que mudar um preço no jogo, rode `node tools/gerar_catalogo.js` e cole de novo).
 3. `supabase/migrations/0003_ranking_amigos.sql` — ranking, amigos e ranqueada (preparado).
 4. `supabase/migrations/0004_testadores.sql` — contas de teste (veja o item 6).
+5. `supabase/migrations/0005_skins_arma.sql` — skins de arma.
+6. `supabase/migrations/0006_pacotes.sql` — pacotes da loja.
+7. `supabase/migrations/0007_economia.sql` — economia nova: habilidades só com ouro, personagens de nível também com diamantes, bônus de ouro nas missões, ranqueada no nível 10.
 
 Deve aparecer "Success. No rows returned". Se aparecer erro, mande a foto do erro.
 

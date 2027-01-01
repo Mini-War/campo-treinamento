@@ -38,7 +38,7 @@ O código novo fica quase todo em `js/social.js`. No `js/game.js` só entraram g
   - No celular ela mostra 3 emojis para tocar, e o botão de emoji pisca.
   - No PC ela avisa "Aperte U para mandar um emoji".
 - **8 emojis grátis**, desenhados no próprio jogo em estilo cartoon, iguais em qualquer celular: Feliz, Risada, Estiloso, Bravo, Chorando, Coração, Caveira e GG.
-- **Para a loja no futuro:** cada emoji é um item no formato `{id, tipo:'emote', nome, raridade, preco, moeda, gratis}` e a lista está em `window.MW_EMOTES`. Um emoji pago é liberado quando o id dele entra em `P.own.emote`.
+- **Para a loja no futuro:** cada emoji é um item no mesmo formato do catálogo único da loja (`{id, tipo:'emote', nome, raridade, preco, moeda, gratis}`, moeda '' = grátis) e a lista está em `window.MW_EMOTES`. Um emoji pago é liberado quando o id dele entra em `P.own.emote`.
 - O balão de emoji respeita as paredes: não aparece através delas.
 - Fotos: `roda_pc.jpg`, `roda_cel.jpg` e `emoji_visto_pelo_outro.jpg` (o Caio mandou o emoji e a Ana vê o balão em cima dele).
 

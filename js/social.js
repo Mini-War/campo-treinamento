@@ -15,14 +15,14 @@ const $=id=>document.getElementById(id);
    tipo:'emote'. Os 8 primeiros são grátis; a loja pode vender mais depois
    (basta pôr um item aqui com gratis:false e o id em P.own.emote). */
 const EMOTES=[
-  {id:'feliz',tipo:'emote',nome:'Feliz',raridade:'comum',preco:0,moeda:'ouro',gratis:true},
-  {id:'risada',tipo:'emote',nome:'Risada',raridade:'comum',preco:0,moeda:'ouro',gratis:true},
-  {id:'legal',tipo:'emote',nome:'Estiloso',raridade:'comum',preco:0,moeda:'ouro',gratis:true},
-  {id:'bravo',tipo:'emote',nome:'Bravo',raridade:'comum',preco:0,moeda:'ouro',gratis:true},
-  {id:'choro',tipo:'emote',nome:'Chorando',raridade:'comum',preco:0,moeda:'ouro',gratis:true},
-  {id:'coracao',tipo:'emote',nome:'Coração',raridade:'comum',preco:0,moeda:'ouro',gratis:true},
-  {id:'caveira',tipo:'emote',nome:'Caveira',raridade:'comum',preco:0,moeda:'ouro',gratis:true},
-  {id:'gg',tipo:'emote',nome:'GG',raridade:'comum',preco:0,moeda:'ouro',gratis:true},
+  {id:'feliz',tipo:'emote',nome:'Feliz',raridade:'comum',preco:0,moeda:'',gratis:true},
+  {id:'risada',tipo:'emote',nome:'Risada',raridade:'comum',preco:0,moeda:'',gratis:true},
+  {id:'legal',tipo:'emote',nome:'Estiloso',raridade:'comum',preco:0,moeda:'',gratis:true},
+  {id:'bravo',tipo:'emote',nome:'Bravo',raridade:'comum',preco:0,moeda:'',gratis:true},
+  {id:'choro',tipo:'emote',nome:'Chorando',raridade:'comum',preco:0,moeda:'',gratis:true},
+  {id:'coracao',tipo:'emote',nome:'Coração',raridade:'comum',preco:0,moeda:'',gratis:true},
+  {id:'caveira',tipo:'emote',nome:'Caveira',raridade:'comum',preco:0,moeda:'',gratis:true},
+  {id:'gg',tipo:'emote',nome:'GG',raridade:'comum',preco:0,moeda:'',gratis:true},
 ];
 const EMO={};for(const e of EMOTES)EMO[e.id]=e;
 window.MW_EMOTES=EMOTES;   // para a loja / mochila

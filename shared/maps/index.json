@@ -1,114 +1,233 @@
 [
  {
   "map": "praia",
+  "base": "praia",
   "boxes": 84,
   "obb": 0,
+  "dyn": 0,
   "terr": false,
   "ceil": false,
-  "kb": 5
+  "area": false,
+  "kb": 4
  },
  {
   "map": "predio",
-  "boxes": 279,
+  "base": "predio",
+  "boxes": 274,
   "obb": 0,
+  "dyn": 5,
   "terr": false,
   "ceil": false,
-  "kb": 15
+  "area": false,
+  "kb": 14
  },
  {
   "map": "navio",
+  "base": "navio",
   "boxes": 200,
   "obb": 0,
+  "dyn": 0,
   "terr": false,
   "ceil": false,
-  "kb": 11
+  "area": false,
+  "kb": 10
  },
  {
   "map": "neve",
+  "base": "neve",
   "boxes": 219,
   "obb": 0,
+  "dyn": 0,
   "terr": false,
   "ceil": false,
-  "kb": 12
+  "area": false,
+  "kb": 11
  },
  {
   "map": "shopping",
+  "base": "shopping",
   "boxes": 411,
   "obb": 0,
+  "dyn": 0,
   "terr": false,
   "ceil": false,
-  "kb": 22
+  "area": false,
+  "kb": 17
  },
  {
   "map": "lua",
+  "base": "lua",
   "boxes": 647,
   "obb": 0,
+  "dyn": 0,
   "terr": false,
   "ceil": false,
-  "kb": 39
+  "area": false,
+  "kb": 60
  },
  {
   "map": "represa",
-  "boxes": 367,
-  "obb": 76,
+  "base": "represa",
+  "boxes": 347,
+  "obb": 66,
+  "dyn": 0,
   "terr": false,
   "ceil": false,
-  "kb": 22
+  "area": false,
+  "kb": 33
  },
  {
   "map": "fazenda",
+  "base": "fazenda",
   "boxes": 180,
   "obb": 0,
+  "dyn": 0,
   "terr": false,
   "ceil": false,
+  "area": false,
   "kb": 10
  },
  {
   "map": "metro",
+  "base": "metro",
   "boxes": 230,
   "obb": 0,
+  "dyn": 0,
   "terr": false,
   "ceil": false,
-  "kb": 14
+  "area": false,
+  "kb": 12
  },
  {
   "map": "castelo",
+  "base": "castelo",
   "boxes": 330,
   "obb": 0,
+  "dyn": 0,
   "terr": false,
   "ceil": false,
-  "kb": 18
+  "area": false,
+  "kb": 19
  },
  {
   "map": "kepler",
+  "base": "kepler",
   "boxes": 1612,
   "obb": 814,
+  "dyn": 10,
   "terr": true,
   "ceil": true,
-  "kb": 572
+  "area": false,
+  "kb": 882
  },
  {
   "map": "vespera",
+  "base": "vespera",
   "boxes": 5635,
   "obb": 1711,
+  "dyn": 193,
   "terr": false,
   "ceil": false,
-  "kb": 337
+  "area": false,
+  "kb": 500
  },
  {
   "map": "nacar",
-  "boxes": 2689,
+  "base": "nacar",
+  "boxes": 2527,
   "obb": 1111,
+  "dyn": 162,
   "terr": false,
   "ceil": false,
-  "kb": 162
+  "area": false,
+  "kb": 284
  },
  {
   "map": "ruptura",
-  "boxes": 3611,
-  "obb": 1858,
+  "base": "ruptura",
+  "boxes": 3596,
+  "obb": 1843,
+  "dyn": 16,
   "terr": false,
   "ceil": false,
-  "kb": 225
+  "area": false,
+  "kb": 381
+ },
+ {
+  "map": "nacar1",
+  "base": "nacar",
+  "boxes": 2535,
+  "obb": 1119,
+  "dyn": 162,
+  "terr": false,
+  "ceil": false,
+  "area": true,
+  "kb": 286
+ },
+ {
+  "map": "nacar2",
+  "base": "nacar",
+  "boxes": 2538,
+  "obb": 1122,
+  "dyn": 162,
+  "terr": false,
+  "ceil": false,
+  "area": true,
+  "kb": 287
+ },
+ {
+  "map": "nacar3",
+  "base": "nacar",
+  "boxes": 2533,
+  "obb": 1117,
+  "dyn": 162,
+  "terr": false,
+  "ceil": false,
+  "area": true,
+  "kb": 286
+ },
+ {
+  "map": "vespera1",
+  "base": "vespera",
+  "boxes": 5643,
+  "obb": 1719,
+  "dyn": 193,
+  "terr": false,
+  "ceil": false,
+  "area": true,
+  "kb": 502
+ },
+ {
+  "map": "vespera2",
+  "base": "vespera",
+  "boxes": 5639,
+  "obb": 1715,
+  "dyn": 193,
+  "terr": false,
+  "ceil": false,
+  "area": true,
+  "kb": 501
+ },
+ {
+  "map": "kepler1",
+  "base": "kepler",
+  "boxes": 1625,
+  "obb": 827,
+  "dyn": 10,
+  "terr": true,
+  "ceil": true,
+  "area": true,
+  "kb": 885
+ },
+ {
+  "map": "kepler2",
+  "base": "kepler",
+  "boxes": 1623,
+  "obb": 825,
+  "dyn": 10,
+  "terr": true,
+  "ceil": true,
+  "area": true,
+  "kb": 884
  }
 ]

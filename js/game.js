@@ -4757,8 +4757,9 @@ function killFighter(v,by,head,w){
   if(bombMode())dropOnDeath(v);
   v.hp=0;v.alive=false;v.deaths++;if(itemsOn()){itemDeathClean(v);if(cdMode()){const k_=v.inv;v.inv=[];dropItems(v);v.inv=k_}else dropItems(v)}if(v===me&&DRN.on)droneEnd();if(shopMode()&&!bombMode())v.money=(v.money||0)+150;if(bombMode()&&v.owned){v.owned=new Set(['pistol']);v.nadesKeep=null}v.roundDead=true;v.deadT=0;v.zoom=false;v.cloneT=0;v.protect=0;
   burst(_c.set(v.pos.x,v.pos.y+1,v.pos.z).clone(),0xff5a3a,14,5);
-  onKill(v.id,v.name,v.team,by?by.id:'',by?by.name:'',by?by.team:-1,head);
-  if(mode==='mp')netSend({t:'kill',v:v.id,vn:v.name,vt:v.team,by:by?by.id:'',bn:by?by.name:'',bt:by?by.team:-1,hd:head?1:0});
+  const fz=window.EfAbate&&by?EfAbate.finOf(by):'';
+  onKill(v.id,v.name,v.team,by?by.id:'',by?by.name:'',by?by.team:-1,head,fz);
+  if(mode==='mp')netSend({t:'kill',v:v.id,vn:v.name,vt:v.team,by:by?by.id:'',bn:by?by.name:'',bt:by?by.team:-1,hd:head?1:0,fz});
   if(arenaMode()&&v.bot)v.bot.respawn=rnd(BOT_RESPAWN[0],BOT_RESPAWN[1]);
   if(v===me){me._deadAt=performance.now();killer=by&&by!==me?by.name:null;killHead=head;KCAM.f=by&&by!==me&&by.pos?by:null;KCAM.t=KCAM.f?2.2:0;if(mode==='training')gameOver();else setTimeout(()=>{if(!me.alive&&mode&&!overlayOpen()&&!matchOver)openLoad(noRespawn()||G.mode==='coop'?'wait':'dead')},KCAM.f?2300:1100)}
 }
@@ -4798,8 +4799,10 @@ function endRound(w,remote){
     for(const f of fighters)if(f.kind!=='remote'&&f.team>=0){const inc=f.team===w?BECON.win:LOSS$[Math.min(2,Math.max(0,ZR.ls[f.team]-1))];f.money=Math.min(BECON.max,(f.money||0)+inc);if(f===me)setTimeout(()=>sub('+$'+inc+(f.team===w?' pela vitória':' pela derrota'),2),1600)}}
   banner(big,TEAMN[0]+' '+TS[0]+' × '+TS[1]+' '+TEAMN[1],3.5);say(w<0?'Empate':w===me.team?'Rodada vencida':'Rodada perdida');
   if(mode==='mp'&&NET.host)broadcast({t:'rnd',s:TS,w});
+  if(window.EfAbate)try{const e_=EfAbate.roundEnd(w);if(e_)ZR.t=Math.max(ZR.t,e_)}catch(e){}   // finalização no último abate (espera até 5,4 s)
 }
 function newRound(remote){
+  if(window.EfAbate)EfAbate.newRound();
   ZR.n++;ZR.phase='play';ZR.t=0;ZR.kd=null;ZR.zero=false;ZR.kings=null;matchT=roundT();for(const d of DROPS)world.remove(d.g);DROPS.length=0;for(const f of fighters)f.rk=0;
   if(mode==='mp'&&NET.host)broadcast({t:'rs',n:ZR.n});
   for(const g of grenades)scene.remove(g.m);grenades.length=0;clearSmokes();clearDecals();for(const q of projs)scene.remove(q.m);projs.length=0;for(const F of fires)scene.remove(F.m);fires.length=0;
@@ -5044,15 +5047,16 @@ function botObj(f){
   if(G.mode==='rei'&&isKing(f)){const sp=TSPAWNS[f.team]&&TSPAWNS[f.team][0];if(sp)return {x:sp.x+rnd(-3,3),y:sp.y,z:sp.z+rnd(-3,3)}}
   return null;
 }
-function onKill(vid,vname,vteam,bid,bname,bteam,head){
+function onKill(vid,vname,vteam,bid,bname,bteam,head,fz){
   const k=fighters.find(f=>f.id===bid&&f.kind!=='remote');
-  if(k===me&&bid!==vid){missionEvent('kill');if(head)missionEvent('head');me.streak=(me.streak||0)+1;if(streakOk()){if(me.streak===3)grantReward('radar');else if(me.streak===5)grantReward('air');else if(me.streak===8)grantReward('air')}const n_=performance.now();me.multi=n_-(me.lastK||0)<4000?(me.multi||1)+1:1;me.lastK=n_;if(me.multi===2)say('Abate duplo!');else if(me.multi===3)say('Abate triplo!');else if(me.multi>=4)say('Imparável!')}
+  if(k===me&&bid!==vid){missionEvent('kill');if(head)missionEvent('head');me.streak=(me.streak||0)+1;if(streakOk()){if(me.streak===3)grantReward('radar');else if(me.streak===5)grantReward('air');else if(me.streak===8)grantReward('air')}const n_=performance.now();me.multi=n_-(me.lastK||0)<4000?(me.multi||1)+1:1;me.lastK=n_;if(!window.EfAbate){if(me.multi===2)say('Abate duplo!');else if(me.multi===3)say('Abate triplo!');else if(me.multi>=4)say('Imparável!')}}
   if(v_isMe(vid))me.streak=0;
   if(k&&bid!==vid){k.kills++;if(shopMode()){const g=bombMode()?(k.rk=Math.min(5,(k.rk||0)+1))*100:300+(head?100:0);k.money=(k.money||0)+g;if(k===me)sub('+$'+g+(head?' (tiro na cabeça)':''),1.2)}}
   if(G.mode==='tdm'&&bteam>=0&&bteam!==vteam&&isAuthority())TS[bteam]++;
   if(G.mode==='rei'&&isAuthority()&&ZR.phase==='play'&&ZR.kings&&ZR.kings[vteam]===vid&&ZR.kd==null){ZR.kd=vteam;objEvent('O rei '+(vteam?'azul':'vermelho')+' caiu!')}
   if(bid)feed(bid===me.id?'Você':bname,vid===me.id?'você':vname,head,false,bteam,vteam);recKill(bid===me.id?'Você':bname||'?',vid===me.id?'você':vname,head,bid===me.id&&vid!==me.id);
   if(bid===me.id&&head)headT=.3;
+  if(window.EfAbate)try{EfAbate.kill(vid,vname,vteam,bid,bname,bteam,head,fz)}catch(e){}   // contador, DOUBLE KILL..., finalização
   checkEnd();
 }
 const v_isMe=id=>id===me.id;
@@ -5940,7 +5944,7 @@ function fighterById(id){return fighters.find(f=>f.id===id)}
 function dropRemote(id){const f=remoteOf(id);if(f){feed(f.name,'saiu da sala',false,true);removeFighter(f)}}
 function cleanCfg(c){const o=copy(DEF_CFG);if(!c||typeof c!=='object')return o;o.mode=MODES.includes(c.mode)?c.mode:'tdm';o.side=c.side==1?1:0;o.map=MAPS.includes(c.map)?c.map:'praia';o.limit=num(c.limit,0,999)|0;o.time=num(c.time,0,3600)|0;o.size=num(c.size,1,6)|0||3;o.bots=num(c.bots,0,9)|0;o.fill=c.fill?1:0;o.inf=!!c.inf;o.gren=!!c.gren;o.fly=!!c.fly;o.diff=DIFFS.includes(c.diff)?c.diff:'medio';if(!mapsFor(o.mode).includes(o.map))o.map=mapsFor(o.mode)[0];if(o.map==='custom'){o.cm=cleanCustom(c.cm);if(!o.cm)o.map=mapsFor(o.mode)[0]==='custom'?'praia':mapsFor(o.mode)[0]}return o}
 function stateOf(f){const sl_=f.slide&&f.slide.t>0;return {sl:sl_?1:0,sa:sl_?+slideAng(f).toFixed(2):0,t:'st',id:f.id,n:f.name,ch:f.char,tm:f.team,x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yw:+f.yaw.toFixed(3),pt:+f.pitch.toFixed(3),
-  w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,kt:f.kit?1:0,cw:f.wing||'',hh:f.hat||'',cs:f.swordC||'',tn:f.tint||'',gk:f.gskin||'',pg:f===me?Math.round(me.ping||0):0,iv:f.invis>0?1:0,si:f.shieldItem?1:0}}
+  w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,kt:f.kit?1:0,cw:f.wing||'',hh:f.hat||'',cs:f.swordC||'',tn:f.tint||'',gk:f.gskin||'',pg:f===me?Math.round(me.ping||0):0,iv:f.invis>0?1:0,si:f.shieldItem?1:0,fz:f.fin||''}}
 function onNet(d,from){
   if(!d||typeof d!=='object'||typeof d.t!=='string')return;
   try{
@@ -5973,7 +5977,7 @@ function onNet(d,from){
     const prim=WEAP[d.w]?d.w:'rifle',cur=d.cu==='sword'?'sword':'prim';const mel=MELEE[d.ml]?d.ml:'sword',sn=num(d.sn,0,2)|0;f.stance=sn;const sh=!!d.sh&&cur==='prim';if(prim!==f.prim||cur!==f.cur||mel!==f.mel||sh!==f.shield){f.prim=prim;f.cur=cur;f.mel=mel;f.shield=sh;setHeroWeapon(f.model,prim,cur,mel,sh)}
     if(d.rl&&f.reload<=0)f.reload=WEAP[prim].reload;else if(!d.rl)f.reload=0;
     {const tn=/^#[0-9a-f]{6}$/i.test(d.tn)?d.tn:'',gk=GSKINS[d.gk]!=null?d.gk:'';if(tn!==(f.tint||'')||gk!==(f.gskin||'')){f.tint=tn;f.gskin=gk;applySkin(f)}}
-    f.kit=!!d.kt;{const w=WINGS[d.cw]?d.cw:'',ht=HATS[d.hh]?d.hh:'',sw=SWORDS[d.cs]?d.cs:'ciano';if(w!==(f.wing||'')||ht!==(f.hat||'')||sw!==(f.swordC||'ciano')){f.wing=w;f.hat=ht;f.swordC=sw;applyCos(f)}}f.ping=num(d.pg,0,9999)|0;f.hp=num(d.hp,0,300);f.flying=!!d.fl;if(d.sw&&f.swing<=0)f.swing=swingDur(f);f.kills=num(d.k,0,9999)|0;f.deaths=num(d.dd,0,9999)|0;f.protect=d.pr?1:0;f.invis=d.iv?.6:0;if(!!d.si!==!!f.shieldItem){f.shieldItem=!!d.si;if(f.shieldItem){f.shield=true;ensureShield(f.model);f.model.shieldM.visible=true}}
+    f.kit=!!d.kt;{const w=WINGS[d.cw]?d.cw:'',ht=HATS[d.hh]?d.hh:'',sw=SWORDS[d.cs]?d.cs:'ciano';if(w!==(f.wing||'')||ht!==(f.hat||'')||sw!==(f.swordC||'ciano')){f.wing=w;f.hat=ht;f.swordC=sw;applyCos(f)}}f.ping=num(d.pg,0,9999)|0;if(window.EfAbate)f.fin=EfAbate.valid(d.fz);f.hp=num(d.hp,0,300);f.flying=!!d.fl;if(d.sw&&f.swing<=0)f.swing=swingDur(f);f.kills=num(d.k,0,9999)|0;f.deaths=num(d.dd,0,9999)|0;f.protect=d.pr?1:0;f.invis=d.iv?.6:0;if(!!d.si!==!!f.shieldItem){f.shieldItem=!!d.si;if(f.shieldItem){f.shield=true;ensureShield(f.model);f.model.shieldM.visible=true}}
     const al=!!d.al;if(al&&!f.alive){f.pos.copy(f.net.t)}f.alive=al;f.model.g.visible=al;f.shadow.visible=al;
   }else if(d.t==='team'){
     if(str(d.id,64)===me.id){const t=num(d.tm,0,1)|0;if(t!==me.team){setTeam(me,t);if(LOBBY){renderLobby(true);return}if(G.mode==='infec'){if(me.alive)setZombie(me,t===1);if(t===1&&d.z)banner('Você é o zumbi!','Infecte todos os humanos',3);return}if(me.alive)spawnFighter(me,pickSpawn(me));if(!me.alive&&$('load').classList.contains('show'))openLoad('start')}}
@@ -5990,7 +5994,7 @@ function onNet(d,from){
     applyDamage(target,num(d.dmg,0,999),by,!!d.hd,str(d.w,10),inf);
   }else if(d.t==='kill'){
     const v=remoteOf(str(d.v,64));if(v){v.alive=false;v.model.g.visible=false;v.shadow.visible=false}
-    onKill(str(d.v,64),str(d.vn,14),num(d.vt,-1,1)|0,str(d.by,64),str(d.bn,14),num(d.bt,-1,1)|0,!!d.hd);
+    onKill(str(d.v,64),str(d.vn,14),num(d.vt,-1,1)|0,str(d.by,64),str(d.bn,14),num(d.bt,-1,1)|0,!!d.hd,str(d.fz,12));
   }else if(d.t==='tm'){
     if(NET.host)return;if(Array.isArray(d.s))TS=[num(d.s[0],0,9999)|0,num(d.s[1],0,9999)|0];matchT=num(d.mt,0,3600);if(d.pp!=null&&!LOBBY){const pp=num(d.pp,0,25);if(pp>0)prepT=pp;else if(prepT>0&&prepT<1.2)prepT=.01}
   }else if(d.t==='end'){if(!NET.host)endMatch(true)}
@@ -6371,8 +6375,8 @@ function fOffView(f){if(_ofn!==PERF.n){_ofn=PERF.n;camera.updateMatrixWorld();_o
 function visuals(dt,t){
   apFrame();AP.dip=apCamDip(dt);
   for(const f of fighters){
-    if(!f.alive&&f.model.g.visible&&f.kind!=='remote'&&f.model.type!=='gltf'&&f.model.type!=='rig'){const k=f.model.g.scale.x-dt*3;if(k<=.05){f.model.g.visible=false;f.shadow.visible=false}else{f.model.g.scale.setScalar(k);f.model.g.rotation.x=-(1-k)*1.2}}
-    if(!f.alive&&(f.model.type==='gltf'||f.model.type==='rig')&&f.model.g.visible){f.deadT+=dt*(f===me?0:1);if(f.deadT>(f.model.type==='rig'?2.2:1.6)&&f.kind!=='remote'){f.model.g.visible=false;f.shadow.visible=false}}
+    if(!f.alive&&f.model.g.visible&&f.kind!=='remote'&&f.model.type!=='gltf'&&f.model.type!=='rig'&&!f.finHold){const k=f.model.g.scale.x-dt*3;if(k<=.05){f.model.g.visible=false;f.shadow.visible=false}else{f.model.g.scale.setScalar(k);f.model.g.rotation.x=-(1-k)*1.2}}
+    if(!f.alive&&(f.model.type==='gltf'||f.model.type==='rig')&&f.model.g.visible){f.deadT+=dt*(f===me?0:1);if(f.deadT>(f.model.type==='rig'?2.2:1.6)&&f.kind!=='remote'&&!f.finHold){f.model.g.visible=false;f.shadow.visible=false}}
     // desempenho: boneco fora da tela (ou atrás da câmera) anima só a cada 0,1 s (com o tempo acumulado). As caixas de acerto continuam vindo do esqueleto
     // (hitParts aceita até 0,5 s); passos continuam tocando todo quadro. Na tela: todo quadro, como antes.
     if(f!==me&&!RP.on&&fOffView(f)){f._offDt=(f._offDt||0)+dt;stepSound(f,dt);if(f._offDt<.1)continue;const d2=f._offDt;f._offDt=0;if(f.model.rs)f.model.rs.skip=9;poseHero(f,d2,true);swLower(f);continue}
@@ -6893,6 +6897,7 @@ function startTraining(){
 function seededBuild(name,fn){const R=Math.random;let a=7;for(let i=0;i<name.length;i++)a=(a*31+name.charCodeAt(i))|0;
   Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};try{fn()}finally{Math.random=R}}
 function startMatch(m,cfg){
+  if(window.EfAbate)EfAbate.reset();endMatch.tk=(endMatch.tk||0)+1;
   document.body.classList.remove('campo');
   for(const o of IOBJ.slice())killObj(o);for(const d of IDROPS)world.remove(d.g);IDROPS.length=0;PORTALS=null;clearPairs();droneEnd();tabClose();TEAMPACK[0]=[];TEAMPACK[1]=[];me.cls=null;me.ikit=null;me.inv=[];me.pack=[];me.use=null;me.bg=null;me.invis=0;me.paidR=[];
   if(mode==='mp'&&m!=='mp')netClose();
@@ -6993,6 +6998,7 @@ function pickSide(t){
   renderLobby(true);
 }
 function restartMatch(){
+  if(window.EfAbate)EfAbate.reset();endMatch.tk=(endMatch.tk||0)+1;
   if(G.mode==='coop'){while(enemies.length)removeEnemy(enemies[0]);Object.assign(W,{n:0,left:0,timer:0,pause:2.5})}
   matchOver=false;TS=[0,0];ZR.n=1;ZR.phase='play';ZR.t=0;ZR.kd=null;ZR.zero=false;ZR.kings=null;if(roundMode())matchT=roundT();objReset();if(G.mode==='infec')for(const f of fighters)if(f.kind!=='remote')setTeam(f,0);for(const f of fighters){if(f.kind!=='remote'){f.kills=0;f.deaths=0;f.money=MONEY0;f.owned=new Set(['pistol']);if(f.bot)f.main=shopMode()?'':f.main}}
   if(G.time)matchT=G.time;if(bombMode()){ZR.atk=0;bombReset();for(const f of fighters)if(f.kind!=='remote'){f.nadesKeep=null;f.owned=new Set(['pistol'])}}
@@ -7123,7 +7129,7 @@ function renderSlots(){
     b.textContent=s==='mel'?(MELEE[me.mel]||MELEE.sword).name:s==='sec'?WEAP[me.sec].name:isShield(me.main)?SHIELDS[me.main].name:WEAP[mainGun(me)].name;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(canPlay())swapWeapon(me,s)});el.append(b)}
 }
-function toMenu(){if(RP.on)stopReplay();edExit();
+function toMenu(){if(window.EfAbate)EfAbate.reset();endMatch.tk=(endMatch.tk||0)+1;if(RP.on)stopReplay();edExit();
   if(mode==='mp')netClose();
   clearInput();resetCommon();mode=null;paused=false;unlock();document.body.classList.remove('zmode');LOBBY=false;prepT=0;lobbyJoin=false;if(MM.big)toggleBigMap();if(me.zombie)setZombie(me,false);
   G={mode:'training',inf:false,gren:true,fly:true,limit:0,time:0}; // igual ao começo: senão o menu continua "no modo da partida" (ex.: só armas do Plante a Bomba)
@@ -7150,8 +7156,8 @@ function endMatch(remote){
   $('endBody').textContent='';$('endBody').append(t);if(me.rwTxt){const rp=document.createElement('p');rp.className='reward';rp.textContent=me.rwTxt;$('endBody').append(rp)}{const ti=$('endTitle').textContent;say(/Seu time venceu|Você venceu/.test(ti)?'Vitória!':/Empate/.test(ti)?'Empate':/Fim!/.test(ti)?'Fim de jogo':'Derrota')}
   $('endReplay').style.display=REC.fr.length>20?'':'none';
   const again=$('endAgain');again.disabled=mode==='mp'&&!NET.host;again.textContent=mode==='mp'&&!NET.host?'Aguardando o anfitrião…':'Jogar de novo';
-  if(mode!=='mp')paused=true;
-  show('end');
+  const endNow=()=>{if(!matchOver||!mode)return;if(window.EfAbate)EfAbate.endShown();if(mode!=='mp')paused=true;show('end')};
+  const fd=window.EfAbate?EfAbate.matchEnd():0;if(fd){const tk=endMatch.tk=(endMatch.tk||0)+1;setTimeout(()=>{if(endMatch.tk===tk)endNow()},fd)}else endNow();   // finalização de 5 s antes da tela final
 }
 function gameOver(){
   paused=true;clearInput();unlock();
@@ -8139,13 +8145,15 @@ function loop(now){
   const P=PERF,t0=performance.now();imScan(t0);lodTick();
   if(mode&&(!paused||mode==='mp')&&!window.__freeze)update(dt);
   const t1=performance.now();visuals(dt,now/1000);const t2=performance.now();hud();const t3=performance.now();
-  renderer.render(scene,camera);fp2Render();const t4=performance.now();
+  const fcam=window.EfAbate?EfAbate.frame(dt,camera):false;
+  renderer.render(scene,camera);if(!fcam)fp2Render();const t4=performance.now();
   P.upd+=t1-t0;P.vis+=t2-t1;P.hud+=t3-t2;P.rnd+=t4-t3;P.n++;P.lu=t1-t0;P.lv=t2-t1;P.lr=t4-t3;perfTick(now,t4-t0);
   requestAnimationFrame(loop);
 }
 // navegador sem aceleração da placa de vídeo: aviso uma vez
 if(QL.sw&&!S.swTip&&!navigator.webdriver){S.swTip=1;save();setTimeout(()=>{const d=document.createElement('div');d.id='swTip';d.innerHTML='<b>O jogo está sem a placa de vídeo</b><br>O navegador está desenhando só com o processador, por isso fica lento. Ative a aceleração: no Chrome, Configurações → Sistema → "Usar aceleração gráfica quando disponível", e reinicie o navegador.<br><button class="btn sm">Entendi</button>';document.body.appendChild(d);d.querySelector('button').onclick=()=>d.remove();setTimeout(()=>d.remove(),30000)},1500)}
 fpsBox();
+if(window.EfAbate)EfAbate.init({T,get scene(){return scene},get world(){return world},get camera(){return camera},me,fighters,get S(){return S},save,get AC(){return AC},OUT,tn,nz,spot,say,feed,get gm(){return G.mode},get mode(){return mode},teamMode,roundMode,arenaMode,fighterById,groundAt,rayWorld,overlayOpen,get isTouch(){return isTouch}});
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
 window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get twin(){return twin},get scene(){return scene},toMenu,endMatch,startCampo,BOTLOG,BSTAT,BOTD,get PLAN(){return PLAN},get DEFI(){return DEFI},siteEntrances,botNadeDir,nadePow,grenadeVel,botThrow,KPF,RUP,rupShot,rupField,rupBoard,FL,look,recoilKick,FPV,FP2,VM,GSOCK,GRIP,GRIPT,SMF,MELG,MELV,get CAMZ(){return CAMZ},obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},get AREA(){return AREA},step(n,dt){for(let i=0;i<n;i++)update(dt||1/30)},get matchOver(){return matchOver},get prepT(){return prepT},inArea,chargesOf,x1Items,x1Toggle,openX1,cdHud,SUBMAPS,ITEM_CD,SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS},RIG,twin,rebuildModel,rigRebuild,rigPose,rigSockets,poseHero,hitParts,PRONE_EXT,AP,INSP,inspToggle,get time(){return time},toMenu,PERF,get renderer(){return renderer},get scene(){return scene}};

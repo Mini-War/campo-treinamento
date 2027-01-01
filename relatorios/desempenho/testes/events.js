@@ -1,0 +1,11 @@
+// primeira vez de cada efeito (explosão, fumaça, fogo, flash, tiro, troca de arma): mede o pico de JS e quantos shaders novos aparecem
+const {chromium}=require('playwright');const [PORT,MAP]=[process.argv[2]||8105,process.argv[3]||'vespera'];
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await (await b.newContext({viewport:{width:320,height:180}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.addInitScript(()=>{try{const k='campoTreino.v1';const o=JSON.parse(localStorage.getItem(k)||'{}');o.quality='alta';o.qv2=1;localStorage.setItem(k,JSON.stringify(o))}catch(e){}});
+ await p.route('**/fonts.googleapis.com/**',r=>r.abort());await p.route('**/*pages.dev/**',r=>r.abort());await p.goto('http://localhost:'+PORT+'/');await p.waitForTimeout(2500);
+ await p.evaluate(MP=>{const g=window.__game;g.S.home='bomba';g.startMatch('local',Object.assign({},g.S.cfg,{mode:'bomba',map:MP,diff:'impossivel',size:1,bots:0,fill:0}))},MAP);await p.waitForTimeout(3000);
+ await p.evaluate(()=>{const l=document.getElementById('load');if(l)l.classList.remove('show');const c=document.getElementById('clsGo');if(c&&c.offsetParent)c.click();const g=window.__game;g.me.protect=1e9;window.__setPrep(0)});await p.waitForTimeout(6000);
+ const ev={tiro:`window.__fire(true);setTimeout(()=>window.__fire(false),300)`,explosao:`window.__boom(new THREE.Vector3(m.pos.x+3,m.pos.y+.3,m.pos.z+3),null)`,fumaca:`g.addSmoke(new THREE.Vector3(m.pos.x+3,m.pos.y,m.pos.z+3),m)`,fogo:`g.addFire(new THREE.Vector3(m.pos.x+3,m.pos.y,m.pos.z+3),m)`,flash:`g.flashBang(new THREE.Vector3(m.pos.x+2,m.pos.y+1,m.pos.z+2),m)`,granada:`g.throwGrenade(m)`};
+ const out={};for(const k of [...Object.keys(ev),...Object.keys(ev).map(x=>x+'2')]){const code=ev[k.replace('2','')];
+   out[k]=await p.evaluate(async c=>{const g=window.__game,m=g.me,i=g.renderer.info,P=g.PERF;await new Promise(k=>requestAnimationFrame(k));P.max=0;const p0=(i.programs||[]).length;try{eval(c)}catch(e){return 'ERR '+e.message}await new Promise(k=>setTimeout(k,1500));return P.max.toFixed(0)+'ms +'+((i.programs||[]).length-p0)+'sh'},code)}
+ console.log(PORT,MAP,JSON.stringify(out),'ERR',errs.slice(0,3));await b.close()})();

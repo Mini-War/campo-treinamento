@@ -48,9 +48,11 @@ const mapsFor=m=>MODEMAPS[m]||FREEMAPS;
 const DIFFS=['ufacil','facil','medio','dificil','impossivel'];
 const DEF_CFG={diff:'medio',side:0,mode:'tdm',map:'praia',limit:30,time:600,size:3,bots:5,fill:1,inf:true,gren:true,fly:true};
 const copy=o=>JSON.parse(JSON.stringify(o));
-let S={csz:{},custom:null,tint:'',gskin:'',music:true,voice:true,assist:false,fpv:false,main:'rifle',sec:'pistol',ztype:'normal',mmRot:false,autoFull:true,sens:1,size:1,alpha:.8,invert:false,quality:'alta',sound:true,prim:'rifle',mel:'sword',thr:'gren',name:'',char:'ninja',layout:copy(DEF_LAYOUT),hud:{},cfg:copy(DEF_CFG)};
+let S={csz:{},custom:null,tint:'',gskin:'',music:true,voice:true,assist:false,fpv:false,main:'rifle',sec:'pistol',ztype:'normal',mmRot:false,autoFull:true,sens:1,size:1,alpha:.8,invert:false,quality:'auto',fpsShow:false,fpsCap:0,sound:true,prim:'rifle',mel:'sword',thr:'gren',name:'',char:'ninja',layout:copy(DEF_LAYOUT),hud:{},cfg:copy(DEF_CFG)};
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S=Object.assign(S,o);S.layout=Object.assign(copy(DEF_LAYOUT),o.layout||{});S.cfg=Object.assign(copy(DEF_CFG),o.cfg||{});S.hud=o.hud||{}}}catch(e){}
 if(!S.name)S.name='Jogador'+Math.floor(rnd(10,99));
+// qualidade gráfica: 'auto' passou a ser o padrão (quem estava em 'alta' sem nunca ter escolhido vai para o automático; no PC o automático começa em Alta)
+if(!S.qv2){S.qv2=1;if(S.quality==='alta')S.quality='auto'}if(!['auto','alta','media','baixa','eco'].includes(S.quality))S.quality='auto';
 const XPX0='0'.repeat(225).split('');for(let i=4;i<11;i++){if(i<6||i>8){XPX0[7*15+i]='1';XPX0[i*15+7]='1'}}
 const XDEF={style:'cruz',color:'#ffffff',size:9,thick:2,gap:6,outline:true,dot:false,dyn:true,alpha:1,red:true,px:XPX0.join('')};
 S.cross=Object.assign({},XDEF,S.cross||{});if(typeof S.cross.px!=='string'||S.cross.px.length!==225)S.cross.px=XDEF.px;
@@ -274,13 +276,29 @@ const WEP_ICON={rifle:'<svg viewBox="0 0 120 30" fill="currentColor"><rect x="4"
   sniper:'<svg viewBox="0 0 120 30" fill="currentColor"><rect x="0" y="12" width="18" height="11" rx="3"/><rect x="16" y="13" width="52" height="7" rx="2"/><rect x="68" y="15" width="50" height="3"/><rect x="28" y="4" width="30" height="7" rx="3"/><rect x="40" y="19" width="6" height="10"/></svg>'};
 
 /* =================== three.js =================== */
-const renderer=new T.WebGLRenderer({antialias:S.quality==='alta',powerPreference:'high-performance'});
+// desempenho: o clone() do three.js copia o userData por JSON. Quando o userData guarda um objeto 3D (ex.: a arma da mão guarda as peças dela),
+// o JSON serializa tudo, até as texturas como imagem PNG: meio segundo travado a cada morte (a arma que cai é um clone). Agora essas referências
+// pesadas ficam de fora da cópia (antes viravam um objeto sem uso); números, textos, vetores e listas simples continuam copiados igual.
+{const heavy1=v=>v&&typeof v==='object'&&(v.isObject3D||v.isMaterial||v.isTexture||v.isBufferGeometry);
+ const heavy=v=>{if(!v||typeof v!=='object')return false;if(heavy1(v))return true;if(Array.isArray(v))return v.some(heavy1);if(v.isVector3||v.isQuaternion||v.isColor)return false;for(const k in v)if(heavy1(v[k])||Array.isArray(v[k])&&v[k].some(heavy1))return true;return false};
+ const cp=T.Object3D.prototype.copy;
+ T.Object3D.prototype.copy=function(src,rec){const ud=src.userData;let light=null;if(ud)for(const k in ud)if(heavy(ud[k])){if(!light)light=Object.assign({},ud);delete light[k]}
+   if(!light)return cp.call(this,src,rec);src.userData=light;try{return cp.call(this,src,rec)}finally{src.userData=ud}}}
+// qualidade efetiva (QL.lv): alta / media / baixa / eco. No automático começa em Alta no computador e em Média no celular,
+// cai sozinha um nível se o jogo ficar lento nos primeiros segundos de partida, e vai para Baixa se o navegador estiver desenhando sem placa de vídeo.
+const QL={lv:'alta',auto:'',sw:false,gpu:''};
+function qAutoStart(){return QL.sw&&!navigator.webdriver?'baixa':isTouch?'media':'alta'}
+function qLv(){return S.quality==='auto'?(QL.auto||qAutoStart()):S.quality}
+const renderer=new T.WebGLRenderer({antialias:S.quality==='alta'||(S.quality==='auto'&&!isTouch),powerPreference:'high-performance'});
+{try{const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');QL.gpu=String(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'');
+  QL.sw=/swiftshader|llvmpipe|lavapipe|softpipe|basic render|software|mesa offscreen/i.test(QL.gpu)}catch(e){}}
 renderer.outputEncoding=T.sRGBEncoding;renderer.localClippingEnabled=true;
 document.body.prepend(renderer.domElement);
 const scene=new T.Scene();
 const camera=new T.PerspectiveCamera(66,1,.08,260);scene.add(camera);
 let fov=66;
-function resize(){renderer.setPixelRatio(S.quality==='alta'?Math.min(devicePixelRatio,2):S.quality==='eco'?.6:1);camera.far=S.quality==='eco'?110:260;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyLayout()}
+function qPR(){const L=qLv(),d=devicePixelRatio||1;return L==='alta'?Math.min(d,2):L==='media'?Math.min(d,1.25):L==='baixa'?Math.min(d,1):.6}
+function resize(){QL.lv=qLv();renderer.setPixelRatio(qPR());camera.far=QL.lv==='eco'?110:260;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyLayout()}
 addEventListener('resize',resize);
 // iPhone/Android: depois de girar a tela, o tamanho novo pode chegar atrasado; confere de novo
 {let lw=0,lh=0;const chk=()=>{if(innerWidth!==lw||innerHeight!==lh){lw=innerWidth;lh=innerHeight;resize()}};
@@ -312,7 +330,12 @@ function box(x,y0,z,w,h,d,mat,opt){
   if(!opt.nocol){const sw=opt.ry&&Math.abs(Math.sin(opt.ry))>.7;const hw=(sw?d:w)/2,hd=(sw?w:d)/2;boxes.push({minX:x-hw,maxX:x+hw,minY:y0,maxY:y0+h,minZ:z-hd,maxZ:z+hd,mt:opt.mt||(mat&&mat.transparent&&mat.opacity<.6?'glass':null)})}
   return m;
 }
-function clearWorld(){scene.remove(world);world.traverse(o=>{if(o.isLineSegments)o.geometry.dispose()});world=new T.Group();scene.add(world);boxes=[];SPAWNS=[];TSPAWNS=[[],[]];PICKS=[];GATES=[];NAV=null;AREA=null;INTER=[];ICE=[];WATER=[];GRAV=1;VEH.length=0;WATERM=null;TERR=null;MAPLABELS=[];CEIL=null;BARS=[];DROPS=[];if(camera.far!==260){camera.far=260;camera.updateProjectionMatrix()}evReset()}
+// desempenho: ao trocar de mapa, libera da placa de vídeo as geometrias e texturas do mapa antigo (antes ficavam presas: a memória crescia a cada partida).
+// Se algo delas for usado de novo (peças guardadas em cache), o three.js manda de novo sozinho. Os materiais ficam (os shaders já prontos são reaproveitados).
+const IMORIG=[];
+function disposeWorld(w){const G=new Set(),X=new Set();w.traverse(o=>{if(o.isSprite)return;if(o.geometry)G.add(o.geometry);const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)for(const k in m){const v=m[k];if(v&&v.isTexture)X.add(v)}});
+  for(const g of IMORIG)G.add(g);IMORIG.length=0;for(const g of G)try{g.dispose()}catch(e){}for(const t of X)try{t.dispose()}catch(e){}}
+function clearWorld(){scene.remove(world);try{disposeWorld(world)}catch(e){}world=new T.Group();scene.add(world);boxes=[];SPAWNS=[];TSPAWNS=[[],[]];PICKS=[];GATES=[];NAV=null;AREA=null;INTER=[];ICE=[];WATER=[];GRAV=1;VEH.length=0;WATERM=null;TERR=null;MAPLABELS=[];CEIL=null;BARS=[];DROPS=[];{const fr=QL.lv==='eco'?110:260;if(camera.far!==fr){camera.far=fr;camera.updateProjectionMatrix()}}evReset()}
 // grade espacial: cada consulta olha só as caixas perto (mapas grandes e cheios de blocos)
 const BG={arr:null,n:-1,last:null,map:new Map(),cs:4,q:0,out:[]};
 function bgDirty(){BG.arr=null}
@@ -4207,7 +4230,7 @@ function tracer(a,b,color,life){
 }
 const pGeo=new T.BoxGeometry(.1,.1,.1);
 const parts=[...Array(140)].map(()=>{const m=new T.Mesh(pGeo,Basic(0xffffff));m.visible=false;scene.add(m);return {m,life:0,v:new T.Vector3()}});
-function burst(p,color,n,sp){if(S.quality==='eco')n=Math.ceil(n/2);for(let i=0;i<n;i++){const q=parts.find(q=>q.life<=0);if(!q)return;q.m.position.copy(p);q.m.material.color.setHex(color);q.v.set(rnd(-1,1),rnd(.2,1.4),rnd(-1,1)).multiplyScalar(sp||4);q.life=rnd(.25,.5);q.m.visible=true}}
+function burst(p,color,n,sp){if(QL.lv==='eco'||QL.lv==='baixa')n=Math.ceil(n/2);for(let i=0;i<n;i++){const q=parts.find(q=>q.life<=0);if(!q)return;q.m.position.copy(p);q.m.material.color.setHex(color);q.v.set(rnd(-1,1),rnd(.2,1.4),rnd(-1,1)).multiplyScalar(sp||4);q.life=rnd(.25,.5);q.m.visible=true}}
 const booms=[...Array(6)].map(()=>{const m=new T.Mesh(new T.SphereGeometry(1,20,14),Basic(0xff8a2a,Object.assign({opacity:1},ADD)));m.visible=false;scene.add(m);return {m,life:0}});
 const flash=new T.Mesh(new T.SphereGeometry(.17,8,6),Basic(0xffe27a,Object.assign({opacity:1},ADD)));flash.visible=false;scene.add(flash);let flashT=0;
 const grenades=[];const grenGeo=new T.SphereGeometry(.15,10,8),grenMat=M(0x3d5a2a,{emissive:0xff3a1a,emissiveIntensity:.5});
@@ -4267,8 +4290,9 @@ function setZombie(f,z){
   else{f.zombie=false;f.maxHp=100;f.jumpV=7.9;f.model.g.scale.setScalar(1);if(f.mel==='claw')f.mel=f===me?S.mel:'sword';if(f.char==='zumbi'&&f.char0){f.char=f.char0;f.char0=null;rebuildModel(f)}}
   setHeroWeapon(f.model,f.prim,f.cur,f.mel,f.shield);
 }
-function setTeam(f,t){f.team=t;sideChar(f,t);if(f.label){scene.remove(f.label);f.label=makeLabel(f.name,t>=0&&teamMode()?TEAMCSS[t]:(f.kind==='bot'?'#ffd27a':'#7ff3ff'));scene.add(f.label)}}
-function removeFighter(f){scene.remove(f.model.g,f.shadow,f.ring,f.bubble);if(f.label)scene.remove(f.label);if(f.clones)for(const c of f.clones)scene.remove(c.g);const i=fighters.indexOf(f);if(i>=0)fighters.splice(i,1)}
+function setTeam(f,t){f.team=t;sideChar(f,t);if(f.label){scene.remove(f.label);labelFree(f.label);f.label=makeLabel(f.name,t>=0&&teamMode()?TEAMCSS[t]:(f.kind==='bot'?'#ffd27a':'#7ff3ff'));scene.add(f.label)}}
+function labelFree(l){try{if(l&&l.material){if(l.material.map)l.material.map.dispose();l.material.dispose()}}catch(e){}}   // desempenho: a etiqueta de nome antiga ficava presa na placa de vídeo
+function removeFighter(f){scene.remove(f.model.g,f.shadow,f.ring,f.bubble);if(f.label){scene.remove(f.label);labelFree(f.label)}if(f.clones)for(const c of f.clones)scene.remove(c.g);const i=fighters.indexOf(f);if(i>=0)fighters.splice(i,1)}
 // três armas: principal (ou escudo), pistola e corpo a corpo
 const mainGun=f=>f.main&&!isShield(f.main)?f.main:f.sec;
 const slotOrder=f=>!f.main||isShield(f.main)?['main','mel']:['main','sec','mel'];
@@ -6694,6 +6718,8 @@ function beginPlay(){
   me.roundDead=false;spawnMe();startPrep();
   banner(roundMode()?'Rodada 1':'Prepare-se!',bombMode()?'Você está na '+(me.team===atkTeam()?'equipe de ATAQUE':'equipe de DEFESA')+' · compre suas armas':'Preparação: '+(arenaMode()?ARENA_PREP:PREP_T)+' segundos',3);
   if(bombMode())bombStart();
+  // desempenho: prepara os shaders do mapa já no começo (e de novo quando os modelos que carregam depois chegam), em vez de no meio do tiroteio
+  const w0=world;for(const t of [50,1500,4000])setTimeout(()=>{if(world!==w0||!mode)return;try{renderer.compile(scene,camera);if(FP2.scene)renderer.compile(FP2.scene,FP2.cam)}catch(e){}},t);
 }
 // liga/desliga as paredes de preparação (só bloqueiam durante a preparação do modo bomba)
 function barTick(dt){if(!BARS.length)return;const on=prepT>0&&bombMode()&&!!mode;for(const B of BARS){const has=boxes.includes(B.b);if(on&&!has){boxes.push(B.b);bgDirty()}else if(!on&&has){boxes=boxes.filter(x=>x!==B.b);bgDirty()}
@@ -7163,7 +7189,7 @@ function edTick(dt){
   $('edMExit').addEventListener('click',()=>{edSave();$('edMenu').classList.remove('show');toMenu()});
 }
 function syncCfg(){
-  $('sSens').value=S.sens;$('sSize').value=S.size;$('sAlpha').value=S.alpha;$('sInv').checked=S.invert;$('sSnd').checked=S.sound;$('sQ').value=S.quality;$('sMap').value=S.mmRot?'girar':'norte';$('sFull').checked=S.autoFull!==false;$('sMusic').checked=!!S.music;$('sVoice').checked=!!S.voice;$('sAssist').checked=!!S.assist;$('sFpv').checked=!!S.fpv;if($('sRig'))$('sRig').checked=S.rigAnim!==false;
+  $('sSens').value=S.sens;$('sSize').value=S.size;$('sAlpha').value=S.alpha;$('sInv').checked=S.invert;$('sSnd').checked=S.sound;$('sQ').value=S.quality;$('sFps').checked=!!S.fpsShow;$('sFpsCap').value=String(S.fpsCap||0);qNote();$('sMap').value=S.mmRot?'girar':'norte';$('sFull').checked=S.autoFull!==false;$('sMusic').checked=!!S.music;$('sVoice').checked=!!S.voice;$('sAssist').checked=!!S.assist;$('sFpv').checked=!!S.fpv;if($('sRig'))$('sRig').checked=S.rigAnim!==false;
   $('sMSens').value=S.msens||1;$('sMSensA').value=S.msensAim||1;$('oMSens').textContent=(+(S.msens||1)).toFixed(2);$('oMSensA').textContent=(+(S.msensAim||1)).toFixed(2);
   if($('sVmX'))syncVm();
   $('oSens').textContent=(+S.sens).toFixed(2);$('oSize2').textContent=Math.round(S.size*100)+'%';$('oAlpha').textContent=Math.round(S.alpha*100)+'%';
@@ -7176,7 +7202,9 @@ for(const k of ['x','y','z'])$('sVm'+k.toUpperCase()).addEventListener('input',e
 $('sVmL').addEventListener('change',e=>{S.vmL=e.target.checked;save()});
 $('cfgVmReset').addEventListener('click',()=>{S.vmo={x:0,y:0,z:0};S.vmL=false;save();syncVm()});
 $('sSnd').addEventListener('change',e=>{S.sound=e.target.checked;save()});
-$('sQ').addEventListener('change',e=>{S.quality=e.target.value;save();resize()});
+$('sQ').addEventListener('change',e=>{S.quality=e.target.value;QL.auto='';save();resize();qLights(true);qNote()});
+$('sFps').addEventListener('change',e=>{S.fpsShow=e.target.checked;save();fpsBox()});
+$('sFpsCap').addEventListener('change',e=>{S.fpsCap=+e.target.value||0;save()});
 $('sMap').addEventListener('change',e=>{S.mmRot=e.target.value==='girar';save()});
 $('sFull').addEventListener('change',e=>{S.autoFull=e.target.checked;save()});
 $('sMusic').addEventListener('change',e=>{S.music=e.target.checked;save();musicOn(!mode)});
@@ -7805,18 +7833,57 @@ function gpTick(dt){const pads=navigator.getGamepads?navigator.getGamepads():[];
 /* =================== laço principal =================== */
 let last=performance.now();
 let lastF=0;
+// desempenho: uma InstancedMesh grande (peças da Tripo da Véspera e de Kepler) era desenhada inteira em todo quadro, até o que está atrás da câmera.
+// Aqui ela é dividida em blocos de 40 m, cada um com a sua esfera de recorte certa: o que está fora da tela não é desenhado. Mesma aparência.
+const _imS=new T.Vector3(),_imC=new T.Vector3(),_imM=new T.Matrix4();
+function imSplit(im){
+  const geo=im.geometry,n=im.count,A=im.instanceMatrix.array,tris=(geo.index?geo.index.count:geo.attributes.position.count)/3,CELL=tris*n>150000?40:1e9;if(!geo.boundingSphere)geo.computeBoundingSphere();const gs=geo.boundingSphere;   // só as pesadas são divididas (menos chamadas de desenho); as leves ganham só a esfera certa
+  const cells=new Map();for(let i=0;i<n;i++){const k=Math.floor(A[i*16+12]/CELL)+','+Math.floor(A[i*16+14]/CELL);let c=cells.get(k);if(!c)cells.set(k,c=[]);c.push(i)}
+  const par=im.parent,out=[];im.updateMatrix();
+  for(const L of cells.values()){
+    const g2=new T.BufferGeometry();g2.index=geo.index;g2.attributes=geo.attributes;g2.morphAttributes=geo.morphAttributes;g2.groups=geo.groups;g2.drawRange=geo.drawRange;   // mesmos buffers na placa de vídeo
+    const c=new T.InstancedMesh(g2,im.material,L.length),B=c.instanceMatrix.array,bb=new T.Box3(),cs=[];
+    L.forEach((i,j)=>{for(let q=0;q<16;q++)B[j*16+q]=A[i*16+q];_imM.fromArray(A,i*16).premultiply(im.matrix);_imC.copy(gs.center).applyMatrix4(_imM);const r=gs.radius*_imM.getMaxScaleOnAxis();cs.push([_imC.x,_imC.y,_imC.z,r]);bb.expandByPoint(_imS.set(_imC.x-r,_imC.y-r,_imC.z-r));bb.expandByPoint(_imS.set(_imC.x+r,_imC.y+r,_imC.z+r))});
+    const sp=new T.Sphere();bb.getCenter(sp.center);let R=0;for(const q of cs)R=Math.max(R,Math.hypot(q[0]-sp.center.x,q[1]-sp.center.y,q[2]-sp.center.z)+q[3]);sp.radius=R;
+    // a esfera fica no espaço do mundo; a cópia não tem posição própria (as matrizes já levam a do original)
+    for(let j=0;j<L.length;j++){_imM.fromArray(B,j*16).premultiply(im.matrix).toArray(B,j*16)}
+    g2.boundingSphere=sp;g2.boundingBox=null;c.instanceMatrix.needsUpdate=true;c.frustumCulled=true;c.renderOrder=im.renderOrder;c.visible=im.visible;c.castShadow=im.castShadow;c.receiveShadow=im.receiveShadow;c.userData.split=true;c.name=im.name;out.push(c)}
+  par.remove(im);IMORIG.push(geo);for(const c of out)par.add(c);return out.length}
+let imScanT=0;
+function imScan(now){if(now-imScanT<400)return;imScanT=now;qLights();if(!mode||mode==='editor')return;const L=[];for(const o of world.children)if(o.isInstancedMesh&&!o.userData.split&&o.count>1&&!o.userData.noSplit)L.push(o);for(const o of L)imSplit(o)}
+// medição de desempenho (tempo de JS por quadro em cada parte; usado pelo contador de FPS e pelos testes)
+const PERF={upd:0,vis:0,hud:0,rnd:0,n:0,t0:0,fr:0,fps:0,ms:0,max:0,spk:0,log:null,lu:0,lv:0,lr:0};
+// luzes pontuais dos mapas: na qualidade Baixa e Econômica ficam desligadas (cada luz pesa em todo pixel desenhado)
+function qLights(force){const L=qLv();if(!force&&world.userData.qlv===L)return;world.userData.qlv=L;const on=L==='alta'||L==='media';world.traverse(o=>{if(o.isPointLight||o.isSpotLight)o.visible=on})}
+function qNote(){const el=$('sQNote');if(el)el.textContent=S.quality==='auto'?'agora: '+({alta:'Alta',media:'Média',baixa:'Baixa',eco:'Econômico'}[qLv()])+(QL.sw?' (sem placa de vídeo)':''):''}
+// contador de FPS (Configurações → "Mostrar FPS")
+function fpsBox(){let el=$('fpsBox');if(!S.fpsShow){if(el)el.style.display='none';return}if(!el){el=document.createElement('div');el.id='fpsBox';document.body.appendChild(el)}el.style.display='block';
+  const P=PERF;el.textContent=Math.round(P.fps||0)+' FPS · '+(P.cpu||0).toFixed(1)+' ms'+(S.quality==='auto'?' · auto '+({alta:'Alta',media:'Média',baixa:'Baixa',eco:'Eco'}[qLv()]):'')}
+// automático: mede janelas de 5 s durante a partida (depois de 4 s de aquecimento); se ficar abaixo de 40 FPS, desce um nível (Alta → Média → Baixa)
+const QA={t0:0,fr:0,gap:0,warm:0};
+function qAuto(now){if(S.quality!=='auto'||!mode||mode==='editor'||paused||document.hidden){QA.t0=0;QA.warm=0;return}
+  if(!QA.warm){QA.warm=now;return}if(now-QA.warm<4000)return;if(!QA.t0){QA.t0=now;QA.fr=0;QA.gap=0;QA.last=now;return}
+  const d=now-QA.last;QA.last=now;if(d>200)QA.gap+=d;else QA.fr++;const el=now-QA.t0-QA.gap;if(el<5000)return;
+  const fps=QA.fr*1000/el,cap=S.fpsCap||0;QA.t0=0;if(cap&&cap<45)return;
+  if(fps<40){const L=qLv(),nx=L==='alta'?'media':L==='media'?'baixa':null;if(nx){QL.auto=nx;resize();qLights(true);qNote();QA.warm=now}}}
+function perfTick(now,ms){const P=PERF;P.fr++;P.ms+=ms;qAuto(now);if(ms>P.max)P.max=ms;if(ms>25){P.spk++;if(P.log)P.log.push([Math.round(now),+ms.toFixed(1),+P.lu.toFixed(1),+P.lv.toFixed(1),+P.lr.toFixed(1)])}if(!P.t0)P.t0=now;if(now-P.t0>=500){P.fps=P.fr*1000/(now-P.t0);P.cpu=P.ms/P.fr;P.t0=now;P.fr=0;P.ms=0;if(S.fpsShow)fpsBox()}}
 function loop(now){
-  if(S.quality==='eco'&&now-lastF<31){requestAnimationFrame(loop);return}lastF=now;
+  {const cap=QL.lv==='eco'?30:S.fpsCap||0;if(cap&&now-lastF<1000/cap-2.5){requestAnimationFrame(loop);return}}lastF=now;
   const dt=Math.min(.05,(now-last)/1000);last=now;
   try{gpTick(dt)}catch(e){}
   if(RP.on){replayTick(dt);for(const f of fighters)poseHero(f,dt);for(const tr of tracers)if(tr.life>0){tr.life-=dt;tr.m.material.opacity=Math.max(0,tr.life/tr.max);if(tr.life<=0)tr.m.visible=false}for(const q of parts)if(q.life>0){q.life-=dt;q.v.y-=14*dt;q.m.position.addScaledVector(q.v,dt);if(q.life<=0)q.m.visible=false}for(const b of booms)if(b.life>0){b.life-=dt;const kk=1-b.life/.45;b.m.scale.setScalar(.5+kk*5.5);b.m.material.opacity=Math.max(0,1-kk);if(b.life<=0)b.m.visible=false}renderer.render(scene,camera);requestAnimationFrame(loop);return}
   if(mode==='editor'){if(!$('edMenu').classList.contains('show')&&!$('edInv').classList.contains('show'))edTick(dt);visuals(dt,now/1000);renderer.render(scene,camera);requestAnimationFrame(loop);return}
+  const P=PERF,t0=performance.now();imScan(t0);
   if(mode&&(!paused||mode==='mp')&&!window.__freeze)update(dt);
-  visuals(dt,now/1000);hud();
-  renderer.render(scene,camera);fp2Render();
+  const t1=performance.now();visuals(dt,now/1000);const t2=performance.now();hud();const t3=performance.now();
+  renderer.render(scene,camera);fp2Render();const t4=performance.now();
+  P.upd+=t1-t0;P.vis+=t2-t1;P.hud+=t3-t2;P.rnd+=t4-t3;P.n++;P.lu=t1-t0;P.lv=t2-t1;P.lr=t4-t3;perfTick(now,t4-t0);
   requestAnimationFrame(loop);
 }
+// navegador sem aceleração da placa de vídeo: aviso uma vez
+if(QL.sw&&!S.swTip&&!navigator.webdriver){S.swTip=1;save();setTimeout(()=>{const d=document.createElement('div');d.id='swTip';d.innerHTML='<b>O jogo está sem a placa de vídeo</b><br>O navegador está desenhando só com o processador, por isso fica lento. Ative a aceleração: no Chrome, Configurações → Sistema → "Usar aceleração gráfica quando disponível", e reinicie o navegador.<br><button class="btn sm">Entendi</button>';document.body.appendChild(d);d.querySelector('button').onclick=()=>d.remove();setTimeout(()=>d.remove(),30000)},1500)}
+fpsBox();
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={BOTLOG,BSTAT,BOTD,get PLAN(){return PLAN},get DEFI(){return DEFI},siteEntrances,botNadeDir,nadePow,grenadeVel,botThrow,KPF,RUP,rupShot,rupField,rupBoard,FL,look,recoilKick,FPV,FP2,VM,GSOCK,get CAMZ(){return CAMZ},obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},get AREA(){return AREA},step(n,dt){for(let i=0;i<n;i++)update(dt||1/30)},get matchOver(){return matchOver},get prepT(){return prepT},inArea,chargesOf,x1Items,x1Toggle,openX1,cdHud,SUBMAPS,ITEM_CD,SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS},RIG,twin,rebuildModel,rigRebuild,rigPose,rigSockets,poseHero,hitParts,PRONE_EXT,AP,INSP,inspToggle,get time(){return time}};
+window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={BOTLOG,BSTAT,BOTD,get PLAN(){return PLAN},get DEFI(){return DEFI},siteEntrances,botNadeDir,nadePow,grenadeVel,botThrow,KPF,RUP,rupShot,rupField,rupBoard,FL,look,recoilKick,FPV,FP2,VM,GSOCK,get CAMZ(){return CAMZ},obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},get AREA(){return AREA},step(n,dt){for(let i=0;i<n;i++)update(dt||1/30)},get matchOver(){return matchOver},get prepT(){return prepT},inArea,chargesOf,x1Items,x1Toggle,openX1,cdHud,SUBMAPS,ITEM_CD,SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS},RIG,twin,rebuildModel,rigRebuild,rigPose,rigSockets,poseHero,hitParts,PRONE_EXT,AP,INSP,inspToggle,get time(){return time},toMenu,PERF,get renderer(){return renderer},get scene(){return scene}};
 }

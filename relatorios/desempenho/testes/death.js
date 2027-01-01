@@ -1,0 +1,10 @@
+// mata os bots um por um e mede o pico de JS no quadro da morte (a arma cai da mão)
+const {chromium}=require('playwright');const [PORT,MAP]=[process.argv[2]||8105,process.argv[3]||'vespera'];
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await (await b.newContext({viewport:{width:320,height:180}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.addInitScript(()=>{try{const k='campoTreino.v1';const o=JSON.parse(localStorage.getItem(k)||'{}');o.quality='alta';o.qv2=1;localStorage.setItem(k,JSON.stringify(o))}catch(e){}});
+ await p.route('**/fonts.googleapis.com/**',r=>r.abort());await p.route('**/*pages.dev/**',r=>r.abort());await p.goto('http://localhost:'+PORT+'/');await p.waitForTimeout(2500);
+ await p.evaluate(MP=>{const g=window.__game;g.S.home='bomba';g.startMatch('local',Object.assign({},g.S.cfg,{mode:'bomba',map:MP,diff:'impossivel',size:6,bots:9,fill:1}))},MAP);await p.waitForTimeout(3000);
+ await p.evaluate(()=>{const l=document.getElementById('load');if(l)l.classList.remove('show');const c=document.getElementById('clsGo');if(c&&c.offsetParent)c.click();const g=window.__game;g.me.protect=1e9;window.__setPrep(0)});await p.waitForTimeout(5000);
+ const r=[];for(let k=0;k<8;k++){const v=await p.evaluate(async()=>{const g=window.__game,P=g.PERF;const bot=g.fighters.find(f=>f.kind==='bot'&&f.alive&&f.cur==='prim');if(!bot)return null;await new Promise(k=>requestAnimationFrame(k));P.max=0;g.applyDamage(bot,999,g.me,false,'rifle');await new Promise(k=>setTimeout(k,1200));return +P.max.toFixed(0)});if(v==null)break;r.push(v)}
+ const base=await p.evaluate(async()=>{const P=window.__game.PERF;P.max=0;const n0=P.n,s0=P.upd+P.vis+P.hud+P.rnd;await new Promise(k=>setTimeout(k,3000));return [+P.max.toFixed(0),+((P.upd+P.vis+P.hud+P.rnd-s0)/(P.n-n0)).toFixed(1)]});
+ console.log(PORT,MAP,'pico JS na morte (ms):',JSON.stringify(r),'média',(r.reduce((a,b)=>a+b,0)/Math.max(1,r.length)).toFixed(0),'| sem morte: max,média',JSON.stringify(base),'ERR',errs.slice(0,3));await b.close()})();

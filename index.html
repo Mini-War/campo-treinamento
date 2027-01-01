@@ -285,7 +285,9 @@
   <button type="button" class="btn g sm" id="cfgVmReset">Restaurar posição da arma</button></div>
   <label class="chk" style="display:none"><input type="checkbox" id="sAssist"> Mira assistida leve</label>
   <label class="chk">Minimapa <select id="sMap"><option value="norte">Norte fixo</option><option value="girar">Gira com o boneco</option></select></label>
-  <label class="chk">Qualidade gráfica <select id="sQ"><option value="alta">Alta</option><option value="baixa">Baixa (mais leve)</option><option value="eco">Econômico (celular fraco)</option></select></label>
+  <label class="chk">Qualidade gráfica <select id="sQ"><option value="auto">Automático</option><option value="alta">Alta</option><option value="media">Média</option><option value="baixa">Baixa (mais leve)</option><option value="eco">Econômico (celular fraco)</option></select> <small id="sQNote"></small></label>
+  <label class="chk">Limite de FPS <select id="sFpsCap"><option value="0">Sem limite</option><option value="60">60 (economiza bateria)</option><option value="30">30 (celular fraco)</option></select></label>
+  <label class="chk"><input type="checkbox" id="sFps"> Mostrar FPS na tela</label>
   <div class="acts">
     <button class="btn" id="cfgBack">Voltar</button>
     <button class="btn g" id="cfgCross">Mira</button>

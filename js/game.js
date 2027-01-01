@@ -60,10 +60,13 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const homeX=()=>S.home==='x1',homeB=()=>S.home!=='outros'&&S.home!=='x1';
 // teclas padrão (versão 2). KDEF1 = padrão antigo, só para migrar quem nunca mudou nada.
 const KDEF1={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'KeyC',prone:'KeyX',reload:'KeyR',swap:'KeyQ',grenade:'KeyG',gswap:'KeyB',action:'KeyE',scope:'KeyZ',skill:'KeyV',shop:'KeyF',streak:'KeyK',main:'Digit1',sec:'Digit2',mel:'Digit3',fpv:'KeyP',board:'Tab',chat:'KeyT',item:'KeyH',item2:'KeyY',item3:'KeyO',drop:'KeyJ',dumAdd:'KeyN',dumAlly:'KeyU',dumDel:'Delete',campoItems:'KeyI',map:'KeyM',inspect:'KeyL'};
-const KDEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',prone:'KeyY',reload:'KeyR',swap:'KeyQ',grenade:'KeyE',gswap:'Digit5',action:'Digit4',scope:'Semicolon',skill:'KeyT',shop:'KeyB',streak:'KeyN',main:'Digit1',sec:'Digit2',mel:'Digit3',fpv:'KeyP',board:'Tab',chat:'KeyV',item:'KeyC',item2:'KeyX',item3:'KeyF',drop:'KeyG',dumAdd:'KeyH',dumAlly:'KeyJ',dumDel:'Delete',campoItems:'KeyI',map:'KeyM',inspect:'KeyZ'};
-const KNAME={up:'Andar para frente',down:'Andar para trás',left:'Andar para a esquerda',right:'Andar para a direita',jump:'Pular / escalar',crouch:'Agachar (correndo: deslizar)',prone:'Deitar',reload:'Recarregar',swap:'Trocar arma',grenade:'Granada (segure e solte)',gswap:'Trocar granada',action:'Ação (plantar, portas, pegar)',scope:'Mira (também botão direito)',skill:'Habilidade',shop:'Loja',streak:'Usar recompensa',main:'Arma principal',sec:'Pistola',mel:'Faca / espada',fpv:'Primeira / terceira pessoa',board:'Ver ranking (segurar)',chat:'Chat rápido',item:'Item 1 (Plante a Bomba)',item2:'Item 2 (Plante a Bomba)',item3:'Item 3 (X1)',drop:'Jogar arma fora',dumAdd:'Treino: colocar boneco',dumAlly:'Treino: boneco aliado',dumDel:'Treino: remover boneco',campoItems:'Treino: escolher item',map:'Mapa grande',inspect:'Inspecionar arma'};
+const KDEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',prone:'KeyY',reload:'KeyR',swap:'KeyQ',grenade:'KeyE',gswap:'Digit5',action:'Digit4',scope:'Semicolon',skill:'KeyT',shop:'KeyB',streak:'KeyN',main:'Digit1',sec:'Digit2',mel:'Digit3',fpv:'KeyP',board:'Tab',chat:'KeyV',item:'KeyC',item2:'KeyX',item3:'KeyF',drop:'KeyG',dumAdd:'KeyH',dumAlly:'KeyJ',dumDel:'Delete',campoItems:'KeyI',map:'KeyM',inspect:'KeyZ',chatTxt:'Enter',emote:'KeyU'};
+const KNAME={up:'Andar para frente',down:'Andar para trás',left:'Andar para a esquerda',right:'Andar para a direita',jump:'Pular / escalar',crouch:'Agachar (correndo: deslizar)',prone:'Deitar',reload:'Recarregar',swap:'Trocar arma',grenade:'Granada (segure e solte)',gswap:'Trocar granada',action:'Ação (plantar, portas, pegar)',scope:'Mira (também botão direito)',skill:'Habilidade',shop:'Loja',streak:'Usar recompensa',main:'Arma principal',sec:'Pistola',mel:'Faca / espada',fpv:'Primeira / terceira pessoa',board:'Ver ranking (segurar)',chat:'Chat rápido (mensagens prontas)',item:'Item 1 (Plante a Bomba)',item2:'Item 2 (Plante a Bomba)',item3:'Item 3 (X1)',drop:'Jogar arma fora',dumAdd:'Treino: colocar boneco',dumAlly:'Treino: boneco aliado',dumDel:'Treino: remover boneco',campoItems:'Treino: escolher item',map:'Mapa grande',inspect:'Inspecionar arma',chatTxt:'Chat escrito (Tab troca Time/Todos)',emote:'Emojis (segure e escolha)'};
 if(S.keys&&(S.keysV||1)<2){const o=Object.assign({},KDEF1,S.keys);if(o.dumAlly==='KeyM'&&o.map==='KeyM')o.dumAlly='KeyU';if(Object.keys(KDEF1).every(a=>o[a]===KDEF1[a]))S.keys=null}
-S.keysV=2;S.keys=Object.assign({},KDEF,S.keys||{});if(S.keys.dumAlly==='KeyM'&&S.keys.map==='KeyM')S.keys.dumAlly='KeyU';
+S.keysV=2;S.keys=Object.assign({},KDEF,S.keys||{});
+// teclas novas (chat escrito e emojis): se a tecla padrão já estiver em uso por outra ação, pega uma livre
+for(const a of ['chatTxt','emote'])if(Object.keys(S.keys).some(o=>o!==a&&S.keys[o]===S.keys[a])){const c=['KeyU','KeyK','KeyO','KeyL','Digit6','Digit7','Digit8','Enter'].find(k=>!Object.values(S.keys).includes(k));S.keys[a]=c||''}
+if(S.keys.dumAlly==='KeyM'&&S.keys.map==='KeyM')S.keys.dumAlly='KeyU';
 // o Shift da direita vale como o da esquerda quando agachar está no Shift (padrão)
 const kc=c=>c==='ShiftRight'&&KEYB('crouch')==='ShiftLeft'?'ShiftLeft':c;
 const KEYB=a=>S.keys[a]||KDEF[a];
@@ -5195,9 +5198,10 @@ function onKill(vid,vname,vteam,bid,bname,bteam,head,fz){
   if(k&&bid!==vid){k.kills++;if(shopMode()){const g=bombMode()?(k.rk=Math.min(5,(k.rk||0)+1))*100:300+(head?100:0);k.money=(k.money||0)+g;if(k===me)sub('+$'+g+(head?' (tiro na cabeça)':''),1.2)}}
   if(G.mode==='tdm'&&bteam>=0&&bteam!==vteam&&isAuthority())TS[bteam]++;
   if(G.mode==='rei'&&isAuthority()&&ZR.phase==='play'&&ZR.kings&&ZR.kings[vteam]===vid&&ZR.kd==null){ZR.kd=vteam;objEvent('O rei '+(vteam?'azul':'vermelho')+' caiu!')}
-  if(bid)feed(bid===me.id?'Você':bname,vid===me.id?'você':vname,head,false,bteam,vteam);recKill(bid===me.id?'Você':bname||'?',vid===me.id?'você':vname,head,bid===me.id&&vid!==me.id);
+  if(bid)feed(bid===me.id?'Você':bname,vid===me.id?'você':vname,head,false,bteam,vteam,bid,vid);recKill(bid===me.id?'Você':bname||'?',vid===me.id?'você':vname,head,bid===me.id&&vid!==me.id);
   if(bid===me.id&&head)headT=.3;
   if(window.EfAbate)try{EfAbate.kill(vid,vname,vteam,bid,bname,bteam,head,fz)}catch(e){}   // contador, DOUBLE KILL..., finalização
+  if(window.SOCIAL)try{SOCIAL.onKill(bid,vid)}catch(e){}   // emoji rápido depois do abate
   checkEnd();
 }
 const v_isMe=id=>id===me.id;
@@ -5994,7 +5998,7 @@ function netHost(cfg,tries){
   peer.on('error',e=>{if(NET.peer!==peer)return;if(e.type==='unavailable-id'&&(tries||0)<3){netHost(cfg,(tries||0)+1);return}netFail(e)});
   peer.on('disconnected',()=>{try{if(NET.peer===peer&&!peer.destroyed)peer.reconnect()}catch(_){}});
 }
-const NOREL=new Set(['pi','rdy']);
+const NOREL=new Set(['pi','rdy','cm']);   // cm (chat): o anfitrião repassa só para quem pode ler (time ou todos), em js/social.js
 function hostListen(peer){
   peer.on('connection',c=>{
     c.on('open',()=>{if(NET.room&&NET.conns.size>=NET.room.max-1){try{c.send({t:'full'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500);return}NET.conns.set(c.peer,c);try{if(NET.oldId)c.send({t:'ren',from:NET.oldId,to:me.id});c.send({t:'cfg',warm:NET.warm?1:0,room:NET.room,cfg:G,ts:TS,mt:matchT,over:matchOver?1:0,lob:LOBBY?1:0,pp:+prepT.toFixed(1),rn:ZR.n});if(bombMode())bombNet()}catch(e){}NET.rosT=0});
@@ -6084,7 +6088,7 @@ function remoteOf(id){return fighters.find(f=>f.kind==='remote'&&f.id===id)}
 function fighterById(id){return fighters.find(f=>f.id===id)}
 function dropRemote(id){const f=remoteOf(id);if(f){feed(f.name,'saiu da sala',false,true);removeFighter(f)}}
 function cleanCfg(c){const o=copy(DEF_CFG);if(!c||typeof c!=='object')return o;o.mode=MODES.includes(c.mode)?c.mode:'tdm';o.side=c.side==1?1:0;o.map=MAPS.includes(c.map)?c.map:'praia';o.limit=num(c.limit,0,999)|0;o.time=num(c.time,0,3600)|0;o.size=num(c.size,1,6)|0||3;o.bots=num(c.bots,0,9)|0;o.fill=c.fill?1:0;o.inf=!!c.inf;o.gren=!!c.gren;o.fly=!!c.fly;o.diff=DIFFS.includes(c.diff)?c.diff:'medio';if(!mapsFor(o.mode).includes(o.map))o.map=mapsFor(o.mode)[0];if(o.map==='custom'){o.cm=cleanCustom(c.cm);if(!o.cm)o.map=mapsFor(o.mode)[0]==='custom'?'praia':mapsFor(o.mode)[0]}return o}
-function stateOf(f){const sl_=f.slide&&f.slide.t>0;return {sl:sl_?1:0,sa:sl_?+slideAng(f).toFixed(2):0,t:'st',id:f.id,n:f.name,ch:f.char,tm:f.team,x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yw:+f.yaw.toFixed(3),pt:+f.pitch.toFixed(3),
+function stateOf(f){const sl_=f.slide&&f.slide.t>0;return {sl:sl_?1:0,sa:sl_?+slideAng(f).toFixed(2):0,t:'st',id:f.id,n:f.name,av:f===me?(P.av||''):'',af:f===me?(P.avf||''):'',ch:f.char,tm:f.team,x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yw:+f.yaw.toFixed(3),pt:+f.pitch.toFixed(3),
   w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,kt:f.kit?1:0,cw:f.wing||'',hh:f.hat||'',cs:f.swordC||'',tn:f.tint||'',gk:f===me?gskEq(f.prim):f.gskin||'',pg:f===me?Math.round(me.ping||0):0,iv:f.invis>0?1:0,si:f.shieldItem?1:0,fz:f.fin||''}}
 function onNet(d,from){
   if(!d||typeof d!=='object'||typeof d.t!=='string')return;
@@ -6103,6 +6107,7 @@ function onNet(d,from){
     if(Array.isArray(d.ts))TS=[num(d.ts[0],0,9999)|0,num(d.ts[1],0,9999)|0];matchT=num(d.mt,0,3600);
     return;
   }
+  if(d.t==='cm'||d.t==='em'){if(mode==='mp'&&window.SOCIAL)SOCIAL.onNet(d,from);return}   // chat e emoji (js/social.js)
   if(mode!=='mp')return;
   if(d.t==='st'){
     const id=str(d.id,64);if(!id||id===me.id)return;if(fighters.some(f=>f.id===id&&f.kind!=='remote'))return;
@@ -6110,6 +6115,7 @@ function onNet(d,from){
     if(!f){f=makeFighter('remote',id,str(d.n,14)||'Jogador',ch);f.net={t:new T.Vector3(),last:0,bot:!!d.b};f.pos.set(num(d.x,-200,200),num(d.y,-50,50),num(d.z,-200,200));if(!d.b)feed(f.name,'entrou na sala',false,true);
       if(NET.host&&!d.b){assignTeam(f);balanceBots()}}
     if(f.char!==ch){f.char=ch;rebuildModel(f)}
+    f.av=CHARS[d.av]?d.av:'';f.avf=str(d.af,16);   // foto de perfil (e moldura futura) de quem está online
     const tm=num(d.tm,-1,1)|0;if((!NET.host||G.mode==='infec')&&tm!==f.team)setTeam(f,tm);else if(NET.host&&f.team<0)assignTeam(f);
     {const z=zombieTeam(f.team);const t=ZT[d.zt]?d.zt:'normal';if(z!==f.zombie||t!==f.zt){f.zt=t;f.zombie=z;f.model.g.scale.setScalar(z?ZT[t].sc:1)}f.maxHp=z?ZT[t].hp:100}
     {const nx=num(d.x,-200,200),ny=num(d.y,-50,50),nz=num(d.z,-200,200),dtn=time-(f.net.last||0);if(f.net.last&&dtn>.02&&dtn<.5){const vx=(nx-f.net.t.x)/dtn,vz=(nz-f.net.t.z)/dtn;f.net.v=f.net.v||new T.Vector3();if(Math.hypot(vx,vz)<14){f.net.v.x+=(vx-f.net.v.x)*.6;f.net.v.z+=(vz-f.net.v.z)*.6}else f.net.v.set(0,0,0)}}
@@ -6312,7 +6318,7 @@ function legsOnlySet(h_,legsOnly){if(!h_)return;
 const _phPA=[0,0,0,0,0,0];
 function poseHero(f,dt,noStep){
   const h=f.model;if(!noStep)stepSound(f,dt);
-  if(f.label){f.label.visible=f.alive&&h.g.visible;f.label.position.set(f.pos.x,f.pos.y+2.4,f.pos.z)}
+  if(f.label){f.label.visible=f.alive&&h.g.visible&&f.tagOn!==false;f.label.position.set(f.pos.x,f.pos.y+2.4,f.pos.z)}
   f.ring.visible=teamMode()&&f.alive&&f.team>=0;if(f.ring.visible){f.ring.material.color.setHex(TEAMC[f.team]);f.ring.position.set(f.pos.x,f.shadow.position.y+.01,f.pos.z)}
   f.bubble.visible=f.alive&&f.protect>0&&h.g.visible;if(f.bubble.visible){f.bubble.position.set(f.pos.x,f.pos.y+1,f.pos.z);f.bubble.material.opacity=.12+Math.sin(time*8)*.06}
   if(h.type==='gltf'&&h.mixer){
@@ -6684,9 +6690,9 @@ const cache={};function txt(id,v){if(cache[id]!==v){cache[id]=v;$(id).textConten
 let msgT=0,subT=0;
 function banner(a,b,d){$('msg').textContent=a;$('msg').style.opacity=1;msgT=d||2;if(b)sub(b,d)}
 function sub(t,d){$('sub').textContent=t;subT=d||1.5}
-function feed(a,b,head,info,ta,tb){
+function feed(a,b,head,info,ta,tb,ia,ib){
   const f=$('feed'),el=document.createElement('div');
-  if(info){el.textContent=a+' '+b}else{const x=document.createElement('span');x.textContent=a;if(teamMode()&&ta>=0)x.className=ta?'teamB':'teamR';const y=document.createElement('b');y.textContent=b;if(teamMode()&&tb>=0)y.className=tb?'teamB':'teamR';el.append(x,' eliminou ',y);if(head){const h=document.createElement('i');h.textContent=' · na cabeça';el.append(h)}}
+  if(info){el.textContent=a+' '+b}else{const x=document.createElement('span');x.textContent=a;if(teamMode()&&ta>=0)x.className=ta?'teamB':'teamR';const y=document.createElement('b');y.textContent=b;if(teamMode()&&tb>=0)y.className=tb?'teamB':'teamR';const fa=ia&&fighterById(ia),fb=ib&&fighterById(ib);el.append(fa?avEl(fa):'',x,' eliminou ',fb?avEl(fb):'',y);if(head){const h=document.createElement('i');h.textContent=' · na cabeça';el.append(h)}}
   f.prepend(el);while(f.children.length>4)f.lastChild.remove();setTimeout(()=>el.remove(),3500);
 }
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -6713,7 +6719,7 @@ function hud(){
     txt('t3','Você '+me.kills+(G.limit&&!teamMode()?'/'+G.limit:''));
     const list=fighters.slice().sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths).slice(0,teamMode()?6:4);
     const key=list.map(f=>f.id+f.kills+f.team+(mode==='mp'?Math.round((f===me?me.ping:f.ping||0)/20):'')).join()+TS.join();
-    if(cache.board!==key){cache.board=key;const b=$('board');b.textContent='';list.forEach((f,i)=>{const r=document.createElement('div');r.className=(f===me?'me ':'')+(teamMode()&&f.team>=0?(f.team?'tB':'tR'):'');const a=document.createElement('span');a.textContent=(i+1)+'. '+(f===me?'Você':f.name);const k=document.createElement('span');k.textContent=f.kills;if(mode==='mp'&&f.kind!=='bot'&&!(f.net&&f.net.bot)){const pg=document.createElement('small');const v=f===me?(NET.host?0:Math.round(me.ping||0)):(f.ping||0);pg.textContent=v?v+'ms':'';pg.className='pg';a.append(pg)}r.append(a,k);b.append(r)})}
+    if(cache.board!==key){cache.board=key;const b=$('board');b.textContent='';list.forEach((f,i)=>{const r=document.createElement('div');r.className=(f===me?'me ':'')+(teamMode()&&f.team>=0?(f.team?'tB':'tR'):'');const a=document.createElement('span');a.append(avEl(f),(i+1)+'. '+(f===me?'Você':f.name));const k=document.createElement('span');k.textContent=f.kills;if(mode==='mp'&&f.kind!=='bot'&&!(f.net&&f.net.bot)){const pg=document.createElement('small');const v=f===me?(NET.host?0:Math.round(me.ping||0)):(f.ping||0);pg.textContent=v?v+'ms':'';pg.className='pg';a.append(pg)}r.append(a,k);b.append(r)})}
   }
   if(me.cur==='prim'){const Wp=WEAP[me.prim];txt('wname',me.reload>0?'Recarregando…':(me.shield?'Escudo + ':'')+Wp.name);txt('ammo',String(me.mag));txt('res',me.res===Infinity?' / ∞':' / '+me.res)}
   else{txt('wname',me.zombie?(me.stun>0?'Atordoado':'Zumbi '+zt(me).name):(MELEE[me.mel]||MELEE.sword).name);txt('ammo','∞');txt('res','')}
@@ -6760,7 +6766,7 @@ const PERKS={velo:{n:'Corredor',d:v=>'corre '+Math.round(v*100)+'% mais rápido'
   recarga:{n:'Mãos rápidas',d:v=>'recarrega '+Math.round((1-v)*100)+'% mais rápido',lv:[.9,.82,.74,.65]},pulo:{n:'Mola',d:v=>'pula '+Math.round((v-1)*100)+'% mais alto',lv:[1.08,1.15,1.22,1.3]},
   regen:{n:'Regeneração',d:v=>'recupera vida '+Math.round((v-1)*100)+'% mais rápido',lv:[1.25,1.5,1.8,2.2]},mira:{n:'Mão firme',d:v=>'tiro espalha '+Math.round((1-v)*100)+'% menos',lv:[.92,.85,.78,.7]},
   gran:{n:'Granadeiro',d:v=>'+'+v+' granada'+(v>1?'s':''),lv:[1,1,2,2]}};
-const PDEF={lvl:1,xp:0,gold:300,dia:20,av:'',games:0,wins:0,kills:0,own:{chars:[],wing:[],hat:[],sword:['ciano'],perks:{},gsk:[],fin:[],anun:[]},eq:{wing:'',hat:'',sword:'ciano',perks:['',''],gsk:{}},daily:null};
+const PDEF={lvl:1,xp:0,gold:300,dia:20,av:'',avf:'',games:0,wins:0,kills:0,own:{chars:[],wing:[],hat:[],sword:['ciano'],perks:{},gsk:[],fin:[],anun:[]},eq:{wing:'',hat:'',sword:'ciano',perks:['',''],gsk:{}},daily:null};
 const P=S.prof=Object.assign(copy(PDEF),S.prof||{});P.own=Object.assign(copy(PDEF.own),P.own||{});P.eq=Object.assign(copy(PDEF.eq),P.eq||{});
 // skins de arma: P.own.gsk = compradas · P.eq.gsk = {arma: skin, '*': skin de todas as armas}. A "Cor da arma" antiga (S.gskin) vira a skin de todas.
 for(const t of ['gsk','fin','anun'])if(!Array.isArray(P.own[t]))P.own[t]=[];if(!P.eq.gsk||typeof P.eq.gsk!=='object'||Array.isArray(P.eq.gsk))P.eq.gsk={};if(S.gskin&&GSK[S.gskin]&&!('*' in P.eq.gsk))P.eq.gsk['*']=S.gskin;GSK_READY=true;
@@ -6860,6 +6866,9 @@ function applyCos(f){
 function myCos(){for(const f of [me,twin]){f.wing=P.eq.wing||'';f.hat=P.eq.hat||'';f.swordC=P.eq.sword||'ciano';applyCos(f)}}
 /* ---- telas do menu ---- */
 function avImg(id){return 'img/char_'+(CHARS[id]?id:'ninja')+'.png'}
+// foto de perfil pequena (placar, abates, chat). P.avf / f.avf = moldura comprável no futuro (só o dado por enquanto)
+function avSrc(f){return f===me?avImg(P.av||baseChar()):f.av?avImg(f.av):charImg(f)}
+function avEl(f){const im=document.createElement('img');im.className='av'+((f===me?P.avf:f.avf)?' avf':'');im.src=avSrc(f);im.alt='';im.draggable=false;return im}
 function renderTop(){
   const D=daily(),ready=D.list.filter(m=>m.prog>=m.goal&&!m.claimed).length+(D.list.every(m=>m.claimed)&&!D.bonus?1:0);
   $('mAv').src=avImg(P.av||baseChar());$('mName').textContent=S.name;$('mLvl').textContent='Nível '+P.lvl+' · '+P.xp+'/'+xpNeed(P.lvl)+' XP';$('mXp').style.width=Math.round(P.xp/xpNeed(P.lvl)*100)+'%';
@@ -7076,7 +7085,7 @@ function toggleBigMap(){MM.big=!MM.big;$('mm').classList.toggle('big',MM.big);do
 const CHATS=['Vem comigo!','Cuidado!','Boa!','Preciso de ajuda!','Vou pela esquerda','Vou pela direita','Obrigado!','Bandeira! / Objetivo!'];
 function chatSay(i,f){const m=CHATS[i];if(!m)return;const who=f===me?'Você':f.name;const el=document.createElement('div');el.className='chatln'+(teamMode()&&f.team>=0?(f.team?' tB':' tR'):'');el.textContent=who+': '+m;const fd=$('feed');fd.prepend(el);while(fd.children.length>5)fd.lastChild.remove();setTimeout(()=>el.remove(),4500);
   if(f!==me){f.chatT=3;f.chatMsg=m}sfx.pin()}
-function openChat(open){$('chatMenu').classList.toggle('show',open)}
+function openChat(open){if(window.SOCIAL){SOCIAL.openChat(open?'quick':false);return}$('chatMenu').classList.toggle('show',open)}
 const OVS=['pBomb','pX1','pRooms','menu','setup','mp','load','cfg','keysOv','pEquip','clsOv','campoIt','end','lobby','xed','mapEd','pPlay','pProf','pMiss','pChars','pShop','pBag','pLooks'];
 function show(id){if(id==='menu')document.body.classList.remove('campo');if(id==='menu'&&typeof renderTop==='function')setTimeout(renderTop,0);setTimeout(()=>musicOn(!mode||id==='menu'),0);for(const o of OVS)$(o).classList.toggle('show',o===id);document.body.classList.toggle('inmenu',!mode||id==='menu');document.body.classList.add('ovopen')}
 function hideAll(){musicOn(false);for(const o of OVS)$(o).classList.remove('show');document.body.classList.toggle('inmenu',!mode);document.body.classList.remove('ovopen')}
@@ -7651,7 +7660,7 @@ $('mm').addEventListener('pointerdown',e=>{if(editing||!mode)return;e.preventDef
 $('mm').addEventListener('pointerup',e=>{if(editing||!mode)return;e.stopPropagation();if(MM.hold){clearTimeout(MM.hold);MM.hold=null;MM.far=!MM.far}});
 $('mm').addEventListener('pointercancel',()=>{clearTimeout(MM.hold);MM.hold=null});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode&&!overlayOpen())openCfg()});
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='editor'){if(!$('edInv').classList.contains('show')&&!$('edMenu').classList.contains('show')){$('edMenuName').value=ED3.data.name;$('edMenu').classList.add('show')}return}if(!document.pointerLockElement&&mode&&!isTouch&&!overlayOpen()&&!document.getElementById('tabOv')&&!document.querySelector('#campoBar button:hover')&&me.alive)openCfg()});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='editor'){if(!$('edInv').classList.contains('show')&&!$('edMenu').classList.contains('show')){$('edMenuName').value=ED3.data.name;$('edMenu').classList.add('show')}return}if(!document.pointerLockElement&&mode&&!isTouch&&!overlayOpen()&&!document.getElementById('tabOv')&&!(window.SOCIAL&&SOCIAL.busy())&&!document.querySelector('#campoBar button:hover')&&me.alive)openCfg()});
 
 /* =================== entrada =================== */
 const ptr=new Map();
@@ -8250,7 +8259,7 @@ function keyHelpDraw(){const el=$('keyhelp');if(!el)return;const K=a=>'<kbd>'+ke
   '<div>'+K('jump')+' pular (2x e segure: voar; perto de uma borda: escalar)</div>','<div>'+K('reload')+' recarregar · '+K('swap')+' trocar arma · '+K('main')+' '+K('sec')+' '+K('mel')+' principal, pistola, faca</div>',
   '<div>'+K('grenade')+' granada (toque: perto · segure: mais longe) · '+K('gswap')+' trocar granada</div>','<div>'+K('action')+' ação (plantar, portas, pegar) · '+K('skill')+' habilidade · '+K('shop')+' loja</div>',
   '<div>'+K('crouch')+' agachar (correndo: deslizar) · '+K('prone')+' deitar · '+K('fpv')+' primeira pessoa</div>','<div>'+K('item')+' '+K('item2')+' itens (Plante a Bomba) · '+K('item3')+' item 3 (X1) · '+K('streak')+' recompensa</div>',
-  '<div>'+K('drop')+' jogar arma fora · '+K('inspect')+' inspecionar arma · '+K('chat')+' chat rápido (online)</div>','<div>'+K('board')+' segurar: ver o ranking (no celular: toque no placar)</div>',
+  '<div>'+K('drop')+' jogar arma fora · '+K('inspect')+' inspecionar arma · '+K('chat')+' chat rápido · '+K('chatTxt')+' escrever · '+K('emote')+' emojis</div>','<div>'+K('board')+' segurar: ver o ranking (no celular: toque no placar)</div>',
   '<div>'+K('map')+' mapa inteiro (no celular: segure o mapa) · <kbd>Esc</kbd> configurações</div>'].join('')}
 function keyHudDraw(){keyHelpDraw();const el=$('keyHud');if(!el)return;const pad=document.body.classList.contains('gpad');
   const L=[['Pular','jump'],['Agachar','crouch'],['Deitar','prone'],['Recarregar','reload'],['Trocar arma','swap'],['Granada','grenade'],['Ação','action'],['Mira','scope'],['Loja','shop']];
@@ -8354,7 +8363,7 @@ function loop(now){
   if(mode==='editor'){if(!$('edMenu').classList.contains('show')&&!$('edInv').classList.contains('show'))edTick(dt);visuals(dt,now/1000);renderer.render(scene,camera);requestAnimationFrame(loop);return}
   const P=PERF,t0=performance.now();imScan(t0);lodTick();
   if(mode&&(!paused||mode==='mp')&&!window.__freeze)update(dt);
-  const t1=performance.now();visuals(dt,now/1000);const t2=performance.now();hud();const t3=performance.now();
+  const t1=performance.now();visuals(dt,now/1000);const t2=performance.now();hud();if(window.SOCIAL)SOCIAL.frame(dt);const t3=performance.now();
   const fcam=window.EfAbate?EfAbate.frame(dt,camera):false;
   renderer.render(scene,camera);if(!fcam)fp2Render();const t4=performance.now();
   P.upd+=t1-t0;P.vis+=t2-t1;P.hud+=t3-t2;P.rnd+=t4-t3;P.n++;P.lu=t1-t0;P.lv=t2-t1;P.lr=t4-t3;perfTick(now,t4-t0);
@@ -8367,4 +8376,8 @@ if(window.EfAbate)EfAbate.init({T,get scene(){return scene},get world(){return w
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
 window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window.__swing=f=>{f.swing=swingDur(f);f.swingHit=false};window.__setPrep=v=>{prepT=v};window.__eq=equip;window.__camPos=()=>camera.position.clone();window.__fire=v=>{press.fire=v};window.__game={get twin(){return twin},get scene(){return scene},toMenu,endMatch,startCampo,BOTLOG,BSTAT,BOTD,get PLAN(){return PLAN},get DEFI(){return DEFI},siteEntrances,botNadeDir,nadePow,grenadeVel,botThrow,KPF,RUP,rupShot,rupField,rupBoard,FL,look,recoilKick,FPV,FP2,VM,GSOCK,GRIP,GRIPT,SMF,MELG,MELV,get CAMZ(){return CAMZ},obb,obbSeg,fpDist2,ptIn,pushOut,stepGrenade,get RC(){return RC},get VB(){return VB},get NACP(){return NACP},BPRICE,bombSpread,get boxes(){return boxes},get colBoxes(){return boxes},get world(){return world},groundAt,get mapName(){return mapName},get aimDots(){return aimDots},DECALS,placeWire,spdMul,bombOver,setTS(a,b){TS[0]=a;TS[1]=b},get ZR(){return ZR},seeLos,rayWorld,wireSpot,warmStart,set WARMTEST(v){WARMTEST=v},get NETW(){return {warm:NET.warm,host:NET.host,lobby:LOBBY}},ITEMS,CLASSES,useItem,buyItem,itemShot,dropItems,clsDone,takePack,tabConfirm,throwCur,get IOBJ(){return IOBJ},get IDROPS(){return IDROPS},get PORTALS(){return PAIRS[0]||null},PAIRS,itemsSetup,get TAB(){return TAB},get TEAMPACK(){return TEAMPACK},DRN,get ZR(){return ZR},get MAPLABELS(){return MAPLABELS},get world(){return world},rayWorld,get camera(){return camera},moveFighter,tryMantle,canWalk,blockedAt,bulletHole:(...a)=>bulletHole(...a),surfHole:(...a)=>surfHole(...a),get S(){return S},throwGrenade,addFire,addSmoke,explode,flashBang,get fires(){return fires},get smokes(){return smokes},get flashFx(){return flashFx},get deafT(){return deafT},hitDamage:(...a)=>hitDamage(...a),get BPRICE(){return BPRICE},bombSpread:(...a)=>bombSpread(...a),gunSound:(...a)=>gunSound(...a),footstep:(...a)=>footstep(...a),boomAt:(...a)=>boomAt(...a),get AC(){return AC},get DROPS(){return DROPS},get BARS(){return BARS},get CEIL(){return CEIL},killFighter,pickDrop,nearDrop,PEN,castPen,DECALS,get ED3(){return ED3},los,VEH,EV,evStart,get TSP(){return TSPAWNS},get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},get AREA(){return AREA},step(n,dt){for(let i=0;i<n;i++)update(dt||1/30)},get matchOver(){return matchOver},get prepT(){return prepT},inArea,chargesOf,x1Items,x1Toggle,openX1,cdHud,SUBMAPS,ITEM_CD,SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS},RIG,twin,rebuildModel,rigRebuild,rigPose,rigSockets,poseHero,hitParts,PRONE_EXT,AP,INSP,inspToggle,get time(){return time},toMenu,PERF,get renderer(){return renderer},get scene(){return scene}};
+// ponte para js/social.js (chat, emojis, nomes em cima dos bonecos)
+window.__soc={T,me,get fighters(){return fighters},NET,SPEC,CHARS,get scene(){return scene},get camera(){return camera},get mode(){return mode},get G(){return G},get S(){return S},get P(){return P},get time(){return time},get isTouch(){return isTouch},get keyWait(){return KEYWAIT},get paused(){return paused},
+  save,teamMode,enemyOf,seeLos,netSend,fighterById,remoteOf,isAuthority,overlayOpen,unlock,lockMouse,clearInput,KEYB,keyName,avEl,avSrc,str,num,sfx};
+if(window.SOCIAL&&SOCIAL.init)SOCIAL.init(window.__soc);
 }

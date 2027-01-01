@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+ const p=await (await b.newContext({viewport:{width:1100,height:620},deviceScaleFactor:2})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.route('**/fonts.googleapis.com/**',r=>r.abort());await p.goto('http://localhost:8117/');await p.waitForTimeout(800);
+ await p.evaluate(()=>{window.__game.S.home='outros';window.__game.S.quality='eco'});await p.click('#mPlay');await p.click('#mBots');await p.evaluate(()=>{document.querySelector('#oMode [data-v="tdm"]').click()});await p.click('#setupGo');await p.waitForTimeout(1500);
+ if(await p.isVisible('#loadGo'))await p.click('#loadGo');await p.waitForTimeout(2500);
+ await p.evaluate(()=>{const g=window.__game,b=g.fighters.filter(f=>f.kind==='bot');SOCIAL._botSay(b.find(f=>f.team===g.me.team),'t','Vamos A');SOCIAL._botSay(b.find(f=>f.team!==g.me.team),'a','boa sorte, porra kkk')});
+ await p.keyboard.press('Enter');await p.waitForTimeout(300);await p.keyboard.type('Vou pelo meio, me cubram');await p.waitForTimeout(500);
+ await p.screenshot({path:__dirname+'/chat_pc.jpg',type:'jpeg',quality:85,timeout:120000});
+ console.log('ERR',errs);await b.close()})();

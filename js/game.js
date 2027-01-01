@@ -3176,7 +3176,7 @@ function smBuild(key,len,tip,fp,seat){const D=SMD[key],anim=new T.Group(),wrap=n
       if(seat||fp){const dy=magSeat(fi+':'+(D.n||key),src.geometry,mm.geometry,D.mag.at,w,hh);home.y+=dy;anim.userData.magSeat=dy}
       if(window.__magTint){const c=window.__magTint[key.replace(/^a_/,'')];if(c!=null){mm.material.color.set(c);mm.userData.tint=c}}   // só para o teste de identidade (cores temporárias)
       mm.position.copy(home);wrap.add(mm);anim.userData.mag=mm;anim.userData.magHome=home;anim.userData.magH=hh;const mb=mm.geometry.boundingBox;if(mb){anim.userData.magGH=(mb.max.y-mb.min.y);anim.userData.magGW=(mb.max.x-mb.min.x)}}
-    anim.userData.ready=true});
+    anim.userData.ready=true;GSK_N++});
   return anim}
 // pose de recarga (k de 0 a 1) para cada jeito: devolve giro, posição e o pente
 function rlPose(rl,k){const o={roll:0,pitch:0,dx:0,dy:0,out:0,inn:0};const e=x=>x<0?0:x>1?1:x,io=e(k/.15)*(1-e((k-.85)/.15));
@@ -3201,12 +3201,12 @@ function ensureGun(h,k){
   if(h.guns[k])return h.guns[k];const W_=WEAP[k];
   const g=new T.Group();g.position.set(0,-.5,-.05);g.quaternion.copy(GUN_Q);g.visible=false;h.arm.add(g);
   const tip=new T.Object3D();tip.position.set(-W_.len*.8,.05,0);g.add(tip);h.guns[k]=g;h.tips[k]=tip;
-  if(W_.proc){g.add(procGun(W_.proc));tip.position.set(-.45,.02,0);skinGun(g,h.gskin);return g}
+  if(W_.proc){g.add(procGun(W_.proc));tip.position.set(-.45,.02,0);GSK_N++;return g}
   if(W_.sm){const sk=smKey(h.side,W_.sm),a=smBuild(sk,W_.len,tip,0,h.type==='rig');g.add(a);h.smA=h.smA||{};h.smA[k]=a;
     if(W_.dualSm){const gl=new T.Group();gl.position.set(0,-.5,-.05);gl.quaternion.copy(GUN_Q);gl.visible=false;h.arms[0].add(gl);h.dualLs=h.dualLs||{};h.dualLs[k]=gl;const a2=smBuild(sk,W_.len);gl.add(a2);h.smA[k+'_L']=a2}
     return g}
-  if(k==='dual'&&!h.dualL){const gl=new T.Group();gl.position.set(0,-.5,-.05);gl.quaternion.copy(GUN_Q);gl.visible=false;h.arms[0].add(gl);h.dualL=gl;prop(GUNS+'Pistol.gltf',0,0,0,{parent:gl,raw:true,keep:true,w:W_.len,onload:()=>skinGun(gl,h.gskin)})}
-  prop(GUNS+W_.model+'.gltf',0,0,0,{parent:g,raw:true,keep:true,w:W_.len,onload:(m,_g,src,sc)=>{tip.position.set(src.bb.min.x*sc,(src.bb.max.y*.35)*sc,0);skinGun(g,h.gskin);if(W_.flame)m.traverse(o=>{if(o.isMesh&&!o.userData.c0){o.material=o.material.clone();o.material.color.lerp(new T.Color(0xd04a1a),.45)}});
+  if(k==='dual'&&!h.dualL){const gl=new T.Group();gl.position.set(0,-.5,-.05);gl.quaternion.copy(GUN_Q);gl.visible=false;h.arms[0].add(gl);h.dualL=gl;prop(GUNS+'Pistol.gltf',0,0,0,{parent:gl,raw:true,keep:true,w:W_.len,onload:()=>GSK_N++})}
+  prop(GUNS+W_.model+'.gltf',0,0,0,{parent:g,raw:true,keep:true,w:W_.len,onload:(m,_g,src,sc)=>{tip.position.set(src.bb.min.x*sc,(src.bb.max.y*.35)*sc,0);GSK_N++;if(W_.flame)m.traverse(o=>{if(o.isMesh&&!o.userData.c0){o.material=o.material.clone();o.material.color.lerp(new T.Color(0xd04a1a),.45)}});
     if(W_.cat==='fuzil'){const rd=new T.Group();const bx=new T.Mesh(boxGeo(.13,.075,.07),M(0x22262d,{metalness:.6}));const gl=new T.Mesh(boxGeo(.015,.05,.05),Basic(0xff3030));gl.position.x=-.07;rd.add(bx,gl);rd.position.set((src.bb.min.x*.45+src.bb.max.x*.55)*sc,src.bb.max.y*sc+.03,0);g.add(rd)}}});
   return g;
 }
@@ -4396,22 +4396,163 @@ function makeLabel(text,color){
 
 /* ---- cores de roupa e de arma ---- */
 const TINTS=['','#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#ff7ac8','#1abc9c','#ecf0f1','#2c2f36'];
-const GSKINS={'':'Original',ouro:'Ouro',camo:'Camuflada',neon:'Neon',gelo:'Gelo',rosa:'Rosa',noite:'Noite'};
-function ownMat(o){if(!o.userData.c0){o.material=o.material.clone();o.userData.c0=o.material.color.clone();o.userData.e0=o.material.emissive?o.material.emissive.clone():null;o.userData.m0=o.material.metalness;o.userData.r0=o.material.roughness}}
-function skinGun(g,sk){if(!g)return;g.traverse(o=>{if(!o.isMesh||!o.material||o.material.isMeshBasicMaterial)return;ownMat(o);const m=o.material,c0=o.userData.c0;
-  m.color.copy(c0);if(m.emissive&&o.userData.e0)m.emissive.copy(o.userData.e0);if(o.userData.m0!=null)m.metalness=o.userData.m0;if(o.userData.r0!=null)m.roughness=o.userData.r0;
-  if(sk==='ouro'){m.color.lerp(new T.Color(0xffc93a),.75);m.metalness=.85;m.roughness=.25}
-  else if(sk==='camo'){const l=c0.r+c0.g+c0.b;m.color.set(l>1.4?0x8a8a5a:l>.7?0x5a6b3a:0x3a3a2a)}
-  else if(sk==='neon'){m.color.lerp(new T.Color(0x14202a),.7);if(m.emissive)m.emissive.set(0x1aa7c8)}
-  else if(sk==='gelo'){m.color.lerp(new T.Color(0xcfefff),.7);m.metalness=.3;m.roughness=.15}
-  else if(sk==='rosa'){m.color.lerp(new T.Color(0xff6ab8),.65)}
-  else if(sk==='noite'){m.color.multiplyScalar(.35)}})}
+/* ===== skins de arma (cosmético, não muda nada no jogo) =====
+   RARITY: as 5 raridades (nome, cor, brilho). GSK: as skins. Cada skin:
+     n: nome · r: raridade · gold ou dia: preço (sem preço = grátis) · w: '*' (todas as armas) ou lista de armas (chaves de WEAP)
+     p: desenho do shader (0 tinta, 1 camuflagem antiga, 2 camuflagem, 3 degradê, 4 espelho/metal, 5 carbono, 6 holograma, 7 energia,
+        8 lava, 9 gelo, 10 galáxia, 11 glitch, 12 linhas neon, 13 arco-íris ápice, 14 listras)
+     c: até 4 cores · f: tamanho do desenho · mix: força (desenho 0 e 4) · e: brilho extra · m: [metal, aspereza]
+     leg: 1 = skin antiga ("Cor da arma"), grátis para todos
+     fx (futuro, pacotes premium): {fire(f), reload(f), inspect(f), cross:'id da mira'}. Sem fx nada muda (ver gskFx).
+   GSK precisa ser só números, textos e listas: tools/gerar_catalogo.js lê esta tabela para os preços do servidor (tipo 'gsk').
+   A antiga "Cor da arma" (S.gskin) virou as skins grátis de raridade Comum; quem tinha uma escolhida passa a usar em todas as armas. */
+const RARITY={comum:{n:'Comum',c:'#b0bec5',glow:'rgba(176,190,197,.35)'},rara:{n:'Rara',c:'#4aa8ff',glow:'rgba(74,168,255,.45)'},epica:{n:'Épica',c:'#b36bff',glow:'rgba(179,107,255,.5)'},
+  lendaria:{n:'Lendária',c:'#ffc23a',glow:'rgba(255,194,58,.55)'},apice:{n:'Ápice',c:'#ff3b5c',glow:'rgba(255,59,92,.6)',anim:1}};
+const RAR_ORD=['comum','rara','epica','lendaria','apice'];
+const GSK={
+  ouro:{n:'Dourada simples',r:'comum',w:'*',p:0,c:[0xffc93a],mix:.75,m:[.85,.25],leg:1},
+  camo:{n:'Camuflada simples',r:'comum',w:'*',p:1,c:[0x8a8a5a,0x5a6b3a,0x3a3a2a],leg:1},
+  neon:{n:'Neon simples',r:'comum',w:'*',p:0,c:[0x14202a],mix:.7,e:0x0c5a6c,leg:1},
+  gelo:{n:'Gelo simples',r:'comum',w:'*',p:0,c:[0xcfefff],mix:.7,m:[.3,.15],leg:1},
+  rosa:{n:'Rosa',r:'comum',w:'*',p:0,c:[0xff6ab8],mix:.65,leg:1},
+  noite:{n:'Noite',r:'comum',w:'*',p:0,c:[0x000000],mix:.65,leg:1},
+  selva:{n:'Selva',r:'comum',gold:600,w:'*',p:2,c:[0x3b4a22,0x5d6b33,0x2a2f1c,0x7a6a45],f:7},
+  deserto:{n:'Deserto',r:'comum',gold:600,w:'*',p:2,c:[0xc8a870,0x9a7a48,0x6e5434,0xe6d2a0],f:7},
+  urbana:{n:'Urbana',r:'comum',gold:700,w:'*',p:2,c:[0x6a6e72,0x45484c,0x2a2c2e,0xa6aaae],f:8},
+  neve:{n:'Neve',r:'comum',gold:700,w:'*',p:2,c:[0xe8eef2,0xa8b4c0,0x5e6a76,0xffffff],f:7},
+  oceano:{n:'Oceano',r:'rara',gold:1500,w:'*',p:3,c:[0x0a3a6a,0x2ad0e0],m:[.4,.35]},
+  poente:{n:'Pôr do sol',r:'rara',gold:1500,w:'*',p:3,c:[0xd8283a,0xffc04a],m:[.3,.4]},
+  carbono:{n:'Fibra de carbono',r:'rara',gold:2200,w:'*',p:5,c:[0x16181c,0x34383e,0x8aa0b0],f:46,m:[.3,.32]},
+  tigre:{n:'Tigre',r:'rara',gold:1800,w:['sniper','awm','hunt','dmr'],p:14,c:[0xf08a1a,0x15110c],f:7},
+  cromado:{n:'Cromado',r:'epica',dia:40,w:'*',p:4,c:[0xeef4ff,0x343a44,0xffffff],mix:1,m:[.6,.18]},
+  circuito:{n:'Circuito neon',r:'epica',dia:50,w:'*',p:12,c:[0x0a0e14,0x20e8ff],f:13},
+  cristal:{n:'Cristal de gelo',r:'epica',dia:45,w:'*',p:9,c:[0x9fd8ff,0x2f78c0,0x9ff0ff],f:7,m:[.2,.12]},
+  glitch:{n:'Pixel glitch',r:'epica',dia:55,w:'*',p:11,c:[0x16161e,0x5a2ad8,0x39e6ff],f:18},
+  dragao:{n:'Dragão',r:'epica',dia:60,w:['rifle','m4','semi'],p:7,c:[0x1a0806,0xff3a10],f:6},
+  rubi:{n:'Rubi',r:'epica',dia:45,w:['pistol','revolver','revolver_s','dual','silenciosa','mini'],p:4,c:[0xff3a5a,0x3a0410,0xffd0d8],mix:.9,m:[.55,.2]},
+  ouro24:{n:'Ouro 24K',r:'lendaria',dia:90,w:'*',p:4,c:[0xffd060,0x4a2a04,0xfff4c0],mix:.9,m:[.75,.2]},
+  magma:{n:'Magma',r:'lendaria',dia:100,w:'*',p:8,c:[0x1a1210,0x2e2420,0xff4a0a,0xffd04a],f:5.5},
+  holo:{n:'Holograma',r:'lendaria',dia:110,w:'*',p:6,c:[0x20304a],f:30},
+  galaxia:{n:'Galáxia',r:'lendaria',dia:120,w:'*',p:10,c:[0x05051a,0x2a1060,0xff5ad8],f:4.5},
+  pulso:{n:'Energia pulsante',r:'apice',dia:180,w:'*',p:7,c:[0x07060e,0xb040ff],f:6},
+  prisma:{n:'Prisma Ápice',r:'apice',dia:250,w:'*',p:13,f:3}
+};
+// outros cosméticos que vão virar itens pagos (o Configurações de teste continua escolhendo a finalização por enquanto):
+// fin = finalizações (js/efeitos_abate.js) · anun = estilo do anúncio DOUBLE KILL/ACE... Mesmo formato de preço da GSK. Só números e textos (gerar_catalogo.js lê).
+const COSX={
+  fin:{padrao:{n:'Padrão',r:'comum'},arvore:{n:'Árvore da Vida',r:'epica',dia:60},robo:{n:'Robô Exterminador',r:'lendaria',dia:120},portal:{n:'Portal Alienígena',r:'apice',dia:200}},
+  anun:{padrao:{n:'Padrão',r:'comum'},raro:{n:'Gelo',r:'rara',gold:2500},epico:{n:'Plasma',r:'epica',dia:40},lendario:{n:'Inferno',r:'lendaria',dia:90},apice:{n:'Ápice',r:'apice',dia:160}}
+};
+// coleções (pacote de lançamento em destaque na loja): nome e itens [tipo, id]
+const COLECOES={
+  vulcao:{n:'Coleção Vulcão',itens:[['gsk','magma'],['sword','vermelha'],['fin','robo'],['anun','lendario']]},
+  cosmos:{n:'Coleção Cosmos',itens:[['gsk','galaxia'],['sword','roxa'],['fin','portal'],['anun','apice']]}
+};
+const GSKINS={'':'Original'};for(const k in GSK)if(GSK[k].leg)GSKINS[k]=GSK[k].n;   // compatibilidade: as cores antigas
+let GSK_READY=false,GSK_N=0,GSK_EQV=0;   // GSK_N: muda quando uma arma termina de carregar · GSK_EQV: muda quando eu troco de skin
+const GSKT={value:0};                      // tempo das skins animadas (um só para todas)
+const gskFits=(id,k)=>{const d=GSK[id];return !!d&&(d.w==='*'||d.w.includes(k))};
+const gskFree=id=>!!GSK[id]&&!GSK[id].gold&&!GSK[id].dia;
+function gskOwned(id){if(!GSK[id])return false;if(gskFree(id))return true;return GSK_READY&&Array.isArray(P.own.gsk)&&P.own.gsk.includes(id)}
+// skin que EU uso nessa arma: a da arma; se não tiver, a de "todas as armas"
+const _gsHas=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);   // sem '*' guardado, vale S.gskin (a cor antiga, que fica na config)
+function gskEq(k){if(!GSK_READY||!k)return '';const e=P.eq.gsk||{};let id=_gsHas(e,k)?e[k]:_gsHas(e,'*')?e['*']:(S.gskin||'');return id&&gskOwned(id)&&gskFits(id,k)?id:''}
+function gskFor(f,k){if(f===me||f===twin)return gskEq(k);return (f.gskM&&f.gskM[k])||''}
+function gskEqChanged(){GSK_EQV++}
+window.__gskEqChanged=gskEqChanged;
+// gancho para os futuros pacotes premium (recarga/inspeção/tiro/mira próprios). Sem fx na skin: não faz nada.
+function gskFx(kind,f){if(f!==me||!GSK_READY)return;const d=GSK[gskEq(me.prim)],h=d&&d.fx&&d.fx[kind];if(h==null)return;if(typeof h==='function'){try{return h(f)}catch(e){return}}return h}
+// --- shader: o mesmo material do jogo (luz, sombra, neblina) com a cor trocada por um desenho feito na placa de vídeo ---
+const GSK_VH='#include <common>\nvarying vec3 vGp;uniform float uGs;uniform vec3 uGo;\n';
+const GSK_FH=`#include <common>
+uniform float uT,uMix,uF;uniform vec3 uC1,uC2,uC3,uC4,uE;varying vec3 vGp;
+float gkH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float gkN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(gkH(i),gkH(i+vec3(1.,0.,0.)),f.x),mix(gkH(i+vec3(0.,1.,0.)),gkH(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(gkH(i+vec3(0.,0.,1.)),gkH(i+vec3(1.,0.,1.)),f.x),mix(gkH(i+vec3(0.,1.,1.)),gkH(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
+float gkF(vec3 p){return (gkN(p)*.5+gkN(p*2.03+1.7)*.25+gkN(p*4.01+3.1)*.125+gkN(p*8.03+5.3)*.0625)/.9375;}
+vec3 gkHsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);return v*mix(vec3(1.),k,s);}
+`;
+const GSK_FB=`#include <emissivemap_fragment>
+{vec3 gb=diffuseColor.rgb;float gl=dot(gb,vec3(.299,.587,.114));float gd=clamp(.35+sqrt(gl)*1.3,.35,1.3);
+ vec3 gv=normalize(vViewPosition);float gfr=pow(1.-clamp(abs(dot(normal,gv)),0.,1.),2.);vec3 gp=vGp;vec3 gc=gb;vec3 ge=vec3(0.);
+#if GP==0
+ gc=mix(gb,uC1*gd,uMix);
+#elif GP==1
+ float g3=sqrt(gl);gc=(g3>.55?uC1:g3>.38?uC2:uC3)*(.75+.3*gd);
+#elif GP==2
+ float n=gkF(gp*uF),m=gkF(gp*uF*1.9+7.3);gc=n<.45?uC1:(n<.58?uC2:uC3);if(m>.63)gc=uC4;gc*=gd;
+#elif GP==3
+ float t=clamp(gp.x*1.15+.5,0.,1.);gc=mix(uC1,uC2,t)*gd;
+#elif GP==4
+ vec3 r=reflect(-gv,normal);float e=r.y+(gp.y*.6);vec3 env=mix(uC2,uC1,smoothstep(-.3,.35,e))+uC1*smoothstep(.55,.75,e)*.5+uC3*pow(max(e,0.),8.)*1.5;env=mix(env,uC2*1.5,smoothstep(-.45,-.6,e));env*=.8+.3*gd;gc=env*.6;ge=env*.3*uMix;
+#elif GP==5
+ vec2 q=vec2(gp.x+gp.z,gp.y)*uF;float c=mod(floor(q.x)+floor(q.y),2.);float s=c>.5?fract(q.x):fract(q.y);float v=.55+.45*sin(s*3.14159);gc=mix(uC1,uC2,c)*v*(.8+.3*gd);ge=uC3*gfr*.25;
+#elif GP==6
+ float h=fract(gp.x*1.6+gp.y*.8+gfr*.8+uT*.12);vec3 hc=gkHsv(h,.7,1.);float ln=smoothstep(.75,1.,fract(gp.y*uF-uT*1.5));gc=mix(uC1*gd,hc*.45,.5);ge=hc*(.12+.7*gfr)+hc*ln*.4;
+#elif GP==7
+ float n=gkF(gp*uF+vec3(0.,0.,uT*.25));float v=pow(1.-abs(n*2.-1.),18.);float pu=.55+.45*sin(uT*3.2-gp.x*9.);gc=mix(uC1*gd,uC2*.3,v*.6);ge=uC2*v*pu*3.+uC2*gfr*.12*pu;
+#elif GP==8
+ float r0=gkF(gp*uF*1.3);gc=mix(uC1,uC2,r0)*gd;float n=gkF(gp*uF*.8+vec3(uT*.04,-uT*.1,0.));float cr=max(smoothstep(.62,.72,n),smoothstep(.9,.97,1.-abs(gkF(gp*uF*1.7+2.)*2.-1.)));vec3 hot=mix(uC3,uC4,smoothstep(.62,.8,n));gc=mix(gc,hot*.25,cr);ge=hot*cr*(1.5+.3*sin(uT*2.3+gp.x*5.));
+#elif GP==9
+ float n=gkF(gp*uF);float fc=gkH(floor(gp*uF*1.2));gc=mix(uC1,uC2,n*.5+fc*.5)*(.7+.35*gd)+uC3*pow(fc,6.)*.35;ge=uC3*(gfr*.55+pow(fc,12.)*.4*(.5+.5*sin(uT*2.+fc*30.)));
+#elif GP==10
+ vec3 neb=mix(uC1,uC2,gkF(gp*uF))+uC3*pow(gkF(gp*uF*1.6+4.1),3.)*1.4;vec3 sq=gp*uF*16.;float hs=gkH(floor(sq));float sd=length(fract(sq)-.5);float st=step(.93,hs)*smoothstep(.35,.05,sd)*(.55+.45*sin(uT*2.5+hs*80.));gc=neb*.5*(.7+.4*gd);ge=neb*.35+vec3(st)*2.2;
+#elif GP==11
+ vec3 q=floor(gp*vec3(uF,uF*.7,uF));float tt=floor(uT*7.);float h=gkH(q),hh=gkH(q+vec3(tt*.37,tt*.11,0.));vec3 col=hh>.9?gkHsv(gkH(q+tt),.9,1.):mix(uC1,uC2,step(.55,h));float sc=.8+.2*step(.5,fract(gp.y*uF*4.+uT*3.));gc=col*gd*sc;ge=hh>.9?col*.9:uC3*step(.93,h)*.6;
+#elif GP==12
+ vec3 g=abs(fract(gp*uF)-.5);float l=max(smoothstep(.45,.5,g.x),smoothstep(.45,.5,g.y));float pu=.6+.4*sin(gp.x*12.-uT*4.);gc=mix(uC1*gd,uC2*.5,l);ge=uC2*l*(1.+pu)*1.2;
+#elif GP==13
+ float h=fract(gp.x*.9-uT*.22+gfr*.35);vec3 hc=gkHsv(h,.8,1.);vec3 sq=gp*uF*22.;float sp=step(.95,gkH(floor(sq)+floor(uT*3.)))*smoothstep(.4,.1,length(fract(sq)-.5));gc=hc*.5*(.6+.5*gd);ge=hc*(.35+.55*gfr)+vec3(sp)*1.3;
+#elif GP==14
+ float w=gkF(gp*uF*.5)*2.;float s=sin((gp.x+gp.y*.35)*uF*2.2+w*3.);gc=mix(uC1,uC2,smoothstep(.35,.55,s))*gd;
+#endif
+ diffuseColor.rgb=gc;totalEmissiveRadiance+=ge+uE;}
+`;
+const GSKM=new Map();   // materiais prontos (skin + material original + tamanho): nunca cria um por quadro nem por troca de arma
+const _gsC=new T.Color();
+function gskBaseKey(m){if(m.userData.gbk)return m.userData.gbk;return m.userData.gbk=(m.map?m.map.uuid:'-')+(m.normalMap?m.normalMap.uuid:'')+m.color.getHexString()+m.side+(m.vertexColors?'v':'')+(m.emissive?m.emissive.getHexString():'')+m.metalness.toFixed(2)+m.roughness.toFixed(2)}
+function gskMat(base,geo,id){const d=GSK[id];if(!geo.boundingSphere)geo.computeBoundingSphere();const bs=geo.boundingSphere,b=Math.round(Math.log2(Math.max(bs.radius,1e-4))*3),rr=Math.pow(2,b/3),q=rr*.25;
+  const ox=Math.round(bs.center.x/q)*q,oy=Math.round(bs.center.y/q)*q,oz=Math.round(bs.center.z/q)*q,key=id+'|'+gskBaseKey(base)+'|'+b+'|'+ox+','+oy+','+oz;
+  let m=GSKM.get(key);if(m)return m;
+  m=base.clone();m.userData={gsk:id};if(d.m){m.metalness=d.m[0];m.roughness=d.m[1]}
+  const c=d.c||[],col=i=>new T.Color(c[i]!=null?c[i]:(c[0]!=null?c[0]:0xffffff)).convertSRGBToLinear();   // cores como no código (hex)
+  const U={uT:GSKT,uGs:{value:.5/rr},uGo:{value:new T.Vector3(ox,oy,oz)},uMix:{value:d.mix!=null?d.mix:1},uF:{value:d.f||3},uC1:{value:col(0)},uC2:{value:col(1)},uC3:{value:col(2)},uC4:{value:col(3)},uE:{value:_gsC.set(d.e||0).convertSRGBToLinear().clone()}};
+  const gp=d.p|0;m.defines=Object.assign({},m.defines,{GP:gp});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>',GSK_VH).replace('#include <begin_vertex>','#include <begin_vertex>\nvGp=(position-uGo)*uGs;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',GSK_FH).replace('#include <emissivemap_fragment>',GSK_FB)};
+  m.customProgramCacheKey=()=>'gsk'+gp;
+  GSKM.set(key,m);return m}
+// põe (ou tira, com id vazio) a skin numa arma montada. Guarda o material original de cada pedaço.
+const GSKB=new WeakMap();   // pedaço da arma -> material original (fora do userData: clone() copia o userData em JSON)
+function gskApply(root,id){if(!root)return;const d=id&&GSK[id]?id:'';root.userData.gskS=d;
+  root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.isSkinnedMesh)return;let base=GSKB.get(o);const cur=o.material;
+    if(!base||(cur!==base&&!(cur.userData&&cur.userData.gsk))){if(!cur.isMeshStandardMaterial||cur.transparent||(cur.userData&&cur.userData.gsk))return;base=cur;GSKB.set(o,base)}
+    const want=d?gskMat(base,o.geometry,d):base;if(o.material!==want)o.material=want})}
+function skinGun(g,sk){gskApply(g,sk)}   // nome antigo
 function applySkin(f){
-  const h=f.model;if(!h)return;h.gskin=f.gskin||'';for(const k in h.guns)skinGun(h.guns[k],h.gskin);if(h.dualL)skinGun(h.dualL,h.gskin);
+  const h=f.model;if(!h)return;f.gskV=(f.gskV|0)+1;if(f===me||f===twin)GSK_EQV++;
   const tc=f.tint&&!f.zombie?new T.Color(f.tint):null;
   if(h.inner)h.inner.traverse(o=>{if(!o.isMesh||!o.material)return;if(!tc&&!o.userData.c0)return;ownMat(o);o.material.color.copy(o.userData.c0);if(tc)o.material.color.lerp(tc,.55)});
   if(h.armor){if(!h.armor.userData.c0)h.armor.userData.c0=h.armor.color.clone();h.armor.color.copy(h.armor.userData.c0);if(tc)h.armor.color.lerp(tc,.7)}
 }
+function ownMat(o){if(!o.userData.c0){o.material=o.material.clone();o.userData.c0=o.material.color.clone();o.userData.e0=o.material.emissive?o.material.emissive.clone():null;o.userData.m0=o.material.metalness;o.userData.r0=o.material.roughness}}
+// por quadro, por boneco: só refaz quando algo mudou (arma carregou, troquei de skin, chegou skin pela rede)
+function gskTickF(f){const h=f.model;if(!h||!h.guns)return;const v=(f===me||f===twin)?GSK_EQV:(f.gskV|0);
+  if(h._gn===GSK_N&&h._gv===v)return;h._gn=GSK_N;h._gv=v;
+  for(const k in h.guns)gskApply(h.guns[k],gskFor(f,k));if(h.dualL)gskApply(h.dualL,gskFor(f,'dual'));if(h.dualLs)for(const q in h.dualLs)gskApply(h.dualLs[q],gskFor(f,q));
+  if(h.backG)gskApply(h.backG,gskFor(f,h.backG.userData.k));if(h.holG)gskApply(h.holG,gskFor(f,h.holG.userData.k))}
+// primeira pessoa + nome da skin ao inspecionar (Z / "Ver arma")
+function gskFpv(){GSKT.value=(performance.now()/1000)%3600;const k=FPV.k||'',wk=k.startsWith('v2:')||k.startsWith('g:')?k.split(':')[1]:'',id=wk?gskEq(wk):'';
+  if(FPV.g&&(FPV._gk!==k||FPV._gs!==id||FPV._gn!==GSK_N||FPV._gv!==GSK_EQV)){FPV._gk=k;FPV._gs=id;FPV._gn=GSK_N;FPV._gv=GSK_EQV;
+    if(wk){if(FPV.sm)gskApply(FPV.sm,id);if(FPV.smL)gskApply(FPV.smL,id);if(k.startsWith('g:'))for(const c of FPV.g.children)gskApply(c,id)}}
+  {const xc=gskFx('cross',me)||'';if(xc!==GSKL.xc){GSKL.xc=xc;const c=$('cross');if(c)c.dataset.skin=xc}}   // pacote premium: mira própria (CSS em #cross[data-skin=...])
+  const on=!!(INSP.on&&!INSP.mel&&!INSP.stop&&INSP.t>.25&&wk&&mode);let el=GSKL.el;
+  if(on||el){if(!el){el=GSKL.el=document.createElement('div');el.id='gskLbl';document.body.appendChild(el)}
+    const key=on?wk+'|'+id:'';if(key!==GSKL.k){GSKL.k=key;if(on){const d=GSK[id],R=RARITY[d?d.r:'comum'];el.textContent='';const em=document.createElement('em');em.textContent=d?R.n:'Padrão';em.style.color=d?R.c:'#cfd8dc';
+      const b=document.createElement('b');b.textContent=d?d.n:'Original';const s=document.createElement('small');s.textContent=WEAP[wk]?WEAP[wk].name:'';el.append(em,b,s);el.style.setProperty('--rc',d?R.c:'#cfd8dc');el.classList.toggle('apice',!!(d&&R.anim))}
+      el.classList.toggle('show',on)}}}
+const GSKL={el:null,k:'',xc:''};
 
 /* =================== efeitos =================== */
 const trGeo=new T.CylinderGeometry(.03,.03,1,5,1,true);
@@ -4632,7 +4773,7 @@ function surfHole(p,n,b,d,exit){if(b&&b.mesh){_dn.copy(d);if(exit)_dn.negate();_
 const partOf=TIRO.partOf;
 function shoot(f,origin,dir,minT){
   const W_=WEAP[f.prim];f.mag--;f.fireCd=W_.rate;if(f.burstN>0){f.burstN--;if(f.burstN<=0)f.fireCd=W_.burstCd||.3}f.protect=0;hearShot(f);if(W_.sm&&f.mag>0){if(SMD[W_.sm].pump)f.cycT=.5;else if(SMD[W_.sm].bolt)f.cycT=.6}
-  if(f.kind!=='remote')gunSound(f.prim,f.pos,f===me);
+  if(f.kind!=='remote')gunSound(f.prim,f.pos,f===me);if(f===me)gskFx('fire',f);
   ensureGun(f.model,f.prim);f.model.g.updateMatrixWorld(true);f.model.tips[f.prim].getWorldPosition(tipW);
   if(f===me&&FPV.g&&FPV.g.visible&&FPV.tip&&FPV.tip.parent){camera.updateMatrixWorld(true);if(FPV.g.parent===FP2.cam)fp2Sync();FPV.tip.getWorldPosition(tipW);if(S.vmL&&FPV.g.parent===FP2.cam){FP2.cam.worldToLocal(tipW);tipW.x=-tipW.x;FP2.cam.localToWorld(tipW)}}
   if(W_.dualSm&&f.model.dualLs&&f.model.dualLs[f.prim]&&!(f===me&&FPV.g&&FPV.g.visible)){f._alt=!f._alt;if(f._alt){f.model.dualLs[f.prim].getWorldPosition(tipW);tipW.addScaledVector(dir,W_.len*.8)}}
@@ -5239,7 +5380,7 @@ function startReload(f){
   if(f.cur!=='prim'||f.reload>0||f.mag>=WEAP[f.prim].mag||f.sw)return;
   if(f.res<=0){if(f===me)sub('Sem balas na reserva! Pegue uma caixa amarela.',1.6);return}
   const Wr=WEAP[f.prim];if(Wr.shell){f.shellRl=true;f.rlStop=false;f.reload=Wr.shell*((f.fx&&f.fx.rel)||1);f.zoom=false;return}
-  f.reload=Wr.reload*((f.fx&&f.fx.rel)||1);f.zoom=false;if(f===me)sfx.reload();
+  f.reload=Wr.reload*((f.fx&&f.fx.rel)||1);f.zoom=false;if(f===me){sfx.reload();gskFx('reload',f)}
 }
 function swapWeapon(f,to){
   if(f.swing>0||f.zombie)return;const o=slotOrder(f);
@@ -5944,7 +6085,7 @@ function fighterById(id){return fighters.find(f=>f.id===id)}
 function dropRemote(id){const f=remoteOf(id);if(f){feed(f.name,'saiu da sala',false,true);removeFighter(f)}}
 function cleanCfg(c){const o=copy(DEF_CFG);if(!c||typeof c!=='object')return o;o.mode=MODES.includes(c.mode)?c.mode:'tdm';o.side=c.side==1?1:0;o.map=MAPS.includes(c.map)?c.map:'praia';o.limit=num(c.limit,0,999)|0;o.time=num(c.time,0,3600)|0;o.size=num(c.size,1,6)|0||3;o.bots=num(c.bots,0,9)|0;o.fill=c.fill?1:0;o.inf=!!c.inf;o.gren=!!c.gren;o.fly=!!c.fly;o.diff=DIFFS.includes(c.diff)?c.diff:'medio';if(!mapsFor(o.mode).includes(o.map))o.map=mapsFor(o.mode)[0];if(o.map==='custom'){o.cm=cleanCustom(c.cm);if(!o.cm)o.map=mapsFor(o.mode)[0]==='custom'?'praia':mapsFor(o.mode)[0]}return o}
 function stateOf(f){const sl_=f.slide&&f.slide.t>0;return {sl:sl_?1:0,sa:sl_?+slideAng(f).toFixed(2):0,t:'st',id:f.id,n:f.name,ch:f.char,tm:f.team,x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yw:+f.yaw.toFixed(3),pt:+f.pitch.toFixed(3),
-  w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,kt:f.kit?1:0,cw:f.wing||'',hh:f.hat||'',cs:f.swordC||'',tn:f.tint||'',gk:f.gskin||'',pg:f===me?Math.round(me.ping||0):0,iv:f.invis>0?1:0,si:f.shieldItem?1:0,fz:f.fin||''}}
+  w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,kt:f.kit?1:0,cw:f.wing||'',hh:f.hat||'',cs:f.swordC||'',tn:f.tint||'',gk:f===me?gskEq(f.prim):f.gskin||'',pg:f===me?Math.round(me.ping||0):0,iv:f.invis>0?1:0,si:f.shieldItem?1:0,fz:f.fin||''}}
 function onNet(d,from){
   if(!d||typeof d!=='object'||typeof d.t!=='string')return;
   try{
@@ -5976,7 +6117,7 @@ function onNet(d,from){
     f.net.t.set(num(d.x,-200,200),num(d.y,-50,50),num(d.z,-200,200));f.net.yaw=num(d.yw,-1e4,1e4);f.pitch=num(d.pt,-2,2);f.net.last=time;
     const prim=WEAP[d.w]?d.w:'rifle',cur=d.cu==='sword'?'sword':'prim';const mel=MELEE[d.ml]?d.ml:'sword',sn=num(d.sn,0,2)|0;f.stance=sn;const sh=!!d.sh&&cur==='prim';if(prim!==f.prim||cur!==f.cur||mel!==f.mel||sh!==f.shield){f.prim=prim;f.cur=cur;f.mel=mel;f.shield=sh;setHeroWeapon(f.model,prim,cur,mel,sh)}
     if(d.rl&&f.reload<=0)f.reload=WEAP[prim].reload;else if(!d.rl)f.reload=0;
-    {const tn=/^#[0-9a-f]{6}$/i.test(d.tn)?d.tn:'',gk=GSKINS[d.gk]!=null?d.gk:'';if(tn!==(f.tint||'')||gk!==(f.gskin||'')){f.tint=tn;f.gskin=gk;applySkin(f)}}
+    {const tn=/^#[0-9a-f]{6}$/i.test(d.tn)?d.tn:'',gk=typeof d.gk==='string'&&gskFits(d.gk,prim)?d.gk:'';if(tn!==(f.tint||'')){f.tint=tn;applySkin(f)}f.gskin=gk;f.gskM=f.gskM||{};if((f.gskM[prim]||'')!==gk){f.gskM[prim]=gk;f.gskV=(f.gskV|0)+1}}   // skin da arma na mão (gk); cada arma guarda a última que veio
     f.kit=!!d.kt;{const w=WINGS[d.cw]?d.cw:'',ht=HATS[d.hh]?d.hh:'',sw=SWORDS[d.cs]?d.cs:'ciano';if(w!==(f.wing||'')||ht!==(f.hat||'')||sw!==(f.swordC||'ciano')){f.wing=w;f.hat=ht;f.swordC=sw;applyCos(f)}}f.ping=num(d.pg,0,9999)|0;if(window.EfAbate)f.fin=EfAbate.valid(d.fz);f.hp=num(d.hp,0,300);f.flying=!!d.fl;if(d.sw&&f.swing<=0)f.swing=swingDur(f);f.kills=num(d.k,0,9999)|0;f.deaths=num(d.dd,0,9999)|0;f.protect=d.pr?1:0;f.invis=d.iv?.6:0;if(!!d.si!==!!f.shieldItem){f.shieldItem=!!d.si;if(f.shieldItem){f.shield=true;ensureShield(f.model);f.model.shieldM.visible=true}}
     const al=!!d.al;if(al&&!f.alive){f.pos.copy(f.net.t)}f.alive=al;f.model.g.visible=al;f.shadow.visible=al;
   }else if(d.t==='team'){
@@ -6238,6 +6379,7 @@ function poseHero(f,dt,noStep){
   if(h.type==='rig'&&f.reload>0)rigMagFollow(f,h);
   h.jet.visible=f.flying;if(f.flying)h.jet.scale.y=.8+Math.random()*.5;
   if(h.cos)for(const o of h.cos.children)o.traverse(q=>{if(q.userData.flick)q.scale.y=.8+Math.random()*.4});if(h.blade&&h.blade.userData.rainbow)h.blade.material.color.setHSL((time*.4)%1,1,.6);
+  gskTickF(f);
   f.shadow.position.set(f.pos.x,groundAt(f.pos.x,f.pos.z,f.pos.y,.1)+.02,f.pos.z);f.shadow.scale.setScalar(1.2/(1+Math.max(0,f.pos.y-f.shadow.position.y)*.08));
 }
 // arma na mão na visão em primeira pessoa
@@ -6260,7 +6402,7 @@ const INSK_M=[[0,[0,0,0,0,0,0]],[.45,[-.1,.05,-.16,.1,1.0,.35]],[1.15,[-.1,.055,
 const inspKey=(K,t,o)=>{let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],s=clamp((t-a[0])/(b[0]-a[0]),0,1),e=s*s*(3-2*s);for(let j=0;j<6;j++)o[j]=a[1][j]+(b[1][j]-a[1][j])*e;return o};
 function inspOk(){return !!(mode&&mode!=='editor'&&me.alive&&FPV.g&&FPV.g.visible&&!DRN.on&&!me.shieldItem&&!me.use&&!me.slide&&me.reload<=0&&!me.zoom&&!press.gren&&!me.sw&&!(me.swing>0)&&!((FPV.dvK||0)>.02))}
 function inspToggle(){if(INSP.on&&!INSP.stop){INSP.stop=true;return}if(!inspOk())return;
-  Object.assign(INSP,{on:true,t:0,b:1,stop:false,k:FPV.k,mel:me.cur!=='prim',fcd:me.fireCd||0,thrN:me.thrN||0,sl:me.slot,rf:-1});INSP.dur=INSP.mel?(FPV.mv?FPV.mv.cfg.dur:3.3):3.95}
+  Object.assign(INSP,{on:true,t:0,b:1,stop:false,k:FPV.k,mel:me.cur!=='prim',fcd:me.fireCd||0,thrN:me.thrN||0,sl:me.slot,rf:-1});INSP.dur=INSP.mel?(FPV.mv?FPV.mv.cfg.dur:3.3):3.95;if(!INSP.mel)gskFx('inspect',me)}
 function inspCut(){INSP.on=false;INSP.b=0;INSP.rf=-1;for(let j=0;j<6;j++)INSP.p[j]=0}
 function inspTick(dt){if(!INSP.on)return;
   if(!mode||!me.alive||press.fire||(me.fireCd||0)>(INSP.fcd||0)+.01||me.reload>0||me.zoom||press.gren||(me.thrN||0)!==INSP.thrN||me.use||me.slide||me.sw||me.slot!==INSP.sl||(me.swing>0)||DRN.on||me.shieldItem||(FPV.dvK||0)>.02||FPV.k!==INSP.k||!FPV.g||!FPV.g.visible){inspCut();return}
@@ -6301,8 +6443,8 @@ function fpvTick0(dt,on){
     else if(on&&me.use&&me.use.gun){const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);FPV.tip=new T.Object3D();const gm=itemGunMesh(me.use.id,.34);gm.position.set(-.22,.0,0);FPV.tip.position.set(-.38,0,0);gm.add(FPV.tip);holder.add(gm)}
     else if(on&&me.cur==='prim'&&WEAP[me.prim].sm){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);FPV.tip=new T.Object3D();FPV.sm=smBuild(smKey(sideOf(me.char),W_.sm),W_.len*.5,FPV.tip);FPV.sm.add(FPV.tip);holder.add(FPV.sm);
       if(W_.dualSm){const h2=new T.Group();h2.rotation.y=-Math.PI/2;h2.position.x=-.52;FPV.g.add(h2);FPV.smL=smBuild(smKey(sideOf(me.char),W_.sm),W_.len*.5);h2.add(FPV.smL)}}
-    else if(on&&me.cur==='prim'){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);if(W_.proc)holder.add(procGun(W_.proc));else prop(GUNS+W_.model+'.gltf',0,0,0,{parent:holder,raw:true,keep:true,w:W_.len*.9,onload:()=>skinGun(holder,S.gskin)});
-      if(me.prim==='dual'){const h2=new T.Group();h2.rotation.y=-Math.PI/2;h2.position.x=-.52;FPV.g.add(h2);prop(GUNS+'Pistol.gltf',0,0,0,{parent:h2,raw:true,keep:true,w:W_.len*.9,onload:()=>skinGun(h2,S.gskin)})}}
+    else if(on&&me.cur==='prim'){const W_=WEAP[me.prim];const holder=new T.Group();holder.rotation.y=-Math.PI/2;FPV.g.add(holder);if(W_.proc)holder.add(procGun(W_.proc));else prop(GUNS+W_.model+'.gltf',0,0,0,{parent:holder,raw:true,keep:true,w:W_.len*.9,onload:()=>GSK_N++});
+      if(me.prim==='dual'){const h2=new T.Group();h2.rotation.y=-Math.PI/2;h2.position.x=-.52;FPV.g.add(h2);prop(GUNS+'Pistol.gltf',0,0,0,{parent:h2,raw:true,keep:true,w:W_.len*.9,onload:()=>GSK_N++})}}
     else if(on){const M_=MELEE[me.mel]||MELEE.sword;if(M_.model){const holder=new T.Group();holder.rotation.set(-.4,0,.3);FPV.g.add(holder);prop(GUNS+M_.model+'.gltf',0,0,0,{parent:holder,raw:true,keep:true,h:M_.len})}
       else{const b=new T.Mesh(boxGeo(.05,.9,.12),Basic(0x39e6ff));b.position.y=.4;b.rotation.x=-.3;FPV.g.add(b)}}}
   FPV.g.visible=on&&!DRN.on&&!(me.use&&me.use.place)&&(v2||v2m||!(me.zoom&&WEAP[me.prim].scope&&!me.shieldItem&&!(me.use&&me.use.gun)));
@@ -6383,7 +6525,7 @@ function visuals(dt,t){
     if(f._offDt){const d2=dt+f._offDt;f._offDt=0;poseHero(f,d2);swLower(f);continue}
     poseHero(f,dt);swLower(f);
   }
-  const fp=!!(mode&&(S.fpv||bombStyle()&&G.mode!=='campo'||mode==='editor')&&me.alive&&!RP.on&&!FL.view());fpvTick(dt,fp&&mode!=='editor');
+  const fp=!!(mode&&(S.fpv||bombStyle()&&G.mode!=='campo'||mode==='editor')&&me.alive&&!RP.on&&!FL.view());fpvTick(dt,fp&&mode!=='editor');gskFpv();
   const r2=rig2On();
   if(mode){const h_=me.model,legsOnly=fp&&me.alive&&(h_.type==="parts"||h_.type==='rig')&&me.stance!==2&&(r2||!(me.zoom&&WEAP[me.prim].scope));
     me.model.g.visible=((me.alive||((me.model.type==='gltf'||me.model.type==='rig')&&me.deadT<1.6))&&(r2&&fp||!(me.zoom&&WEAP[me.prim].scope&&fov<40))&&!fp)||legsOnly;
@@ -6618,18 +6760,32 @@ const PERKS={velo:{n:'Corredor',d:v=>'corre '+Math.round(v*100)+'% mais rápido'
   recarga:{n:'Mãos rápidas',d:v=>'recarrega '+Math.round((1-v)*100)+'% mais rápido',lv:[.9,.82,.74,.65]},pulo:{n:'Mola',d:v=>'pula '+Math.round((v-1)*100)+'% mais alto',lv:[1.08,1.15,1.22,1.3]},
   regen:{n:'Regeneração',d:v=>'recupera vida '+Math.round((v-1)*100)+'% mais rápido',lv:[1.25,1.5,1.8,2.2]},mira:{n:'Mão firme',d:v=>'tiro espalha '+Math.round((1-v)*100)+'% menos',lv:[.92,.85,.78,.7]},
   gran:{n:'Granadeiro',d:v=>'+'+v+' granada'+(v>1?'s':''),lv:[1,1,2,2]}};
-const PDEF={lvl:1,xp:0,gold:300,dia:20,av:'',games:0,wins:0,kills:0,own:{chars:[],wing:[],hat:[],sword:['ciano'],perks:{}},eq:{wing:'',hat:'',sword:'ciano',perks:['','']},daily:null};
+const PDEF={lvl:1,xp:0,gold:300,dia:20,av:'',games:0,wins:0,kills:0,own:{chars:[],wing:[],hat:[],sword:['ciano'],perks:{},gsk:[],fin:[],anun:[]},eq:{wing:'',hat:'',sword:'ciano',perks:['',''],gsk:{}},daily:null};
 const P=S.prof=Object.assign(copy(PDEF),S.prof||{});P.own=Object.assign(copy(PDEF.own),P.own||{});P.eq=Object.assign(copy(PDEF.eq),P.eq||{});
+// skins de arma: P.own.gsk = compradas · P.eq.gsk = {arma: skin, '*': skin de todas as armas}. A "Cor da arma" antiga (S.gskin) vira a skin de todas.
+for(const t of ['gsk','fin','anun'])if(!Array.isArray(P.own[t]))P.own[t]=[];if(!P.eq.gsk||typeof P.eq.gsk!=='object'||Array.isArray(P.eq.gsk))P.eq.gsk={};if(S.gskin&&GSK[S.gskin]&&!('*' in P.eq.gsk))P.eq.gsk['*']=S.gskin;GSK_READY=true;
 const xpNeed=l=>200+l*40;
 const charName=id=>CHARS[id]?CHARS[id].name:(CHAR_INFO[id]&&CHAR_INFO[id].name)||id;
 function charOwned(id){if(!PLAY_CHARS.includes(id))return false;const ci=CHAR_INFO[id];if(!CHARS[id]||id==='zumbi')return false;if(FREE_CHARS.includes(id)||P.own.chars.includes(id))return true;if(ci&&ci.lvl)return P.lvl>=ci.lvl;return !ci}
 if(!charOwned(S.char))S.char='sold1';if(!charOwned(S.charR))S.charR='alien1';
 if(!PLAY_CHARS.includes(S.charX1)||!charOwned(S.charX1))S.charX1=S.char;
+/* ---- catálogo único da loja: todo cosmético no mesmo formato ----
+   {id, tipo, nome, raridade, preco, moeda ('ouro'|'diamante'|'' grátis), colecao, armas ('*' ou lista, só gsk), ref (o item original)}
+   tipos: gsk (skin de arma), wing, hat, sword, fin (finalização), anun (estilo do anúncio). Um tipo novo entra aqui e no 0005/gerar_catalogo.js. */
+function lojaItens(){const out=[],col={};for(const c in COLECOES)for(const [t,id] of COLECOES[c].itens)col[t+':'+id]=c;
+  const add=(tipo,id,o,r)=>out.push({id,tipo,nome:o.n,raridade:r||o.r||'comum',preco:o.dia||o.gold||0,moeda:o.dia?'diamante':o.gold?'ouro':'',colecao:col[tipo+':'+id]||'',armas:o.w,ref:o});
+  for(const id in GSK)add('gsk',id,GSK[id]);
+  for(const id in WINGS)add('wing',id,WINGS[id],WINGS[id].dia?(WINGS[id].dia>=100?'lendaria':'epica'):'rara');
+  for(const id in HATS)add('hat',id,HATS[id],HATS[id].dia?'epica':'comum');
+  for(const id in SWORDS)add('sword',id,SWORDS[id],SWORDS[id].rainbow?'apice':SWORDS[id].dia?'lendaria':SWORDS[id].gold?'rara':'comum');
+  for(const t in COSX)for(const id in COSX[t])add(t,id,COSX[t][id]);
+  return out}
+const lojaTem=(tipo,id)=>{const o=lojaItens().find(x=>x.tipo===tipo&&x.id===id);if(!o)return false;if(!o.preco)return true;const L=P.own[tipo];return Array.isArray(L)?L.includes(id):!!(L&&L[id]!=null)};
 function canPay(o){return o.dia?P.dia>=o.dia:P.gold>=(o.gold||0)}
 function pay(o){if(!canPay(o))return false;if(o.dia)P.dia-=o.dia;else P.gold-=(o.gold||0);save();return true}
 // conta na nuvem (js/conta.js): o jogo avisa o que aconteceu; o servidor confere e devolve os valores certos
 const mwEv=(t,d)=>{try{if(window.MWConta)window.MWConta.ev(t,d)}catch(e){}};
-window.__mw={get P(){return P},get S(){return S},save,refresh(){try{renderTop();for(const [id,f] of [['pProf',renderProf],['pMiss',renderMiss],['pChars',renderChars],['pShop',renderShop],['pBag',renderBag]])if($(id).classList.contains('show'))f()}catch(e){}}};
+window.__mw={get P(){return P},get S(){return S},save,refresh(){try{if(!Array.isArray(P.own.gsk))P.own.gsk=[];if(!P.eq.gsk||typeof P.eq.gsk!=='object')P.eq.gsk={};GSK_EQV++;renderTop();for(const [id,f] of [['pProf',renderProf],['pMiss',renderMiss],['pChars',renderChars],['pShop',renderShop],['pBag',renderBag]])if($(id).classList.contains('show'))f()}catch(e){}}};
 const priceTxt=o=>o.dia?'◆ '+o.dia:o.gold?'● '+o.gold:'Grátis';
 function addXP(n){
   P.xp+=n;const ups=[];while(P.xp>=xpNeed(P.lvl)){P.xp-=xpNeed(P.lvl);P.lvl++;P.dia+=5;P.gold+=100;ups.push(P.lvl)}
@@ -6741,7 +6897,8 @@ function renderChars(){
 }
 let shopTab='wing';
 function renderShop(){
-  const tabs=$('pShopT');tabs.textContent='';for(const [k,l] of [['wing','Asas'],['hat','Cabeças'],['sword','Espadas'],['perk','Habilidades']]){const b=document.createElement('button');b.type='button';b.textContent=l;if(shopTab===k)b.className='sel';b.addEventListener('click',()=>{shopTab=k;renderShop()});tabs.append(b)}
+  const tabs=$('pShopT');tabs.textContent='';for(const [k,l] of [['wing','Asas'],['hat','Cabeças'],['sword','Espadas'],['gsk','Skins de arma'],['perk','Habilidades']]){const b=document.createElement('button');b.type='button';b.textContent=l;if(shopTab===k)b.className='sel';b.addEventListener('click',()=>{shopTab=k;renderShop()});tabs.append(b)}
+  $('gskTop').hidden=true;if(shopTab==='gsk'){$('pShopH').textContent='Só muda o visual da arma (todo mundo vê, também online). Escolha a arma, compre e toque em Usar.';renderGsk();return}
   const g=$('pShopG');g.textContent='';$('pShopH').textContent=shopTab==='perk'?'Cada compra melhora a habilidade: Comum, Raro, Épico e Lendário. Coloque na Mochila para usar.':'Depois de comprar, coloque no Visual.';
   if(shopTab==='perk'){for(const k in PERKS){const p=PERKS[k],t=P.own.perks[k],next=t==null?0:t+1,c=document.createElement('div');c.className='ccard';
       const n=document.createElement('b');n.textContent=p.n;const r=document.createElement('em');r.className='tier';r.textContent=t==null?'Não tem':TIERS[t];r.style.color=t==null?'#9bb':TIER_COL[t];
@@ -6756,6 +6913,55 @@ function renderShop(){
     if(own){btn.textContent='Já é seu';btn.disabled=true}else{btn.textContent='Comprar '+priceTxt(it);btn.addEventListener('click',()=>{if(!pay(it)){sub('Moedas insuficientes',1.4);return}P.own[shopTab].push(k);save();mwEv('compra',{tipo:shopTab,item:k,nivel:0});sfx.pick();renderShop();renderTop()})}
     c.append(sw,n,btn);g.append(c)}
 }
+/* ---- loja: skins de arma (cartões com a cor da raridade e a arma desenhada com a skin) ---- */
+const GSHOP={wk:'',sel:'',raf:0,last:0};
+const GPV={sc:null,cam:null,rt:null,piv:null,mdl:{},img:new Map(),q:[],busy:false,buf:null};
+function gpvInit(){if(GPV.sc)return;const sc=new T.Scene();sc.add(new T.HemisphereLight(0xe8f4ff,0x40352c,1.05));const d=new T.DirectionalLight(0xffffff,1.15);d.position.set(2,3,4);sc.add(d);
+  const d2=new T.DirectionalLight(0x9fc4ff,.55);d2.position.set(-3,1,-3);sc.add(d2);GPV.piv=new T.Group();sc.add(GPV.piv);GPV.sc=sc;GPV.cam=new T.PerspectiveCamera(26,2,.01,50)}
+// modelo da arma para a foto (um por arma e lado, guardado)
+function gpvModel(wk,cb){const side=sideOf(me.char),key=wk+':'+side,W_=WEAP[wk];if(!W_)return;if(GPV.mdl[key]){cb(GPV.mdl[key]);return}
+  const done=m=>{const g=new T.Group();g.add(m);const bb=new T.Box3().setFromObject(m),c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3());m.position.sub(c);g.userData.sz=sz;GPV.mdl[key]=g;cb(g)};
+  if(W_.proc)done(procGun(W_.proc));
+  else if(W_.sm){const sk=smKey(side,W_.sm);smLoad((SMD[sk]&&SMD[sk].f)||1,()=>{const a=smBuild(sk,1,null,0);if(a.userData.ready)done(a)})}
+  else loadProp(GUNS+W_.model+'.gltf').then(src=>{if(!src)return;const m=src.scene.clone(true),sz=src.bb.getSize(new T.Vector3());m.scale.setScalar(1/(sz.x||1));done(m)})}
+// desenha a arma com a skin num canvas 2D (usa o mesmo renderer do jogo, numa textura fora da tela)
+function gpvDraw(wk,id,cv,rot,cb){gpvInit();gpvModel(wk,g=>{const R=renderer,W=cv.width*2,H=cv.height*2;
+  if(!GPV.rt||GPV.rt.width!==W||GPV.rt.height!==H){if(GPV.rt)GPV.rt.dispose();GPV.rt=new T.WebGLRenderTarget(W,H);GPV.rt.texture.encoding=R.outputEncoding;GPV.buf=new Uint8Array(W*H*4)}
+  while(GPV.piv.children.length)GPV.piv.remove(GPV.piv.children[0]);GPV.piv.add(g);gskApply(g,id);GPV.piv.rotation.set(.12,rot,0);
+  const sz=g.userData.sz,cam=GPV.cam;cam.aspect=W/H;cam.updateProjectionMatrix();const dist=Math.max(sz.x*1.25,sz.y*2.9,.2);cam.position.set(0,0,dist);cam.lookAt(0,0,0);
+  const pc=R.getClearColor(new T.Color()),pa=R.getClearAlpha(),prt=R.getRenderTarget();R.setRenderTarget(GPV.rt);R.setClearColor(0x000000,0);R.clear();R.render(GPV.sc,cam);
+  R.readRenderTargetPixels(GPV.rt,0,0,W,H,GPV.buf);R.setRenderTarget(prt);R.setClearColor(pc,pa);
+  const tc=GPV.tc||(GPV.tc=document.createElement('canvas'));tc.width=W;tc.height=H;const tx=tc.getContext('2d'),im=tx.createImageData(W,H),row=W*4;
+  for(let y=0;y<H;y++)im.data.set(GPV.buf.subarray((H-1-y)*row,(H-y)*row),y*row);tx.putImageData(im,0,0);
+  const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.drawImage(tc,0,0,cv.width,cv.height);if(cb)cb()})}
+// fotos dos cartões: uma por quadro (não trava o menu) e guardadas para a próxima vez
+function gpvQueue(wk,id,cv){const k=wk+'|'+id+'|'+sideOf(me.char),c=GPV.img.get(k);if(c){cv.getContext('2d').drawImage(c,0,0);return}GPV.q.push([wk,id,cv,k]);if(!GPV.busy){GPV.busy=true;requestAnimationFrame(gpvPump)}}
+function gpvPump(){const it=GPV.q.shift();if(!it){GPV.busy=false;return}const [wk,id,cv,k]=it;if(!cv.isConnected){requestAnimationFrame(gpvPump);return}
+  gpvDraw(wk,id,cv,-.3,()=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);GPV.img.set(k,c)});requestAnimationFrame(gpvPump)}
+// prévia grande: gira devagar enquanto a aba está aberta (as animadas mexem)
+function gpvLive(){GSHOP.raf=0;const cv=$('gskBig');if(!cv||!cv.isConnected||!$('pShop').classList.contains('show')||shopTab!=='gsk')return;const now=performance.now();
+  if(now-GSHOP.last>50){GSHOP.last=now;GSKT.value=(now/1000)%3600;gpvDraw(GSHOP.wk,GSHOP.sel,cv,-.3+Math.sin(now/1600)*.4)}GSHOP.raf=requestAnimationFrame(gpvLive)}
+window.__gsk={GSK,RARITY,COSX,COLECOES,lojaItens,lojaTem,gpvDraw,gskApply,gskEq,gskFor,get N(){return GSK_N},get EQV(){return GSK_EQV},mats:GSKM};   // para os testes
+const gskList=wk=>Object.keys(GSK).filter(id=>gskFits(id,wk)).sort((a,b)=>RAR_ORD.indexOf(GSK[a].r)-RAR_ORD.indexOf(GSK[b].r)||((GSK[a].dia||0)*60+(GSK[a].gold||0))-((GSK[b].dia||0)*60+(GSK[b].gold||0)));
+const gskWhere=d=>d.w==='*'?'Todas as armas':'Só: '+d.w.map(k=>WEAP[k]?WEAP[k].name:k).join(', ');
+function gskEquip(wk,id,all){const e=P.eq.gsk;if(all){e['*']=id;for(const k of Object.keys(e))if(k!=='*')delete e[k]}else e[wk]=id;save();gskEqChanged()}
+function renderGsk(){
+  const top=$('gskTop');top.hidden=false;if(!GSHOP.wk||!WEAP[GSHOP.wk])GSHOP.wk=WEAP[me.prim]&&!me.zombie?me.prim:(WEAP[S.main]?S.main:'rifle');const wk=GSHOP.wk;
+  if(!top.firstChild){top.innerHTML='<div class="gsktop"><canvas id="gskBig" width="360" height="150"></canvas><div class="gskinfo"><label>Arma <select id="gskW"></select></label><em id="gskR"></em><b id="gskN"></b><small id="gskD"></small></div></div>';
+    const sl=$('gskW');for(const k in WEAP){const o=document.createElement('option');o.value=k;o.textContent=WEAP[k].name;sl.append(o)}sl.addEventListener('change',()=>{GSHOP.wk=sl.value;GSHOP.sel='';renderShop()})}
+  $('gskW').value=wk;if(GSHOP.sel&&!gskFits(GSHOP.sel,wk))GSHOP.sel='';if(GSHOP.sel===''&&gskEq(wk))GSHOP.sel=gskEq(wk);
+  {const d=GSK[GSHOP.sel],R=d?RARITY[d.r]:null;$('gskR').textContent=d?R.n:'Padrão';$('gskR').style.color=d?R.c:'#cfd8dc';$('gskN').textContent=d?d.n:'Original';$('gskD').textContent=d?gskWhere(d):'A arma como ela é';top.style.setProperty('--rc',d?R.c:'#5d7a80')}
+  const g=$('pShopG');g.textContent='';const using=gskEq(wk);
+  for(const id of [''].concat(gskList(wk))){const d=GSK[id],R=RARITY[d?d.r:'comum'],own=!id||gskOwned(id),c=document.createElement('div');c.className='ccard gskc r-'+(d?d.r:'comum')+(GSHOP.sel===id?' sel':'');c.style.setProperty('--rc',R.c);c.style.setProperty('--rg',R.glow);c.dataset.k=id;
+    const cv=document.createElement('canvas');cv.className='gskpv';cv.width=200;cv.height=84;const r=document.createElement('em');r.className='tier';r.textContent=d?R.n:'Padrão';r.style.color=R.c;
+    const n=document.createElement('b');n.textContent=d?d.n:'Original';const sm=document.createElement('small');sm.textContent=d?gskWhere(d):'Sem skin';
+    const btn=document.createElement('button');btn.type='button';btn.className='btn sm'+(own?' g':'');
+    if(own){const on=using===id;btn.textContent=on?'Usando':'Usar';btn.disabled=on;btn.addEventListener('click',ev=>{ev.stopPropagation();gskEquip(wk,id);GSHOP.sel=id;sfx.pick();renderShop()})}
+    else{btn.textContent='Comprar '+priceTxt(d);btn.addEventListener('click',ev=>{ev.stopPropagation();if(!pay(d)){sub('Moedas insuficientes',1.4);return}if(!P.own.gsk.includes(id))P.own.gsk.push(id);save();mwEv('compra',{tipo:'gsk',item:id,nivel:0});gskEquip(wk,id);GSHOP.sel=id;sfx.pick();renderShop();renderTop()})}
+    c.append(cv,r,n,sm,btn);
+    if(own&&id&&d.w==='*'){const b2=document.createElement('button');b2.type='button';b2.className='btn sm g gskall';b2.textContent='Usar em todas';b2.addEventListener('click',ev=>{ev.stopPropagation();gskEquip(wk,id,true);GSHOP.sel=id;sfx.pick();renderShop()});c.append(b2)}
+    c.addEventListener('click',()=>{GSHOP.sel=id;renderShop()});g.append(c);gpvQueue(wk,id,cv)}
+  if(!GSHOP.raf)GSHOP.raf=requestAnimationFrame(gpvLive)}
 function renderBag(){
   const sl=$('pBagSlots');sl.textContent='';P.eq.perks.forEach((k,i)=>{const d=document.createElement('div');d.className='bslot';d.textContent=k&&PERKS[k]?PERKS[k].n+' · '+TIERS[P.own.perks[k]]:'Espaço vazio';if(k&&PERKS[k])d.style.borderColor=TIER_COL[P.own.perks[k]];sl.append(d)});
   const g=$('pBagG');g.textContent='';const owned=Object.keys(P.own.perks).filter(k=>PERKS[k]);
@@ -7227,8 +7433,12 @@ function menuModels(){if(mode)return;const mc=homeX()&&CHARS[S.charX1]?S.charX1:
 function setChar(d,sd){const x=homeX(),L=PLAY_CHARS.filter(id=>charOwned(id)&&(x||sideOf(id)===sd));const c=x?S.charX1:sd==='r'?S.charR:S.char;let i=L.indexOf(c);i=(i+d+L.length)%L.length;useChar(L[i])}
 {const tb=$('tintSel');for(const c of TINTS){const b=document.createElement('button');b.type='button';b.dataset.c=c;b.style.background=c||'linear-gradient(135deg,#888 50%,#444 50%)';b.title=c?'Cor':'Original';b.setAttribute('aria-label',c?'Cor '+c:'Cor original');
    b.addEventListener('click',()=>{S.tint=c;save();me.tint=c;applySkin(me);syncSkin()});tb.append(b)}
- const gb=$('gskSel');for(const k in GSKINS){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=GSKINS[k];b.addEventListener('click',()=>{S.gskin=k;save();me.gskin=k;applySkin(me);syncSkin()});gb.append(b)}}
-function syncSkin(){for(const b of $('tintSel').children)b.classList.toggle('sel',b.dataset.c===(S.tint||''));for(const b of $('gskSel').children)b.classList.toggle('sel',b.dataset.k===(S.gskin||''))}
+}
+// "Cor da arma" (Visual → Cores): escolhe a skin de TODAS as armas entre as grátis e as de todas as armas que você tem. Skins por arma: Loja → Skins de arma.
+function syncSkin(){for(const b of $('tintSel').children)b.classList.toggle('sel',b.dataset.c===(S.tint||''));
+  const gb=$('gskSel'),cur=(P.eq.gsk||{})['*']||'',ids=[''].concat(Object.keys(GSK).filter(k=>GSK[k].w==='*'&&gskOwned(k)));gb.textContent='';
+  for(const k of ids){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=k?GSK[k].n:'Original';if(k&&!GSK[k].leg)b.style.color=RARITY[GSK[k].r].c;b.classList.toggle('sel',k===cur);
+    b.addEventListener('click',()=>{P.eq.gsk['*']=k;S.gskin=k;save();gskEqChanged();syncSkin()});gb.append(b)}}
 syncSkin();
 for(const b of document.querySelectorAll('.lvtest button'))b.addEventListener('click',()=>{const d=+b.dataset.l;P.lvl=d===100?100:Math.max(1,Math.min(100,P.lvl+d));P.xp=0;
   if(!charOwned(S.char))S.char='sold1';if(!charOwned(S.charR))S.charR='alien1';save();menuModels();renderTop();renderProf()});

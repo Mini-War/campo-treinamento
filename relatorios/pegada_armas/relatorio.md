@@ -161,3 +161,29 @@ Para a mão puxar a bomba da escopeta ou o ferrolho como peça de verdade, e par
   - `window.__gripOld` volta ao jeito antigo de segurar (fotos de antes);
   - `window.__melOld` volta à faca antiga;
   - `window.__melSw` congela o golpe numa fração.
+
+## 5. Pistola com uma mão (pedido novo)
+
+- **Inspecionar pistola com uma mão** (como no CS e no Valorant):
+  - Vale para a Faísca, o Sussurro, a Vespa, o Trovão e a pistola de granada; as pistolas duplas continuam como estavam.
+  - Ao inspecionar, a mão de apoio sai da arma e desce para fora da tela. A mão que atira vira a pistola e mostra os dois lados.
+  - No fim a mão de apoio volta para puxar o ferrolho e segurar de novo.
+  - Se cancelar (atirar ou apertar de novo), ela volta suave na hora.
+  - Funciona com a mão esquerda (espelho).
+  - Foto: `pistola_inspecionar_uma_mao.jpg`.
+- **Configuração nova "Pistola com uma mão"**, em Configurações → Arma na tela. Vem **desligada** (duas mãos, como antes).
+  - Ligada, as pistolas ficam com uma mão só na primeira pessoa: a arma fica um pouco mais para o centro, levemente inclinada, e o recuo levanta mais o cano.
+  - Na recarga a mão de apoio aparece para trocar o pente e depois sai.
+  - Mirando, a mira continua no centro.
+  - Fica salva junto com as outras configurações, e "Restaurar posição da arma" desliga.
+  - Só visual: o tiro, a precisão e o dano não mudam.
+  - Fotos: `pistola_uma_mao_desligado_ligado.jpg` e `pistola_uma_mao_espelho.jpg` (mão esquerda).
+- **Testes:**
+  - `modes.js bomba vespera 12` e `nacar 12`: end shown false ERR [].
+  - `modes_rig.js mmb lua 12`: end shown false ERR [].
+  - `campo3.js`: ERROS [].
+  - Sem erros no console nas fotos.
+- **Técnico:**
+  - `FPV.p1` (0 = duas mãos, 1 = uma mão, suave) em `vmTick` leva a mão de apoio para uma pose abaixada.
+  - Fica em 1 com `S.vm1`, ou durante o inspecionar da pistola antes do ferrolho (`INSP.t < 2.8`).
+  - Fica em 0 na recarga.

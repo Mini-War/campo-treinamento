@@ -4045,6 +4045,11 @@ function vmTick(dt){const W_=WEAP[me.prim],an=FPV.sm,V=FPV.arms,piv=FPV.piv,st=F
   piv.position.lerpVectors(hip,ads,ae);piv.position.y-=Math.sin(ae*Math.PI)*.012;piv.quaternion.slerpQuaternions(_vq,_vq2,ae);
   piv.position.x+=st.ox*calm+bx-tilt*.08*(1-ae);piv.position.y+=st.oy*calm+by+tilt*.07-me.crouchK*.01*(1-ae);piv.position.z+=st.oz*calm+FPV.kick*(.022-.008*ae)+wl*.1+tilt*.07;
   const big=D.rl==='heavy'||D.rl==='rev'?Math.min(1,Math.abs(tilt)):0;if(big){piv.position.z-=big*(D.rl==='heavy'?.2:.12);piv.position.x-=big*.03;piv.position.y-=big*.02}   // Moedor/Trovão: afasta a arma para a troca aparecer inteira
+  // pistola com uma mão (Configurações) e inspecionar pistola com uma mão: a mão de apoio sai da arma (p1: 0 = duas mãos, 1 = uma mão; suave)
+  {const p1T=gs&&gs.pist&&rk<0&&((S.vm1&&!(INSP.on&&INSP.rf>=0))||(INSP.on&&!INSP.mel&&!INSP.stop&&INSP.t<2.8))?1:0;FPV.p1=(FPV.p1||0)+(p1T-(FPV.p1||0))*Math.min(1,dt*(p1T?9:7))}
+  const p1=gs&&gs.pist?FPV.p1:0,p1s=p1*p1*(3-2*p1),p1c=(S.vm1&&gs&&gs.pist?1:0)*(1-ae)*(INSP.on?0:1);
+  // pose de uma mão: arma um pouco mais para o centro, levemente inclinada; o recuo levanta mais o cano
+  if(p1c){piv.position.x-=.025*p1s;piv.position.y+=.012*p1s;piv.quaternion.multiply(_vq2.setFromEuler(_ve.set(FPV.kick*.09*p1s,-.04*p1s,-.1*p1s)))}
   _vq3.setFromEuler(_ve.set(st.orx*calm+FPV.kick*.035*(1-ae)+wl*.6+tiltP*.5+tilt*.18,st.ory*calm+wl*.25+tilt*.3+(D.rl==='heavy'?big*.7:0),st.orz*calm+br-tilt*(D.rl==='heavy'?.15:D.mag&&D.mag.at[1]>0?-.45:.62)));piv.quaternion.multiply(_vq3);
   {const Lw=Math.max(FPV.swL||0,FPV.dvK||0),Le=Lw*Lw*(3-2*Lw);if(Le>0){piv.position.y-=.32*Le;piv.position.z+=.08*Le;piv.position.x+=.04*Le;piv.quaternion.multiply(_vq3.setFromEuler(_ve.set(-1.05*Le,.25*Le,.35*Le)))}piv.visible=(FPV.dvK||0)<.6}
   // inspecionar: a arma vem para a frente e gira mostrando os dois lados (as mãos seguem, presas à arma); armas longas ficam um pouco mais longe
@@ -4078,6 +4083,9 @@ function vmTick(dt){const W_=WEAP[me.prim],an=FPV.sm,V=FPV.arms,piv=FPV.piv,st=F
   const gN=!window.__gripOld&&!!an.userData.body&&!!V.rest.fist;FPV.gN=gN;
   if(gN){const o=FPV.go||(FPV.go={rW:new T.Vector3(),rAl:new T.Vector3(),rPa:new T.Vector3(),lW:new T.Vector3(),lAl:new T.Vector3(),lPa:new T.Vector3()});o.rW.copy(rW);o.rAl.copy(rAl);o.rPa.copy(rPa);o.lW.copy(lW);o.lAl.copy(lAl);o.lPa.copy(lPa);o.pump=FPV.pumpO||0;
     gripTargets(V,an.userData.body,an.userData.sm,o);rW.copy(o.rW);rAl.copy(o.rAl);rPa.copy(o.rPa);lW.copy(o.lW);lAl.copy(o.lAl);lPa.copy(o.lPa)}
+  if(p1>.001){// mão de apoio abaixada, fora da tela (relaxada)
+    const Lo=C2W(_gv[0].set(-.42*AF,-.82,-.22)),La=C2W(_gv[1].set(0,1,-.3)).sub(C2W(_gv[2].set(0,0,0))).normalize(),Lp=_gv[2].set(1,0,0).transformDirection(FPV.g.matrixWorld);
+    lW.lerp(Lo,p1s);lAl.lerp(La,p1s).normalize();lPa.lerp(Lp,p1s).normalize()}
   // recarga com peça: pega, tira, guarda, traz a nova, encaixa e volta
   if(mm){const hm=an.userData.magHome,H=(an.userData.magGH||.03)*k,home=_vv[2].set(-hm.x*k,hm.y*k,-hm.z*k);let mp=null,show=true,hand=0;
     if(rk>=0&&D.rl==='mag'){
@@ -7403,10 +7411,11 @@ function syncCfg(){
 for(const [id,k] of [['sSens','sens'],['sSize','size'],['sAlpha','alpha'],['sMSens','msens'],['sMSensA','msensAim']])$(id).addEventListener('input',e=>{S[k]=+e.target.value;save();syncCfg();applyLayout()});
 $('sInv').addEventListener('change',e=>{S.invert=e.target.checked;save()});
 // ajuste da arma na tela (primeira pessoa): vale na hora, em todas as armas
-function syncVm(){const o=S.vmo||{};for(const k of ['x','y','z']){const K=k.toUpperCase(),v=+o[k]||0;$('sVm'+K).value=v;$('oVm'+K).textContent=(v>0?'+':'')+Math.round(v*100)}$('sVmL').checked=!!S.vmL}
+function syncVm(){const o=S.vmo||{};for(const k of ['x','y','z']){const K=k.toUpperCase(),v=+o[k]||0;$('sVm'+K).value=v;$('oVm'+K).textContent=(v>0?'+':'')+Math.round(v*100)}$('sVmL').checked=!!S.vmL;if($('sVm1'))$('sVm1').checked=!!S.vm1}
 for(const k of ['x','y','z'])$('sVm'+k.toUpperCase()).addEventListener('input',e=>{S.vmo=Object.assign({x:0,y:0,z:0},S.vmo||{});S.vmo[k]=+e.target.value;save();syncVm()});
 $('sVmL').addEventListener('change',e=>{S.vmL=e.target.checked;save()});
-$('cfgVmReset').addEventListener('click',()=>{S.vmo={x:0,y:0,z:0};S.vmL=false;save();syncVm()});
+if($('sVm1'))$('sVm1').addEventListener('change',e=>{S.vm1=e.target.checked;save()});   // pistola com uma mão (só visual, 1ª pessoa)
+$('cfgVmReset').addEventListener('click',()=>{S.vmo={x:0,y:0,z:0};S.vmL=false;S.vm1=false;save();syncVm()});
 $('sSnd').addEventListener('change',e=>{S.sound=e.target.checked;save()});
 $('sQ').addEventListener('change',e=>{S.quality=e.target.value;QL.auto='';save();resize();qLights(true);qNote()});
 $('sFps').addEventListener('change',e=>{S.fpsShow=e.target.checked;save();fpsBox()});

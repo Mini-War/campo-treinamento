@@ -613,3 +613,36 @@ body.editing #fxT{display:flex!important;min-width:120px;min-height:30px}
 body.editing #fxT:empty::before{content:"Tempos dos efeitos";padding:2px 8px;background:rgba(0,0,0,.4)}
 #itemChip i.chcd{font-style:normal;color:#ffb84a}
 .contabox{margin:4px 0 10px;padding:8px 12px;border:1px solid #2c5560;border-radius:10px;background:rgba(10,30,36,.55)}.contabox .whint{margin:2px 0}.contabox .acts{justify-content:flex-start;gap:8px;margin-top:6px}
+
+/* ===== tela de início (cópia de title.css: o Cloudflare não está publicando title.css; ver relatorios/login_supabase) ===== */
+/* Tela de início (antes do menu). Leve: só uma imagem com zoom lento em CSS. */
+#title{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:#050b16;color:#fff;font-family:"Chakra Petch",system-ui,sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:opacity .35s ease}
+#title.out{opacity:0;pointer-events:none}
+#title .tBg{position:absolute;inset:-4%;background:#0a1830 url(img/title_bg_s.jpg) center/cover no-repeat;animation:tZoom 26s ease-in-out infinite alternate;will-change:transform}
+@media (min-width:1000px){#title .tBg{background-image:url(img/title_bg.jpg)}}
+#title .tShade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(5,11,22,.15),rgba(5,11,22,.78) 75%),linear-gradient(180deg,rgba(5,11,22,.35),rgba(5,11,22,.1) 35%,rgba(5,11,22,.85))}
+#title .tMid{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.6vh,16px);width:min(92vw,760px);height:100%;padding:clamp(14px,7vh,80px) 12px clamp(34px,11vh,120px);text-align:center}
+#title .tLoad{margin-top:auto!important}
+@media (orientation:portrait){#title .tMid{padding-top:22vh}}
+#title .tLogo{width:min(78vw,620px,82vh*1.6);height:auto;filter:drop-shadow(0 8px 24px rgba(0,0,0,.6));animation:tIn .7s ease-out both}
+#title .tTag{margin:0;font-weight:700;font-size:clamp(14px,2.3vw,22px);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 2px 8px #000}
+#title .tTag .b{color:#5bb8ff}#title .tTag .r{color:#ff6b5b}
+#title .tLoad{width:min(80vw,440px);display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:clamp(4px,2vh,18px)}
+#title .tBar{width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,191,60,.55);overflow:hidden}
+#title .tBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbf3c,#ffe08a);box-shadow:0 0 12px rgba(255,191,60,.7);transition:width .25s linear}
+#title #tLoadTxt{font-size:13px;color:#cfe3ff;text-shadow:0 1px 4px #000;min-height:1.3em}
+#title .tTap{margin:clamp(4px,1.5vh,12px) 0 0;font-weight:700;font-size:clamp(20px,3.6vw,32px);color:#ffbf3c;text-shadow:0 2px 10px #000,0 0 18px rgba(255,191,60,.45);animation:tPulse 1.4s ease-in-out infinite}
+#title .tBtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:6px}
+#title .tBtns[hidden],#title [hidden]{display:none!important}
+#title .tb{font:700 17px "Chakra Petch",system-ui,sans-serif;min-height:48px;padding:0 22px;border-radius:10px;border:2px solid #ffbf3c;background:#ffbf3c;color:#1d1400;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+#title .tb.g{background:#fff;color:#1f1f1f;border-color:#fff}
+#title .tb:focus-visible{outline:3px solid #39e6ff;outline-offset:2px}
+#title #tMsg{min-height:1.2em;margin:0;font-size:14px;color:#39e6ff;text-shadow:0 1px 4px #000}
+#title .tFoot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));font-size:12px;color:rgba(220,235,255,.75);pointer-events:none}
+#title .tFoot a{pointer-events:auto;color:rgba(220,235,255,.85);text-decoration:underline;padding:6px 0}
+#title .tFoot a:hover{color:#ffbf3c}
+@keyframes tZoom{from{transform:scale(1) translateX(0)}to{transform:scale(1.08) translateX(-1.5%)}}
+@keyframes tPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.97)}}
+@keyframes tIn{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}
+@media (max-height:430px){#title .tLogo{width:min(62vw,440px)}#title .tLoad{margin-top:2px}}
+@media (prefers-reduced-motion:reduce){#title .tBg,#title .tTap,#title .tLogo{animation:none}}

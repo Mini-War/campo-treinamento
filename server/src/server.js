@@ -20,7 +20,8 @@ export function createGameServer(cfg = defaultConfig) {
   const rk = rkLigada ? new Ranqueada({
     rooms, log, teste: cfg.rankTest, filasAtivas: cfg.rankQueues, horario: cfg.rankHours, tickMs: cfg.rankTickMs, servidor: cfg.host,
     banco: cfg.rankUrl && cfg.rankSecret ? new BancoSupabase({ url: cfg.rankUrl, segredo: cfg.rankSecret }) : new BancoMemoria({ semente: cfg.rankTest ? { pr: 990 } : null, minimoDueloS: cfg.rankTest ? 0 : undefined }),
-    mapas: cfg.rankTestMap ? { x1: [cfg.rankTestMap], tct: [cfg.rankTestMap], equipe: [cfg.rankTestMap], bomba: [cfg.rankTestMap] } : undefined,
+    mapas: cfg.rankTestMap ? { x1: [cfg.rankTestMap], tct: [cfg.rankTestMap], batalha: [cfg.rankTestMap], bomba: [cfg.rankTestMap] } : undefined,
+    regras: cfg.rankTest && cfg.rankTestScore > 0 ? { x1: { mode: 'x1', scoreLimit: cfg.rankTestScore, seconds: 300 }, tct: { mode: 'ffa6', scoreLimit: cfg.rankTestScore, seconds: 300 } } : undefined,
   }) : null;
   const perIp = new Map();
   const conns = new Set();

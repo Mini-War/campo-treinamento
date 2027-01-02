@@ -5,16 +5,23 @@ import crypto from 'node:crypto';
 import R from '../../../shared/ranque.js';
 import { Fila } from './fila.js';
 
-// regras das partidas ranqueadas (6.1). Bomba ainda não tem as regras no servidor: fica "em breve" até a etapa 2.
+// regras das partidas ranqueadas (6.1). Bomba e Batalha ainda não têm as regras de rodada no servidor: ficam "em breve"
+// (fora de RK_FILAS) até a etapa 3. Os dois Duelos (1ª e 3ª pessoa) usam as mesmas regras; só a câmera muda no jogo.
 export const RK_REGRAS = {
   x1: { mode: 'x1', scoreLimit: 5, seconds: 300 },
   tct: { mode: 'ffa6', scoreLimit: 10, seconds: 300 },
-  equipe: { mode: 'tdm', scoreLimit: 40, seconds: 480 },
+  batalha: { mode: 'batalha', scoreLimit: 4, seconds: 900 },
   bomba: { mode: 'bomba', scoreLimit: 7, seconds: 1200 },
 };
-// mapas ranqueados por fila. X1 e Todos contra todos: os sub-mapas do Nácar (os mesmos do X1 do jogo, fechados com as
-// barreiras azuis; montagem igual em todo celular e no servidor). O Kepler fica de fora até as barreiras dele saírem sempre iguais.
-export const RK_MAPAS = { x1: ['nacar1', 'nacar2', 'nacar3'], tct: ['nacar1', 'nacar2', 'nacar3'], equipe: ['praia', 'predio', 'navio', 'neve', 'shopping', 'fazenda'], bomba: ['kepler', 'vespera', 'nacar'] };
+// mapas ranqueados por fila: recortes (setores) dos mapas do Plante a Bomba, os mesmos do jogo (js/game.js SUBMAPS), fechados
+// com as barreiras azuis. Montagem igual em todo celular e no servidor (determinística). Só Nácar por enquanto: o Kepler fica
+// de fora até as barreiras dele saírem sempre iguais, e Véspera/Ruptura até a colisão dos andares ser conferida no servidor.
+export const RK_MAPAS = {
+  x1: ['nacar1', 'nacar2', 'nacar3', 'nacar_norte', 'nacar_sul'],
+  tct: ['nacar_ab', 'nacar_bc'],
+  batalha: ['nacar_bat'],
+  bomba: ['nacar', 'vespera', 'kepler', 'ruptura'],
+};
 
 export class Ranqueada {
   /**
@@ -32,7 +39,7 @@ export class Ranqueada {
     this.bilhetes = new Map();
     const aberta = o.horario === 'sempre' ? () => true : (f, t) => R.horarioRanqueada(f, t).aberta;
     this.fila = new Fila({
-      now: o.now, aberta, filasAtivas: o.filasAtivas || ['duelo', 'equipe'], aceitarS: o.aceitarS,
+      now: o.now, aberta, filasAtivas: o.filasAtivas || ['duelo1', 'duelo3'], aceitarS: o.aceitarS,
       onProposta: p => this.proposta(p), onPartida: p => this.partida(p), onCancelada: (p, m, v, c) => this.cancelada(p, m, v, c),
       onCasual: b => this.enviarBilhete(b, { t: 'rk_casual', s: R.CFG.casualDepoisS }),
       onAtualiza: (b, i) => this.enviarBilhete(b, { t: 'rk_fila', ...i }),
@@ -79,7 +86,7 @@ export class Ranqueada {
       const mm = (e.mmr && e.mmr[f]) || R.notaNova(e.mmr && e.mmr.casual), rq = e.ranque && e.ranque[f];
       r[f] = mm.r; rd[f] = mm.rd; idx[f] = rq && !rq.posRest ? R.divisao(rq.pr) : R.divisao(R.prAlvo(mm.r, mm.rd));
     }
-    const filas = String(m.filas || 'duelo').split(',').map(s => s.trim()), modos = String(m.modos || 'x1').split(',').map(s => s.trim());
+    const filas = String(m.filas || 'duelo1').split(',').map(s => s.trim()), modos = String(m.modos || 'x1').split(',').map(s => s.trim());
     const res = this.fila.entrar({ filas, modos, jogadores: [{ uid: c.userId, r, rd, idx, honra: e.honra, aparelho: typeof m.aparelho === 'string' ? m.aparelho.slice(0, 64) : '' }] });
     if (!res.ok) { c.send(JSON.stringify({ t: 'rk_erro', code: res.motivo, filas: res.filas })); return; }
     c.send(JSON.stringify({ t: 'rk_fila', t0: 0, janela: R.janela(0), filas: res.filas, ignoradas: res.ignoradas }));
@@ -103,7 +110,7 @@ export class Ranqueada {
 
   /** todos aceitaram: cria a sala com a lista fechada e põe todo mundo dentro */
   partida(p) {
-    const chave = p.fila === 'duelo' ? p.modo : p.fila, rg = this.regras[chave];
+    const chave = R.ehDuelo(p.fila) ? p.modo : p.fila, rg = this.regras[chave];
     const ult = p.uids.map(u => this.ultimoMapa.get(u));
     let maps = this.mapas[chave]; if (maps.length > 1) maps = maps.filter(m => !ult.includes(m)); if (!maps.length) maps = this.mapas[chave];
     const map = maps[Math.floor(Math.random() * maps.length)];

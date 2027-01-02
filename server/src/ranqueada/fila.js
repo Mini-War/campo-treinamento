@@ -8,7 +8,7 @@
 import R from '../../../shared/ranque.js';
 import crypto from 'node:crypto';
 
-const FILAS_OK = ['duelo', 'equipe', 'bomba'];
+const FILAS_OK = R.FILAS;   // bomba, duelo1, duelo3, batalha (filas v2)
 
 /**
  * @typedef {{uid:string, r:Record<string,number>, rd:Record<string,number>, idx:Record<string,number>, honra?:number, aparelho?:string}} Jog
@@ -84,7 +84,7 @@ export class Fila {
     p.aceitos.add(uid);
     if (p.aceitos.size === p.uids.length) {
       this.propostas.delete(pid);
-      if (p.fila === 'duelo' && p.modo === 'x1') this.anotarConfronto(p.uids[0], p.uids[1]);
+      if (R.ehDuelo(p.fila) && p.modo === 'x1') this.anotarConfronto(p.uids[0], p.uids[1]);
       this.o.onPartida?.(p);
     }
     return true;
@@ -118,9 +118,9 @@ export class Fila {
     for (const p of [...this.propostas.values()]) if (agora >= p.prazo) this.cancelar(p, 'tempo', p.uids.filter(u => !p.aceitos.has(u)));
     // 2. fechar partidas (Duelo primeiro: é o que mais fecha com pouca gente)
     const usados = new Set();
-    for (const fila of ['duelo', 'equipe', 'bomba']) {
+    for (const fila of ['duelo1', 'duelo3', 'batalha', 'bomba']) {
       if (!this.filasAtivas.includes(fila) || !this.aberta(fila, agora)) continue;
-      if (fila === 'duelo') { this.fecharX1(usados, agora); this.fecharTcT(usados, agora); }
+      if (R.ehDuelo(fila)) { this.fecharX1(fila, usados, agora); this.fecharTcT(fila, usados, agora); }
       else this.fecharTimes(fila, usados, agora);
     }
     // 3. avisos
@@ -137,38 +137,38 @@ export class Fila {
     return [...this.bilhetes.values()].filter(b => b.filas.includes(fila) && (!modo || b.modos.includes(modo))).sort((a, b) => a.entrouEm - b.entrouEm);
   }
 
-  fecharX1(usados, agora) {
-    const l = this.lista('duelo', 'x1');
+  fecharX1(fila, usados, agora) {
+    const l = this.lista(fila, 'x1').filter(b => !usados.has(b.id));
     for (const a of l) {
       if (usados.has(a.id)) continue;
-      const rA = this.rDe(a, 'duelo'), tA = this.t(a, agora);
+      const rA = this.rDe(a, fila), tA = this.t(a, agora);
       let best = null, bd = Infinity;
       for (const b of l) {
         if (b === a || usados.has(b.id) || this.mesmoAparelho(a, b)) continue;
         if (this.confrontos24h(a.jogadores[0].uid, b.jogadores[0].uid) >= 5) continue;
-        const rB = this.rDe(b, 'duelo');
+        const rB = this.rDe(b, fila);
         if (!R.combinam(rA, tA, rB, this.t(b, agora))) continue;
         if (Math.abs(rA - rB) < bd) { bd = Math.abs(rA - rB); best = b; }
       }
       if (best) {
         usados.add(a.id); usados.add(best.id);
-        this.propor('duelo', 'x1', '1x1', [a, best], { A: [a.id], B: [best.id], E: R.chanceVitoria(rA, this.rDe(best, 'duelo')) });
+        this.propor(fila, 'x1', '1x1', [a, best], { A: [a.id], B: [best.id], E: R.chanceVitoria(rA, this.rDe(best, fila)) });
       }
     }
   }
 
-  fecharTcT(usados, agora) {
-    const l = this.lista('duelo', 'tct').filter(b => !usados.has(b.id));
+  fecharTcT(fila, usados, agora) {
+    const l = this.lista(fila, 'tct').filter(b => !usados.has(b.id));
     for (const a of l) {
       if (usados.has(a.id)) continue;
-      const rA = this.rDe(a, 'duelo'), tA = this.t(a, agora);
-      const cand = l.filter(b => b !== a && !usados.has(b.id) && R.combinam(rA, tA, this.rDe(b, 'duelo'), this.t(b, agora)))
-        .sort((x, y) => Math.abs(this.rDe(x, 'duelo') - rA) - Math.abs(this.rDe(y, 'duelo') - rA));
+      const rA = this.rDe(a, fila), tA = this.t(a, agora);
+      const cand = l.filter(b => b !== a && !usados.has(b.id) && R.combinam(rA, tA, this.rDe(b, fila), this.t(b, agora)))
+        .sort((x, y) => Math.abs(this.rDe(x, fila) - rA) - Math.abs(this.rDe(y, fila) - rA));
       const grupo = [a];
       for (const b of cand) { if (grupo.length >= R.CFG.tctMax) break; if (grupo.some(g => this.mesmoAparelho(g, b))) continue; grupo.push(b); }
       if (grupo.length >= R.tctMinimo(tA)) {
         for (const b of grupo) usados.add(b.id);
-        this.propor('duelo', 'tct', 'ffa' + grupo.length, grupo, null);
+        this.propor(fila, 'tct', 'ffa' + grupo.length, grupo, null);
       }
     }
   }

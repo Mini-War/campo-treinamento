@@ -124,7 +124,7 @@
   <h2>Plante a Bomba</h2>
   <div class="modes">
     <button class="mode rank" id="pbRank" type="button" disabled><b>Ranqueada</b><span id="pbRankT">Em breve.</span><i class="rkbar" id="pbRankBar"><i></i></i></button>
-    <button class="mode" type="button" disabled><b>Casual</b><span>Em breve.</span></button>
+    <button class="mode" id="pbCasual" type="button"><b>Casual</b><span>Sem ranque: Plante a Bomba, Duelo, Todos contra todos, Batalha e os outros modos, contra bots ou online.</span></button>
     <button class="mode solo" id="pbSolo" type="button"><b>Solo contra bots</b><span>Todos os modos (Plante a Bomba, mata-mata, X1, zumbis...) contra bots, com mapa e dificuldade à sua escolha.</span></button>
     <button class="mode" id="pbTreino" type="button"><b>Treino (mata-mata)</b><span>Mata-mata contra bots em primeira pessoa com a mesma movimentação e o mesmo tiro do Plante a Bomba.</span></button>
     <button class="mode" id="pbSalas" type="button"><b>Jogar online</b><span>Entre numa sala aberta, use um código ou crie a sua.</span></button>
@@ -141,7 +141,8 @@
   </div>
   <div class="opt"><span>Itens da partida: vão 3 dos seus 4 (toque num item para deixar ele de fora) · <b id="x1ItN">3/3</b></span><div id="x1Items" class="x1items"></div>
   <p class="whint">Sem dinheiro: as armas são grátis e cada item recarrega sozinho. Comum (cinza) 15 s · Raro 30 s · Épico 50 s · Lendário 75 s. A recarga começa quando o uso termina. Itens com mais de um uso têm cargas: cada uma volta no seu tempo. Na partida, cada item tem o seu botão ★ (1, 2 e 3).</p></div>
-  <div class="acts"><button class="btn" id="x1Solo" type="button">Solo contra bots (todos os modos)</button><button class="btn g" id="x1Equip" type="button">Trocar os 4 itens</button><button class="btn g" id="x1Back" type="button">Voltar</button></div>
+  <div class="opt"><span>Câmera do duelo (escolha antes de procurar partida) · cada uma tem o seu ranque</span><div class="seg" id="x1Pv"><button type="button" data-v="1">1ª pessoa</button><button type="button" data-v="3">3ª pessoa (dá para trocar para 1ª na partida)</button></div></div>
+  <div class="acts"><button class="btn" id="x1Rank" type="button">Ranqueada (Duelo)</button><button class="btn" id="x1Solo" type="button">Solo contra bots (todos os modos)</button><button class="btn g" id="x1Equip" type="button">Trocar os 4 itens</button><button class="btn g" id="x1Back" type="button">Voltar</button></div>
 </div></div>
 <div class="ov" id="pRooms"><div class="card">
   <h2>Jogar online</h2>
@@ -163,9 +164,17 @@
 
 <!-- escolher modo -->
 <div class="ov" id="pPlay"><div class="card wide">
-  <h2>Jogar</h2>
+  <h2>Casual</h2>
+  <p class="whint">Partidas sem ranque: contra bots (completa o time com bots) ou online com amigos.</p>
+  <div class="modes x1modes csmodes" id="csModes">
+    <div class="mode x1m" data-m="bomba"><b>Plante a Bomba</b><span>5 contra 5, primeira pessoa, nos 4 mapas do modo.</span><div class="x1acts"><button class="btn" type="button" data-go="bots">Contra bots</button><button class="btn g" type="button" data-go="on">Online</button></div></div>
+    <div class="mode x1m" data-m="x1"><b>Duelo (X1)</b><span>1 contra 1 num setor sorteado dos mapas do Plante a Bomba.</span><div class="x1acts"><button class="btn" type="button" data-go="bots">Contra bot</button><button class="btn g" type="button" data-go="on">Online</button></div></div>
+    <div class="mode x1m" data-m="ffa6"><b>Todos contra todos</b><span>Até 6, cada um por si, em 2 bombs e as ligações.</span><div class="x1acts"><button class="btn" type="button" data-go="bots">Contra bots</button><button class="btn g" type="button" data-go="on">Online</button></div></div>
+    <div class="mode x1m" data-m="batalha"><b>Batalha (Contra Squad)</b><span>4 contra 4 em terceira pessoa, rodadas curtas com compra e itens.</span><div class="x1acts"><button class="btn" type="button" data-go="bots">Contra bots</button><button class="btn g" type="button" data-go="on">Online</button></div></div>
+    <div class="mode x1m" data-m="tdm"><b>Mata-mata em equipe</b><span>Dois times, cada abate vale um ponto.</span><div class="x1acts"><button class="btn" type="button" data-go="bots">Contra bots</button><button class="btn g" type="button" data-go="on">Online</button></div></div>
+  </div>
   <div class="modes">
-    <button class="mode solo" id="mBots"><b>Solo contra bots</b><span>Todos os modos e mapas (até Plante a Bomba e X1), com 5 níveis de dificuldade.</span></button>
+    <button class="mode solo" id="mBots"><b>Outros modos contra bots</b><span>Todos os modos e mapas (zumbis, bandeira, domínio, caça ao rei, infecção...), com 5 níveis de dificuldade.</span></button>
     <button class="mode" id="mMP"><b>Multiplayer</b><span>Crie uma sala ou entre com o código ou link de um amigo.</span></button>
     <button class="mode" id="mCampo"><b>Campo de treino</b><span>Sala aberta para testar armas e itens em bonecos imortais que mostram o dano.</span></button>
     <button class="mode" id="mTrain"><b>Treino</b><span>Ondas de zumbis e feras para treinar a mira.</span></button>
@@ -250,8 +259,8 @@
       <label class="opt"><span>Máximo de jogadores</span><select id="oMax"><option>2</option><option>4</option><option>6</option><option>8</option><option>10</option></select></label>
     </div>
   </div>
-  <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button><button data-v="bomba">Plante a bomba</button><button data-v="mmb">Mata-mata estilo bomba</button><button data-v="zombi">Zumbis 3×3</button><button data-v="ctf">Capturar a bandeira</button><button data-v="dom">Domínio</button><button data-v="rei">Caça ao rei</button><button data-v="infec">Infecção</button><button data-v="coop">Sobrevivência</button><button data-v="x1">X1 (1 contra 1)</button><button data-v="ffa6">Todos contra todos (até 6)</button></div><p id="modeDesc" class="mdesc"></p></div>
-  <div class="opt" id="oMapW"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button><button data-v="navio">Navio</button><button data-v="neve">Neve</button><button data-v="shopping">Shopping</button><button data-v="lua">Base Lunar</button><button data-v="represa">Represa</button><button data-v="fazenda">Fazenda</button><button data-v="metro">Metrô</button><button data-v="kepler">Estação Kepler</button><button data-v="vespera">Véspera</button><button data-v="nacar">Nácar</button><button data-v="ruptura">Ruptura</button><button data-v="castelo">Castelo</button><button data-v="custom">Meu mapa</button><button data-v="nacar1">Nácar 1 · Bomb A</button><button data-v="nacar2">Nácar 2 · Bomb B</button><button data-v="nacar3">Nácar 3 · Bomb C</button><button data-v="vespera1">Véspera 1 · andares 1 e 2</button><button data-v="vespera2">Véspera 2 · 3º andar</button><button data-v="kepler1">Kepler 1</button><button data-v="kepler2">Kepler 2</button></div></div>
+  <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button><button data-v="bomba">Plante a bomba</button><button data-v="mmb">Mata-mata estilo bomba</button><button data-v="zombi">Zumbis 3×3</button><button data-v="ctf">Capturar a bandeira</button><button data-v="dom">Domínio</button><button data-v="rei">Caça ao rei</button><button data-v="infec">Infecção</button><button data-v="coop">Sobrevivência</button><button data-v="x1">X1 (1 contra 1)</button><button data-v="ffa6">Todos contra todos (até 6)</button><button data-v="batalha">Batalha (Contra Squad)</button></div><p id="modeDesc" class="mdesc"></p></div>
+  <div class="opt" id="oMapW"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button><button data-v="navio">Navio</button><button data-v="neve">Neve</button><button data-v="shopping">Shopping</button><button data-v="lua">Base Lunar</button><button data-v="represa">Represa</button><button data-v="fazenda">Fazenda</button><button data-v="metro">Metrô</button><button data-v="kepler">Estação Kepler</button><button data-v="vespera">Véspera</button><button data-v="nacar">Nácar</button><button data-v="ruptura">Ruptura</button><button data-v="castelo">Castelo</button><button data-v="custom">Meu mapa</button></div></div>
   <div class="opt"><span>Dificuldade dos bots</span><div class="seg" id="oDiff"><button data-v="ufacil">Ultra fácil</button><button data-v="facil">Fácil</button><button data-v="medio">Médio</button><button data-v="dificil">Difícil</button><button data-v="impossivel">Impossível</button></div><small class="diffNote" id="oDiffNote"></small></div>
   <div class="grid2">
     <label class="opt"><span id="oSizeL">Jogadores por time</span><select id="oSize"></select></label>

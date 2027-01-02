@@ -1,4 +1,4 @@
-// Tela da RANQUEADA do Mini War (3 filas: Bomba, Equipe, Duelo). Classes de CSS com prefixo rk- (ranqueada.css).
+// Tela da RANQUEADA do Mini War (filas v2: Plante a Bomba, Duelo 1ª pessoa, Duelo 3ª pessoa e Batalha). Classes de CSS com prefixo rk- (ranqueada.css).
 // As contas de elo/PR vêm de js/shared_ranque.js (cópia de shared/ranque.js) e servem só para MOSTRAR: o resultado oficial
 // é calculado pelo servidor de partidas. O navegador nunca manda resultado.
 //
@@ -17,12 +17,14 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
+  // cartões da tela. O cartão "duelo" junta as duas filas de Duelo (1ª e 3ª pessoa): um botão alterna qual está valendo.
   const FILAS = [
-    { id: 'bomba', nome: 'Plante a Bomba', det: '5x5 · vence quem fizer 7 rodadas' },
-    { id: 'equipe', nome: 'Mata-mata em equipe', det: '4x4 · 40 abates ou mais abates em 8 min' },
+    { id: 'bomba', nome: 'Plante a Bomba', det: '5x5 · primeira pessoa · vence quem fizer 7 rodadas' },
     { id: 'duelo', nome: 'Duelo', det: 'X1 e Todos contra todos · o mesmo elo' },
+    { id: 'batalha', nome: 'Batalha', det: '4x4 · terceira pessoa · rodadas curtas com compra e itens · vence quem fizer 4' },
   ];
-  const NOME_FILA = { bomba: 'Plante a Bomba', equipe: 'Equipe', duelo: 'Duelo' };
+  const NOME_FILA = { bomba: 'Plante a Bomba', duelo1: 'Duelo 1ª pessoa', duelo3: 'Duelo 3ª pessoa', batalha: 'Batalha' };
+  const filaDe = id => (id === 'duelo' ? 'duelo' + duPv : id);
 
   // ===================================================================================================
   // Ícones dos elos (SVG próprio, original). elo 0..7, sub 1..3 (0 no Ápice), elo -1 = posicionamento ("?")
@@ -69,10 +71,17 @@
   // ===================================================================================================
   // Estado (cache no aparelho; o servidor manda o oficial com rk_estado)
   // ===================================================================================================
-  const padrao = () => ({ filas: { bomba: R.ranqueNovo(), equipe: R.ranqueNovo(), duelo: R.ranqueNovo() }, honra: 100, ativas: null, procurando: null, horario: null, temporada: null });
+  const padrao = () => ({ filas: { bomba: R.ranqueNovo(), duelo1: R.ranqueNovo(), duelo3: R.ranqueNovo(), batalha: R.ranqueNovo() }, honra: 100, ativas: null, procurando: null, horario: null, temporada: null });
   const E = Object.assign(padrao(), L.get('mw_rk_cache', {}));
+  // filas antigas (antes das filas v2): o Duelo vira Duelo 1ª pessoa; a Equipe virou casual e sai da ranqueada
+  if (E.filas.duelo && !E.filas.duelo1) E.filas.duelo1 = E.filas.duelo;
+  delete E.filas.duelo; delete E.filas.equipe;
   for (const f of R.FILAS) if (!E.filas[f]) E.filas[f] = R.ranqueNovo();
-  const sel = new Set(L.get('mw_rk_sel', ['duelo'])), modos = new Set(L.get('mw_rk_modos', ['x1']));
+  let duPv = L.get('mw_rk_pv', '1') === '3' ? '3' : '1';   // Duelo em 1ª ou 3ª pessoa
+  const sel = new Set(L.get('mw_rk_sel', ['duelo1']).map(f => (f === 'duelo' ? 'duelo1' : f)).filter(f => R.FILAS.includes(f)));
+  if (sel.has('duelo1') && sel.has('duelo3')) sel.delete(duPv === '1' ? 'duelo3' : 'duelo1');
+  if (!sel.size) sel.add('duelo' + duPv);
+  const modos = new Set(L.get('mw_rk_modos', ['x1']));
   const guardar = () => L.set('mw_rk_cache', { filas: E.filas, honra: E.honra, temporada: E.temporada });
   function temporada() {
     if (E.temporada && E.temporada.nome) return E.temporada;
@@ -113,7 +122,9 @@
     $('rkVoltar').addEventListener('click', fechar);
     $('rkProcurar').addEventListener('click', procurar);
   }
-  function abrir() { montar(); ov.classList.add('rk-show'); document.body.classList.add('rk-aberta'); msg(''); desenhar(); lerConta(); if (rede.ok()) rede.enviar({ t: 'rk_estado' }); else if (WS_URL) rede.conectar().then(() => rede.enviar({ t: 'rk_estado' })).catch(() => { }); }
+  function abrir() {
+    { const pv = L.get('mw_rk_pv', duPv) === '3' ? '3' : '1'; if (pv !== duPv) { const velho = 'duelo' + duPv, tinha = sel.has(velho); duPv = pv; if (tinha) { sel.delete(velho); sel.add('duelo' + pv); } } }
+    montar(); ov.classList.add('rk-show'); document.body.classList.add('rk-aberta'); msg(''); desenhar(); lerConta(); if (rede.ok()) rede.enviar({ t: 'rk_estado' }); else if (WS_URL) rede.conectar().then(() => rede.enviar({ t: 'rk_estado' })).catch(() => { }); }
   function fechar() { if (estadoBusca) return; ov.classList.remove('rk-show'); document.body.classList.remove('rk-aberta'); }
   function msg(t, tipo) { const m = $('rkMsg'); if (!m) return; m.textContent = t || ''; m.className = 'rk-msg' + (tipo ? ' rk-' + tipo : ''); }
 
@@ -131,24 +142,34 @@
   function desenharFilas(c) {
     const grade = h('div', 'rk-cards');
     for (const F of FILAS) {
-      const q = E.filas[F.id], inf = R.info(q.pr), pos = q.posRest > 0, total = q.partidas > 0 && q.posRest < 5 ? 5 : 5;
-      const ativa = !E.ativas || E.ativas.includes(F.id), hr = horarioDe(F.id);
-      const card = h('div', 'rk-card' + (sel.has(F.id) ? ' rk-sel' : '') + (ativa ? '' : ' rk-off'));
+      const fid = filaDe(F.id), q = E.filas[fid], inf = R.info(q.pr), pos = q.posRest > 0, total = 5;
+      const ativa = !E.ativas || E.ativas.includes(fid), hr = horarioDe(fid);
+      const card = h('div', 'rk-card' + (sel.has(fid) ? ' rk-sel' : '') + (ativa ? '' : ' rk-off'));
       card.dataset.f = F.id; card.style.setProperty('--rk-cor', pos ? '#9aa7b0' : inf.cor);
       const barra = pos ? ((total - q.posRest) / total) : inf.barra;
       const linha = pos ? `Posicionamento ${total - q.posRest}/${total}` : inf.nome + (inf.apice ? ' · ' + q.pr + ' PR' : ' · ' + inf.naDiv + ' PR');
       const escudos = !pos && q.escudos > 0 ? `<span class="rk-esc" title="Escudos: perder com 0 PR gasta um e você não cai">${escudoSvg.repeat(q.escudos)}</span>` : '';
       const imune = !pos && q.imunidade > 0 ? `<span class="rk-tag" title="Acabou de subir: estas partidas não te derrubam">Protegido ${q.imunidade}</span>` : '';
       const horaLinha = !ativa ? '<span class="rk-tag rk-breve">Em breve</span>' : hr.aberta ? '<span class="rk-tag rk-aberta">Aberta agora</span>' : `<span class="rk-tag">Abre ${hr.proxima ? horaTxt(hr.proxima) : 'às 19h'}</span>`;
-      const n = E.procurando && E.procurando[F.id] != null ? `<span class="rk-n">${E.procurando[F.id]} procurando agora</span>` : '';
-      card.innerHTML = `<button type="button" class="rk-card-b" aria-pressed="${sel.has(F.id)}"><span class="rk-chk" aria-hidden="true"></span>
+      const n = E.procurando && E.procurando[fid] != null ? `<span class="rk-n">${E.procurando[fid]} procurando agora</span>` : '';
+      const nome = F.id === 'duelo' ? 'Duelo · ' + (duPv === '3' ? '3ª pessoa' : '1ª pessoa') : F.nome;
+      const det = F.id === 'duelo' ? F.det + (duPv === '3' ? ' · dá para trocar para 1ª pessoa na partida' : ' · sempre 1ª pessoa') : F.det;
+      card.innerHTML = `<button type="button" class="rk-card-b" aria-pressed="${sel.has(fid)}"><span class="rk-chk" aria-hidden="true"></span>
         <div class="rk-card-ic">${iconeDe(q, 76)}</div>
-        <div class="rk-card-t"><b>${F.nome}</b><small>${F.det}</small></div>
+        <div class="rk-card-t"><b>${esc(nome)}</b><small>${esc(det)}</small></div>
         <div class="rk-elo">${esc(linha)} ${escudos} ${imune}</div>
         <div class="rk-pr" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(barra * 100)}"><i style="width:${Math.round(barra * 100)}%"></i></div>
         <div class="rk-card-i">${horaLinha}${n}<span class="rk-vd">${q.vitorias || 0}V · ${q.derrotas || 0}D</span></div></button>`;
-      card.querySelector('.rk-card-b').addEventListener('click', () => { if (sel.has(F.id) && sel.size > 1) sel.delete(F.id); else sel.add(F.id); L.set('mw_rk_sel', [...sel]); desenhar(); });
+      card.querySelector('.rk-card-b').addEventListener('click', () => { if (sel.has(fid) && sel.size > 1) sel.delete(fid); else sel.add(fid); L.set('mw_rk_sel', [...sel]); desenhar(); });
       if (F.id === 'duelo') {
+        // 1ª / 3ª pessoa: cada uma é uma fila com o seu elo
+        const pv = h('div', 'rk-modos rk-pv');
+        for (const [k, t] of [['1', '1ª pessoa'], ['3', '3ª pessoa']]) {
+          const b = h('button', 'rk-modo' + (duPv === k ? ' rk-on' : ''), esc(t)); b.type = 'button'; b.setAttribute('aria-pressed', duPv === k); b.dataset.pv = k;
+          b.addEventListener('click', e => { e.stopPropagation(); if (duPv === k) return; const velho = 'duelo' + duPv, tinha = sel.has(velho); duPv = k; L.set('mw_rk_pv', k); if (tinha) { sel.delete(velho); sel.add('duelo' + k); } L.set('mw_rk_sel', [...sel]); desenhar(); });
+          pv.append(b);
+        }
+        card.append(pv);
         const m = h('div', 'rk-modos');
         for (const [k, t] of [['x1', 'X1 (1 contra 1)'], ['tct', 'Todos contra todos']]) {
           const b = h('button', 'rk-modo' + (modos.has(k) ? ' rk-on' : ''), esc(t)); b.type = 'button'; b.setAttribute('aria-pressed', modos.has(k));
@@ -160,7 +181,7 @@
       grade.append(card);
     }
     c.append(grade);
-    c.append(h('p', 'rk-dica', 'Toque nos cartões para escolher <b>uma ou mais filas</b>: a primeira partida que fechar leva. Ranqueada é sempre em <b>primeira pessoa</b>.'));
+    c.append(h('p', 'rk-dica', 'Toque nos cartões para escolher <b>uma ou mais filas</b>: a primeira partida que fechar leva. Cada fila tem o <b>seu elo</b>. Plante a Bomba e Duelo 1ª pessoa são sempre em <b>primeira pessoa</b>; Batalha e Duelo 3ª pessoa em <b>terceira pessoa</b>.'));
   }
 
   function desenharTemporada(c) {
@@ -186,16 +207,16 @@
       <p>Cada fila tem o seu elo: <b>Bronze, Prata, Ouro, Platina, Cristal, Mestre e Lenda</b> (cada um com I, II e III) e o topo, <b>Ápice</b>. Cada divisão tem 100 pontos (PR).</p>
       <div class="rk-escada">${[0, 1, 2, 3, 4, 5, 6, 7].map(e => `<span>${svgElo(e, e === 7 ? 0 : 3, 34)}<small>${R.ELOS[e].nome}</small></span>`).join('')}</div>
       <p>Vitória dá mais ou menos <b>+20</b>, derrota tira mais ou menos <b>−20</b>. Nos elos baixos você ganha mais do que perde (Bronze: +25 / −12). Se você joga melhor do que o seu elo, ganha mais e perde menos até chegar no seu lugar.</p>
-      <p>Nos modos de time (Bomba e Equipe), de Bronze a Cristal, quem joga muito bem ganha até <b>+5 de desempenho</b> (ou perde 5 a menos).</p>
+      <p>Nos modos de time (Bomba e Batalha), de Bronze a Cristal, quem joga muito bem ganha até <b>+5 de desempenho</b> (ou perde 5 a menos).</p>
       <h3>Primeiras partidas</h3>
-      <p>As <b>5 primeiras partidas</b> de cada fila são de posicionamento. Depois delas você recebe o elo (no máximo Platina III).</p>
+      <p>São 4 filas, cada uma com o seu elo: <b>Plante a Bomba</b> (5x5, 1ª pessoa), <b>Duelo 1ª pessoa</b>, <b>Duelo 3ª pessoa</b> (no Duelo, X1 e Todos contra todos contam no mesmo elo) e <b>Batalha</b> (4x4, 3ª pessoa, rodadas curtas). As <b>5 primeiras partidas</b> de cada fila são de posicionamento. Depois delas você recebe o elo (no máximo Platina III).</p>
       <h3>Proteção</h3>
       <p>Depois de subir de divisão, as <b>3 próximas partidas</b> não te derrubam. Ao chegar na divisão I de um elo você ganha <b>2 escudos</b>. Quem cai vai para 70 pontos da divisão de baixo.</p>
       <h3>Regras de conduta</h3>
       <p>Sair no meio = derrota, <b>−15 PR extra</b> e um tempo sem ranqueada (10 min, 30 min, 2 h, 24 h). Não aceitar a partida em 15 s = 2, 5 ou 15 min sem ranqueada. Honra abaixo de 70: só solo. Abaixo de 50: sem ranqueada.</p>
       <p>Sem bots na ranqueada. Só o servidor decide o resultado. Precisa de nível 10 e conta com login.</p>
       <h3>Horário</h3>
-      <p><b>Duelo</b>: aberto o dia todo. <b>Equipe</b> e <b>Bomba</b>: 19h às 23h nos dias úteis e 14h às 23h no fim de semana (horário de Brasília), enquanto o jogo tem poucos jogadores.</p>`;
+      <p><b>Duelo</b> (1ª e 3ª pessoa): aberto o dia todo. <b>Batalha</b> e <b>Bomba</b>: 19h às 23h nos dias úteis e 14h às 23h no fim de semana (horário de Brasília), enquanto o jogo tem poucos jogadores.</p>`;
     c.append(el);
   }
 
@@ -303,7 +324,7 @@
     if (!estadoBusca) return;
     if (m) { if (m.s != null) estadoBusca.t0 = Date.now() - m.s * 1000; if (m.janela) estadoBusca.janela = m.janela; if (m.filas) estadoBusca.filas = m.filas; if (m.procurando) estadoBusca.n = m.procurando; }
     const el = $('rkBI'); if (!el) return;
-    el.innerHTML = estadoBusca.filas.map(f => `<span class="rk-tag">${NOME_FILA[f]}${f === 'duelo' ? ' · ' + [...modos].map(x => x === 'x1' ? 'X1' : 'Todos contra todos').join(' + ') : ''}${estadoBusca.n ? ' · ' + estadoBusca.n[f] + ' procurando' : ''}</span>`).join('') +
+    el.innerHTML = estadoBusca.filas.map(f => `<span class="rk-tag">${NOME_FILA[f]}${R.ehDuelo(f) ? ' · ' + [...modos].map(x => x === 'x1' ? 'X1' : 'Todos contra todos').join(' + ') : ''}${estadoBusca.n ? ' · ' + estadoBusca.n[f] + ' procurando' : ''}</span>`).join('') +
       `<small>Procurando gente do seu nível: até ±${Math.round(estadoBusca.janela)} de diferença (aumenta com a espera)</small>`;
   }
   function mostrarCasual() { const c = $('rkCas'); if (c) c.hidden = false; }
@@ -364,7 +385,7 @@
     },
     placar() {
       const el = $('rkArP'); if (!el) return;
-      const q = E.filas[(this.info && this.info.fila) || 'duelo'];
+      const q = E.filas[(this.info && this.info.fila) || 'duelo1'];
       el.innerHTML = Object.keys(this.nomes).map(id => `<div class="rk-ar-j${+id === this.you ? ' rk-eu' : ''}">${+id === this.you ? iconeDe(q, 28) : svgElo(-1, 0, 28)}<span>${esc(this.nomes[id])}</span><b>${this.abates[id] || 0}</b></div>`).join('');
     },
     passo() {
@@ -404,7 +425,8 @@
       this.m = m; this.tk = m.tk || ''; this.fim = 0; this.esperando = false; this.volta = null;
       if (ov) ov.classList.remove('rk-show'); document.body.classList.remove('rk-aberta'); fecharCamada();
       this.on = true;
-      const ok = S.start({ modo: m.modo, mapa: m.mapa, fila: m.fila, time: m.time, regras: m.regras }, { P: PROTO, send: o => rede.enviar(o), bin: b => rede.bin(b), ok: () => rede.ok(), onStop: d => this.parou(d) });
+      this.res = null;
+      const ok = S.start({ modo: m.modo, mapa: m.mapa, fila: m.fila, time: m.time, regras: m.regras }, { P: PROTO, send: o => rede.enviar(o), bin: b => rede.bin(b), ok: () => rede.ok(), onStop: d => this.parou(d), onEndDone: () => this.fimPronto() });
       if (!ok) { this.on = false; return false; }
       return true;
     },
@@ -425,13 +447,26 @@
       this.esperando = true;   // o resultado (PR) ainda vai chegar: mostra quando vier
       if (desistiu || !this.fim) { abrir(); camada('<div class="rk-busca"><h3>Você saiu da partida</h3><p>Calculando os pontos no servidor…</p></div>', 'rk-c-busca'); }
     },
+    // O resultado (PR) só aparece depois da finalização e da tela de fim normal (o jogo avisa em onEndDone: passou o tempo
+    // da tela de fim ou o jogador tocou "Continuar"). Se o resultado chegar antes, fica guardado; se o jogador continuar
+    // antes do resultado chegar, mostra "Calculando os pontos…" até ele chegar.
     resultado(m) {
-      const S = this.S(), espera = this.fim ? Math.max(0, 3500 - (Date.now() - this.fim)) : 0;
-      setTimeout(() => {
-        this.on = false; this.esperando = false;
-        if (S && S.on) S.toMenu();
-        abrir(); resultado(m);
-      }, espera);
+      const S = this.S();
+      this.res = m;
+      if (!S || !S.on || S.endDone) this.mostrarRes();
+      else { clearTimeout(this.segura); this.segura = setTimeout(() => this.mostrarRes(), 30000); }   // segurança: nunca fica sem mostrar
+    },
+    fimPronto() {
+      if (this.res) { this.mostrarRes(); return; }
+      const S = this.S(); if (S && S.on) S.toMenu();
+      abrir(); camada('<div class="rk-busca"><h3>Fim de partida</h3><p>Calculando os pontos no servidor…</p></div>', 'rk-c-busca');
+    },
+    mostrarRes() {
+      const m = this.res; if (!m) return; this.res = null; clearTimeout(this.segura);
+      const S = this.S();
+      this.on = false; this.esperando = false;
+      if (S && S.on) S.toMenu();
+      abrir(); resultado(m);
     },
     voltar() {
       if (this.m && this.m.casual) { this.on = false; const S = this.S(); if (S && S.on) S.toMenu(); casual.status('A conexão com o servidor caiu.'); return; }
@@ -460,7 +495,7 @@
   // ===================================================================================================
   function resultado(m) {
     arena.fechar();
-    const v = m.voce, fila = m.fila || 'duelo';
+    const v = m.voce, fila = R.FILAS.includes(m.fila) ? m.fila : 'duelo1';
     if (!m.ok || !v) { camada(`<div class="rk-fimp"><h3>Partida sem efeito</h3><p>${m.anulada ? 'A partida foi anulada: ninguém ganhou nem perdeu pontos.' : 'O servidor não conseguiu registrar o resultado. Nada mudou no seu elo.'}</p><div class="rk-acts"><button type="button" class="rk-btn" id="rkOk">Continuar</button></div></div>`, 'rk-c-fim'); $('rkOk').addEventListener('click', () => { fecharCamada(); desenhar(); }); return; }
     const antes = { ...E.filas[fila] }, depois = { ...antes, pr: v.prDepois, posRest: v.posRest, escudos: v.escudos };
     const ev = v.eventos || [];

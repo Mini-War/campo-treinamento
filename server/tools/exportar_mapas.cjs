@@ -25,7 +25,7 @@ function resumo(map, data) {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   let { b, p, errs } = await NAV.abrir(URL); const errs0 = errs; let k = 0;
-  const info = await p.evaluate(() => ({ maps: window.__exp.MAPS.filter(m => m !== 'custom'), sub: Object.keys(window.__exp.SUBMAPS) }));
+  const info = await p.evaluate(() => ({ maps: window.__exp.MAPS.filter(m => m !== 'custom' && m !== 'sorteio'), sub: Object.keys(window.__exp.SUBMAPS) }));
   const maps = ONLY.length ? ONLY : info.maps;
   const index = [];
   for (const map of maps) {

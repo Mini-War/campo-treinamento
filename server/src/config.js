@@ -34,9 +34,10 @@ export const config = Object.freeze({
   rankUrl: env.RANQUE_URL || '',
   rankSecret: env.RANQUE_SEGREDO || '',
   rankTest: env.RK_TESTE === '1',                   // modo de teste local: banco na memória, contas já posicionadas, aceita visitante
-  rankQueues: list('RK_FILAS', 'duelo,equipe'),     // Bomba entra quando as regras da bomba estiverem no servidor
+  rankQueues: list('RK_FILAS', 'duelo1,duelo3'),     // Bomba e Batalha entram quando as regras de rodada estiverem no servidor
   rankHours: env.RK_HORARIO || 'brasil',            // 'brasil' (Equipe/Bomba 19h-23h, fim de semana 14h-23h) ou 'sempre'
   rankTestMap: env.RK_MAPA_TESTE || '',             // ex.: 'arena' (campo plano sem paredes, só para teste)
+  rankTestScore: int('RK_PLACAR_TESTE', 0),        // só com RK_TESTE=1: abates para vencer o X1 (ex.: 1, para ver o fim e a finalização rápido)
   rankTickMs: int('RK_TICK_MS', 2000),
   maps: list('MAPS', 'praia,predio,navio,neve,shopping,fazenda,lua,represa,metro,castelo,kepler,vespera,nacar,ruptura'),
 });

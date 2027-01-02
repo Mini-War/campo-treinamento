@@ -28,7 +28,7 @@ function contaNova(rReal, rep = 200) {
       n++;
       const opR = me.ranque.posRest > 0 ? me.mmr.r : me.ranque.pr / 1.4 + 1000;
       const vence = rand() < R.chanceVitoria(rReal, opR);
-      me = R.calcularPartida({ fila: 'duelo', vencedor: vence ? 'a' : 'b', duracaoS: 200, jogadores: [{ id: 'me', time: 0, ...me }, { id: 'op', time: 1, mmr: { r: opR, rd: 80 }, ranque: { ...R.ranqueNovo(), posRest: 0, pr: 500 } }] }).jogadores[0];
+      me = R.calcularPartida({ fila: 'duelo1', vencedor: vence ? 'a' : 'b', duracaoS: 200, jogadores: [{ id: 'me', time: 0, ...me }, { id: 'op', time: 1, mmr: { r: opR, rd: 80 }, ranque: { ...R.ranqueNovo(), posRest: 0, pr: 500 } }] }).jogadores[0];
       if (!chegou && me.ranque.posRest === 0 && me.ranque.pr >= Math.min(alvoFinal, 2100) - 100) chegou = n;
       if (n === 100) { somaPR += me.ranque.pr; somaR += me.mmr.r; }
     }

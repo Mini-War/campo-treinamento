@@ -990,3 +990,6 @@ input[type=range]{accent-color:var(--mw-amb)}
 .mlpvt button.sel{background:#ffc23a;color:#111}
 @media(max-height:460px){#mlPv{top:48px}}
 @media(max-aspect-ratio:1/1){#mlPv{width:100vw;bottom:auto;height:calc(40vh - 56px);top:56px;padding-bottom:6px}#mlPv canvas.mlpvc{width:auto;height:88%;top:44%}}
+/* Casual (modos sem ranque) */
+.csmodes{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:12px}
+#x1Pv button.sel{outline:2px solid var(--mw-amb,#ffbf3c)}

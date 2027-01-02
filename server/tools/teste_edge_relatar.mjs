@@ -32,7 +32,7 @@ async function pedir(corpo, { ts = Date.now(), seg = SEG } = {}) {
   return { status: r.status, body: await r.json() };
 }
 const A = 'aaaaaaaa-0000-0000-0000-000000000001', B = 'aaaaaaaa-0000-0000-0000-000000000002';
-const partida = id => ({ id, fila: 'duelo', modo: 'x1', mapa: 'praia', vencedor: 'a', duracaoS: 200, jogadores: [{ id: 'u_' + A, time: 0, stats: { abates: 5 } }, { id: 'u_' + B, time: 1, stats: { abates: 2 } }] });
+const partida = id => ({ id, fila: 'duelo1', modo: 'x1', mapa: 'praia', vencedor: 'a', duracaoS: 200, jogadores: [{ id: 'u_' + A, time: 0, stats: { abates: 5 } }, { id: 'u_' + B, time: 1, stats: { abates: 2 } }] });
 const out = {};
 out.semAssinatura = (await pedir({ acao: 'estado', usuarios: [A] }, { seg: 'errado' })).status;
 out.velho = (await pedir({ acao: 'estado', usuarios: [A] }, { ts: Date.now() - 10 * 60e3 })).status;
@@ -42,5 +42,5 @@ out.p1 = (await pedir({ acao: 'relatar', partida: partida('11111111-1111-1111-11
 out.repetida = (await pedir({ acao: 'relatar', partida: partida('11111111-1111-1111-1111-111111111112') })).body;
 for (let i = 3; i <= 6; i++) out['p' + i] = (await pedir({ acao: 'relatar', partida: partida('11111111-1111-1111-1111-11111111111' + i) })).body;
 out.recusa = (await pedir({ acao: 'recusa', usuario: A, n: 2 })).body;
-out.banco = { partidas: banco.partidas.size, ranqueA: banco.ranque[A].duelo, ranqueB: banco.ranque[B].duelo };
+out.banco = { partidas: banco.partidas.size, ranqueA: banco.ranque[A].duelo1, ranqueB: banco.ranque[B].duelo1 };
 console.log(JSON.stringify(out));

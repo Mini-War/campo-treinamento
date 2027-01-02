@@ -187,6 +187,61 @@
   "kb": 286
  },
  {
+  "map": "nacar_norte",
+  "base": "nacar",
+  "boxes": 2536,
+  "obb": 1120,
+  "dyn": 162,
+  "terr": false,
+  "ceil": false,
+  "area": true,
+  "kb": 286
+ },
+ {
+  "map": "nacar_sul",
+  "base": "nacar",
+  "boxes": 2536,
+  "obb": 1120,
+  "dyn": 162,
+  "terr": false,
+  "ceil": false,
+  "area": true,
+  "kb": 286
+ },
+ {
+  "map": "nacar_ab",
+  "base": "nacar",
+  "boxes": 2536,
+  "obb": 1120,
+  "dyn": 162,
+  "terr": false,
+  "ceil": false,
+  "area": true,
+  "kb": 287
+ },
+ {
+  "map": "nacar_bc",
+  "base": "nacar",
+  "boxes": 2541,
+  "obb": 1125,
+  "dyn": 162,
+  "terr": false,
+  "ceil": false,
+  "area": true,
+  "kb": 287
+ },
+ {
+  "map": "nacar_bat",
+  "base": "nacar",
+  "boxes": 2541,
+  "obb": 1125,
+  "dyn": 162,
+  "terr": false,
+  "ceil": false,
+  "area": true,
+  "kb": 287
+ },
+ {
   "map": "vespera1",
   "base": "vespera",
   "boxes": 5643,

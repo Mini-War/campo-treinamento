@@ -46,7 +46,7 @@ export class BancoMemoria {
     return p;
   }
   async relatar(rel) {
-    const erros = R.validarRelatorio(rel).filter(e => !(e === 'curta' && this.o.minimoDueloS === 0 && rel.fila === 'duelo'));
+    const erros = R.validarRelatorio(rel).filter(e => !(e === 'curta' && this.o.minimoDueloS === 0 && R.ehDuelo(rel.fila)));
     if (erros.length) return { ok: false, erros };
     if (this.partidas.has(rel.id)) return { ok: true, repetida: true };
     this.partidas.add(rel.id); this.relatorios.push(rel);

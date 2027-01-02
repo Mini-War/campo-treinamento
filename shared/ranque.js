@@ -39,27 +39,33 @@
     honraIni: 100, honraPartida: 1, honraGrupo: 70, honraRanqueada: 50, nivelMin: 10,
     colegaAbandonoFator: 0.5,
     // grupo
-    grupoTam: { bomba: [1, 2, 3, 5], equipe: [1, 2, 4], duelo: [1] },
+    grupoTam: { bomba: [1, 2, 3, 5], batalha: [1, 2, 4], duelo1: [1], duelo3: [1] },
     grupoDifBaixo: 6, grupoDifAlto: 3, grupoAltoIdx: 12, grupoSoloDuplaIdx: 18, grupo5DifFator: 0.75,
     grupoBonusMembro: 15,
     // matchmaking
     tickS: 2, aceitarS: 15, casualDepoisS: 180,
     janelaIni: 75, janelaPorS: 10, janelaMax: 350, janelaAmplaS: 90, janelaAmplaMax: 500,
     chance: [0.35, 0.65], chanceLargaS: 120, chanceLarga: [0.30, 0.70],
-    // formatos por fila: [segundos na fila, jogadores por lado]
-    formatos: { bomba: [[0, 5], [120, 4], [180, 3]], equipe: [[0, 4], [90, 3], [150, 2]] },
+    // formatos por fila: [segundos na fila, jogadores por lado]. Plante a Bomba é SEMPRE 5x5 e a Batalha SEMPRE 4x4 (nunca menos).
+    formatos: { bomba: [[0, 5]], batalha: [[0, 4]] },
     tctMax: 6, tctMin: 4, tctMinS: 60,
     // horário de ranqueada (hora de Brasília, UTC-3). Duelo fica aberto o dia todo.
-    horario: { fuso: -3, util: [19, 23], fimSemana: [14, 23], sempre: ['duelo'] },
+    horario: { fuso: -3, util: [19, 23], fimSemana: [14, 23], sempre: ['duelo1', 'duelo3'] },
     // anti-abuso
     mesmoAdvMeio: 4, mesmoAdvZero: 6, x1RevisaoS: 60,
     smurfRazao: 1.6, smurfVitorias: 0.8, smurfRDMin: 150, smurfAte: 20, smurfOlha: 10,
     // mínimos para a partida valer
-    minimo: { duelo: 60, equipe: 180, bomba: 5 /* rodadas */ },
+    minimo: { duelo1: 60, duelo3: 60, batalha: 4 /* rodadas */, bomba: 5 /* rodadas */ },
     anulaAntesS: 120,
   };
 
-  const FILAS = ['bomba', 'equipe', 'duelo'];
+  // Filas v2 (cada uma com o seu elo): Plante a Bomba (1ª pessoa, 5x5), Duelo 1ª pessoa e Duelo 3ª pessoa (X1 e Todos contra todos
+  // dividem o elo de cada Duelo) e Batalha (estilo "Contra Squad": 3ª pessoa, 4x4, rodadas curtas). O "equipe" antigo virou casual.
+  const FILAS = ['bomba', 'duelo1', 'duelo3', 'batalha'];
+  /** é uma fila de Duelo (X1 / Todos contra todos)? */
+  const ehDuelo = f => f === 'duelo1' || f === 'duelo3';
+  /** filas por rodadas (o mínimo para valer é em rodadas, não em segundos) */
+  const porRodadas = f => f === 'bomba' || f === 'batalha';
   const ELOS = [
     { id: 'bronze', nome: 'Bronze', cor: '#b0703c' },
     { id: 'prata', nome: 'Prata', cor: '#c8d0d8' },
@@ -429,7 +435,7 @@
    */
   function calcularPartida(p) {
     if (p.vencedor === 'anulada') return { anulada: true, jogadores: p.jogadores.map(j => ({ id: j.id, delta: 0, mmr: j.mmr, ranque: j.ranque, eventos: ['anulada'] })) };
-    const fila = p.fila, modo = p.modo || (fila === 'duelo' ? 'x1' : 'time');
+    const fila = p.fila, modo = p.modo || (ehDuelo(fila) ? 'x1' : 'time');
     const js = p.jogadores.map(j => ({ ...j, mmr: j.mmr || notaNova(), ranque: j.ranque || ranqueNovo() }));
     const rdMinDe = j => rdMinSmurf(j.historico);
     let novas, res;   // res[i] = 'v'|'d'|'e' (ou colocação no TcT)
@@ -447,9 +453,9 @@
       novas = js.map(j => mapa.get(j));
       res = js.map(j => (sA === 0.5 ? 'e' : ((j.time || 0) === 0) === (sA === 1) ? 'v' : 'd'));
     }
-    // bônus de desempenho: só Bomba/Equipe
+    // bônus de desempenho: só nas filas de time (Bomba/Batalha)
     let rz = null;
-    if (fila === 'bomba' || fila === 'equipe') rz = razoes(js.map(j => impacto(j.stats, fila)));
+    if (fila === 'bomba' || fila === 'batalha') rz = razoes(js.map(j => impacto(j.stats, fila)));
     const out = js.map((j, i) => {
       const ev = [];
       let mmr = novas[i];
@@ -503,15 +509,14 @@
     }
     const dur = num(rel.duracaoS, 0), aband = js.some(j => j.abandonou);
     if (rel.vencedor !== 'anulada' && !aband) {
-      if (rel.fila === 'duelo' && dur < CFG.minimo.duelo) erros.push('curta');
-      if (rel.fila === 'equipe' && dur < CFG.minimo.equipe) erros.push('curta');
-      if (rel.fila === 'bomba' && num(rel.rodadas, 0) < CFG.minimo.bomba) erros.push('curta');
+      if (ehDuelo(rel.fila) && dur < CFG.minimo[rel.fila]) erros.push('curta');
+      if (porRodadas(rel.fila) && num(rel.rodadas, 0) < CFG.minimo[rel.fila]) erros.push('curta');
     }
     return erros;
   }
 
   return {
-    CFG, FILAS, ELOS, APICE, ROM, clamp,
+    CFG, FILAS, ELOS, APICE, ROM, clamp, ehDuelo, porRodadas,
     notaNova, glicko2, inativo, glickoDuelo, glickoTimes, glickoTcT, composto, colocacoes, efeitoParcial, rdMinSmurf,
     divisao, eloDe, subDe, inicioDiv, info, nomeDivisao,
     rExibe, prAlvo, deltaPR, bonusDeRazao, impacto, razoes,

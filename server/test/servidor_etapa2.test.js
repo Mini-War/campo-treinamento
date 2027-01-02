@@ -12,6 +12,7 @@ import WebSocket from 'ws';
 import { Room } from '../src/room.js';
 import { createGameServer } from '../src/server.js';
 import { config } from '../src/config.js';
+import { RK_MAPAS } from '../src/ranqueada/servico.js';
 import { World } from '../../shared/sim/world.js';
 import PLAYER from '../../shared/sim/player.js';
 import ARMAS from '../../shared/armas.js';
@@ -119,11 +120,12 @@ test('X1 ranqueado no Nácar 1: cai a conexão, volta com o bilhete em menos de 
   const timers = [];
   try {
     const a = await jogador(port, 'Ana'), b = await jogador(port, 'Beto');
-    for (const w of [a, b]) w.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo', modos: 'x1', aparelho: w === a ? 'ap-a' : 'ap-b' }));
+    for (const w of [a, b]) w.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo1', modos: 'x1', aparelho: w === a ? 'ap-a' : 'ap-b' }));
     const ach = await until(() => last(a, 'rk_achou'));
     for (const w of [a, b]) w.send(JSON.stringify({ t: 'rk_aceitar', id: ach.id, ok: true }));
     const pa = await until(() => last(a, 'rk_partida')), pb = await until(() => last(b, 'rk_partida'));
-    assert.ok(['nacar1', 'nacar2', 'nacar3'].includes(pa.mapa), 'mapa real do X1: ' + pa.mapa);
+    assert.ok(RK_MAPAS.x1.includes(pa.mapa), 'mapa real do X1 (recorte do Nácar): ' + pa.mapa);
+    assert.equal(pa.fila, 'duelo1');
     assert.ok(pa.tk && pa.tk.length === 32 && pa.tk !== pb.tk, 'cada um tem o seu bilhete');
     assert.equal(pa.regras.placar, 5);
     await until(() => last(a, 'joined') && last(b, 'joined'));

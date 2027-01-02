@@ -102,7 +102,7 @@ test('ΔPR: base por elo com dif 0, bônus, empate e Todos contra todos', () => 
 
 test('bônus de desempenho e impacto', () => {
   assert.equal(R.bonusDeRazao(1.1), 0); assert.equal(R.bonusDeRazao(1.2), 2); assert.equal(R.bonusDeRazao(1.5), 4); assert.equal(R.bonusDeRazao(2.5), 5);
-  assert.equal(R.impacto({ abates: 10, assistencias: 2, dano: 1000, mortes: 5 }, 'equipe'), 10 + 1 + 10 - 1.5);
+  assert.equal(R.impacto({ abates: 10, assistencias: 2, dano: 1000, mortes: 5 }, 'batalha'), 10 + 1 + 10 - 1.5);
   assert.equal(R.impacto({ abates: 3, plantou: 1, desarmou: 1, abriu: 2 }, 'bomba'), 3 + 1 + 1.5 + 1);
   assert.deepEqual(R.razoes([0, 0]), [1, 1]);
   assert.deepEqual(R.razoes([3, 1]), [1.5, 0.5]);
@@ -170,12 +170,12 @@ test('abandono, recusa, honra e requisitos', () => {
 });
 
 test('grupos: tamanhos, diferença de divisões, Lenda só solo/dupla, honra e r_grupo', () => {
-  assert.equal(R.podeAgrupar([{ idx: 3 }, { idx: 3 }], 'duelo').motivo, 'tamanho');
+  assert.equal(R.podeAgrupar([{ idx: 3 }, { idx: 3 }], 'duelo1').motivo, 'tamanho');
   assert.equal(R.podeAgrupar([{ idx: 3 }, { idx: 3 }, { idx: 3 }, { idx: 3 }], 'bomba').motivo, 'tamanho');
   assert.ok(R.podeAgrupar([{ idx: 0 }, { idx: 6 }], 'bomba').ok);
   assert.equal(R.podeAgrupar([{ idx: 0 }, { idx: 7 }], 'bomba').motivo, 'diferenca');
-  assert.ok(R.podeAgrupar([{ idx: 12 }, { idx: 9 }], 'equipe').ok);
-  assert.equal(R.podeAgrupar([{ idx: 13 }, { idx: 9 }], 'equipe').motivo, 'diferenca');
+  assert.ok(R.podeAgrupar([{ idx: 12 }, { idx: 9 }], 'batalha').ok);
+  assert.equal(R.podeAgrupar([{ idx: 13 }, { idx: 9 }], 'batalha').motivo, 'diferenca');
   assert.equal(R.podeAgrupar([{ idx: 18 }, { idx: 17 }, { idx: 17 }], 'bomba').motivo, 'lenda');
   assert.ok(R.podeAgrupar([{ idx: 18 }, { idx: 17 }], 'bomba').ok);
   assert.equal(R.podeAgrupar([{ idx: 3, honra: 60 }, { idx: 3 }], 'bomba').motivo, 'honra');
@@ -191,14 +191,18 @@ test('matchmaking: janela que abre, chance de vitória, formatos e horário', ()
   assert.ok(R.combinam(1500, 0, 1570, 30)); assert.ok(!R.combinam(1500, 0, 1580, 30));
   perto(R.chanceVitoria(1500, 1500), 0.5, 1e-9); perto(R.chanceVitoria(1600, 1500), 0.64, 0.01);
   assert.ok(R.equilibrada(0.6, 0)); assert.ok(!R.equilibrada(0.68, 0)); assert.ok(R.equilibrada(0.68, 120));
-  assert.equal(R.tamanhoTime('bomba', 0), 5); assert.equal(R.tamanhoTime('bomba', 120), 4); assert.equal(R.tamanhoTime('bomba', 200), 3);
-  assert.equal(R.tamanhoTime('equipe', 0), 4); assert.equal(R.tamanhoTime('equipe', 90), 3); assert.equal(R.tamanhoTime('equipe', 150), 2);
+  // filas v2: Plante a Bomba é sempre 5x5 e a Batalha sempre 4x4, por mais que a espera seja longa (nunca 4x4/3x3 na Bomba)
+  for (const t of [0, 120, 200, 900]) { assert.equal(R.tamanhoTime('bomba', t), 5); assert.equal(R.tamanhoTime('batalha', t), 4); }
+  assert.equal(R.tamanhoTime('duelo1', 0), 0); assert.equal(R.tamanhoTime('equipe', 0), 0, 'Equipe saiu da ranqueada (virou casual)');
+  assert.deepEqual(R.FILAS, ['bomba', 'duelo1', 'duelo3', 'batalha']);
+  assert.ok(R.ehDuelo('duelo1') && R.ehDuelo('duelo3') && !R.ehDuelo('batalha') && !R.ehDuelo('duelo'));
   assert.equal(R.tctMinimo(10), 6); assert.equal(R.tctMinimo(60), 4);
   // 2027-01-04 é segunda-feira. 12h UTC = 9h em Brasília: fechada, abre às 19h (22h UTC)
-  const seg = R.horarioRanqueada('equipe', Date.UTC(2027, 0, 4, 12));
+  const seg = R.horarioRanqueada('batalha', Date.UTC(2027, 0, 4, 12));
   assert.equal(seg.aberta, false); assert.equal(seg.proxima, Date.UTC(2027, 0, 4, 22));
-  assert.ok(R.horarioRanqueada('equipe', Date.UTC(2027, 0, 4, 23)).aberta, '20h em Brasília');
-  assert.ok(R.horarioRanqueada('duelo', Date.UTC(2027, 0, 4, 12)).aberta, 'Duelo o dia todo');
+  assert.ok(R.horarioRanqueada('batalha', Date.UTC(2027, 0, 4, 23)).aberta, '20h em Brasília');
+  assert.ok(R.horarioRanqueada('duelo1', Date.UTC(2027, 0, 4, 12)).aberta, 'Duelo o dia todo');
+  assert.ok(R.horarioRanqueada('duelo3', Date.UTC(2027, 0, 4, 12)).aberta, 'Duelo 3ª pessoa o dia todo');
   assert.ok(R.horarioRanqueada('bomba', Date.UTC(2027, 0, 2, 18)).aberta, 'sábado 15h');
   // sábado 2h da manhã em Brasília → abre sábado 14h
   assert.equal(R.horarioRanqueada('bomba', Date.UTC(2027, 0, 2, 5)).proxima, Date.UTC(2027, 0, 2, 17));
@@ -238,7 +242,7 @@ test('anti-abuso: mesmo adversário, X1 suspeito, smurf', () => {
 const veterano = (pr, r = pr / 1.4 + 1000) => ({ mmr: { r, rd: 80, sigma: 0.06, partidas: 50 }, ranque: { ...R.ranqueNovo(), posRest: 0, pr, prMax: pr } });
 
 test('partida inteira: X1', () => {
-  const out = R.calcularPartida({ fila: 'duelo', vencedor: 'a', duracaoS: 200, jogadores: [{ id: 'a', time: 0, ...veterano(1000) }, { id: 'b', time: 1, ...veterano(1000) }] });
+  const out = R.calcularPartida({ fila: 'duelo1', vencedor: 'a', duracaoS: 200, jogadores: [{ id: 'a', time: 0, ...veterano(1000) }, { id: 'b', time: 1, ...veterano(1000) }] });
   const [a, b] = out.jogadores;
   assert.equal(a.resultado, 'v'); assert.equal(b.resultado, 'd');
   assert.equal(a.delta, 20); assert.equal(b.delta, -19);
@@ -250,7 +254,7 @@ test('partida inteira: X1', () => {
 test('partida inteira: posicionamento (5 partidas, elo "?" até o fim, sem bônus/proteção)', () => {
   let a = { mmr: R.notaNova(), ranque: R.ranqueNovo() }, b = { mmr: R.notaNova(), ranque: R.ranqueNovo() };
   for (let i = 0; i < 5; i++) {
-    const o = R.calcularPartida({ fila: 'duelo', vencedor: 'a', duracaoS: 200, jogadores: [{ id: 'a', time: 0, ...a }, { id: 'b', time: 1, ...b }] });
+    const o = R.calcularPartida({ fila: 'duelo1', vencedor: 'a', duracaoS: 200, jogadores: [{ id: 'a', time: 0, ...a }, { id: 'b', time: 1, ...b }] });
     a = o.jogadores[0]; b = o.jogadores[1];
     assert.equal(a.delta, 0);
     if (i < 4) assert.deepEqual(a.eventos, ['posicionamento']);
@@ -265,7 +269,7 @@ test('partida inteira: posicionamento (5 partidas, elo "?" até o fim, sem bônu
 test('partida inteira: Equipe com bônus, abandono e colegas de quem abandonou', () => {
   const j = (id, time, st, extra = {}) => ({ id, time, stats: st, ...veterano(1000), ...extra });
   const out = R.calcularPartida({
-    fila: 'equipe', vencedor: 'a', duracaoS: 480, jogadores: [
+    fila: 'batalha', vencedor: 'a', duracaoS: 480, jogadores: [
       j('a1', 0, { abates: 20, dano: 2000, mortes: 5 }), j('a2', 0, { abates: 5, dano: 500, mortes: 8 }),
       j('b1', 1, { abates: 18, dano: 1900, mortes: 6 }), j('b2', 1, { abates: 0, dano: 50, mortes: 3 }, { abandonou: true, abandonoCedo: true, abandonos7d: 2 }),
     ],
@@ -281,26 +285,31 @@ test('partida inteira: Equipe com bônus, abandono e colegas de quem abandonou',
 
 test('partida inteira: Todos contra todos (colocação) e mesmo adversário no X1', () => {
   const js = [10, 8, 8, 5, 3, 1].map((pontos, i) => ({ id: 'p' + i, pontos, ...veterano(1000) }));
-  const out = R.calcularPartida({ fila: 'duelo', modo: 'tct', duracaoS: 300, jogadores: js }).jogadores;
+  const out = R.calcularPartida({ fila: 'duelo1', modo: 'tct', duracaoS: 300, jogadores: js }).jogadores;
   assert.equal(out[0].delta, 20); assert.equal(out[5].delta, -19);
   assert.equal(out[1].colocacao, 2.5); assert.equal(out[1].delta, out[2].delta);
   assert.ok(out[0].mmr.r > out[3].mmr.r);
-  const x = R.calcularPartida({ fila: 'duelo', vencedor: 'a', duracaoS: 200, jogadores: [{ id: 'a', time: 0, mesmoAdv: 6, ...veterano(1000) }, { id: 'b', time: 1, mesmoAdv: 6, ...veterano(1000) }] }).jogadores;
+  const x = R.calcularPartida({ fila: 'duelo1', vencedor: 'a', duracaoS: 200, jogadores: [{ id: 'a', time: 0, mesmoAdv: 6, ...veterano(1000) }, { id: 'b', time: 1, mesmoAdv: 6, ...veterano(1000) }] }).jogadores;
   assert.equal(x[0].delta, 0); assert.equal(x[0].mmr.r, veterano(1000).mmr.r);
-  const y = R.calcularPartida({ fila: 'duelo', vencedor: 'a', duracaoS: 200, jogadores: [{ id: 'a', time: 0, mesmoAdv: 4, ...veterano(1000) }, { id: 'b', time: 1, mesmoAdv: 4, ...veterano(1000) }] }).jogadores;
+  const y = R.calcularPartida({ fila: 'duelo1', vencedor: 'a', duracaoS: 200, jogadores: [{ id: 'a', time: 0, mesmoAdv: 4, ...veterano(1000) }, { id: 'b', time: 1, mesmoAdv: 4, ...veterano(1000) }] }).jogadores;
   assert.equal(y[0].delta, 10);
-  const an = R.calcularPartida({ fila: 'duelo', vencedor: 'anulada', jogadores: [{ id: 'a', ...veterano(500) }, { id: 'b', ...veterano(500) }] });
+  const an = R.calcularPartida({ fila: 'duelo1', vencedor: 'anulada', jogadores: [{ id: 'a', ...veterano(500) }, { id: 'b', ...veterano(500) }] });
   assert.ok(an.anulada); assert.equal(an.jogadores[0].ranque.pr, 500);
 });
 
 test('validar relatório: recusa números impossíveis e partida curta', () => {
   const id = '11111111-2222-3333-4444-555555555555';
-  assert.deepEqual(R.validarRelatorio({ id, fila: 'duelo', vencedor: 'a', duracaoS: 120, jogadores: [{ id: 'a' }, { id: 'b' }] }), []);
-  assert.ok(R.validarRelatorio({ id, fila: 'duelo', vencedor: 'a', duracaoS: 20, jogadores: [{ id: 'a' }, { id: 'b' }] }).includes('curta'));
-  assert.deepEqual(R.validarRelatorio({ id, fila: 'duelo', vencedor: 'a', duracaoS: 20, jogadores: [{ id: 'a', abandonou: true }, { id: 'b' }] }), []);
+  assert.deepEqual(R.validarRelatorio({ id, fila: 'duelo1', vencedor: 'a', duracaoS: 120, jogadores: [{ id: 'a' }, { id: 'b' }] }), []);
+  assert.ok(R.validarRelatorio({ id, fila: 'duelo1', vencedor: 'a', duracaoS: 20, jogadores: [{ id: 'a' }, { id: 'b' }] }).includes('curta'));
+  assert.deepEqual(R.validarRelatorio({ id, fila: 'duelo1', vencedor: 'a', duracaoS: 20, jogadores: [{ id: 'a', abandonou: true }, { id: 'b' }] }), []);
   assert.ok(R.validarRelatorio({ id: 'x', fila: 'nada', vencedor: 'a', jogadores: [] }).length >= 3);
-  assert.ok(R.validarRelatorio({ id, fila: 'equipe', vencedor: 'a', duracaoS: 500, jogadores: [{ id: 'a', stats: { abates: -1 } }, { id: 'b' }] }).includes('stats:abates'));
-  assert.ok(R.validarRelatorio({ id, fila: 'equipe', vencedor: 'a', duracaoS: 500, jogadores: [{ id: 'a' }, { id: 'a' }] }).includes('jogador'));
+  assert.ok(R.validarRelatorio({ id, fila: 'batalha', vencedor: 'a', duracaoS: 500, jogadores: [{ id: 'a', stats: { abates: -1 } }, { id: 'b' }] }).includes('stats:abates'));
+  assert.ok(R.validarRelatorio({ id, fila: 'batalha', vencedor: 'a', duracaoS: 500, jogadores: [{ id: 'a' }, { id: 'a' }] }).includes('jogador'));
+  // filas v2: Duelo 3ª pessoa vale igual ao 1ª; Batalha precisa de 4 rodadas; as filas antigas (duelo/equipe) não valem mais
+  assert.deepEqual(R.validarRelatorio({ id, fila: 'duelo3', vencedor: 'b', duracaoS: 90, jogadores: [{ id: 'a' }, { id: 'b' }] }), []);
+  assert.ok(R.validarRelatorio({ id, fila: 'batalha', vencedor: 'a', rodadas: 3, jogadores: [{ id: 'a' }, { id: 'b' }] }).includes('curta'));
+  assert.deepEqual(R.validarRelatorio({ id, fila: 'batalha', vencedor: 'a', rodadas: 5, jogadores: [{ id: 'a' }, { id: 'b' }] }), []);
+  for (const f of ['duelo', 'equipe']) assert.ok(R.validarRelatorio({ id, fila: f, vencedor: 'a', duracaoS: 500, jogadores: [{ id: 'a' }, { id: 'b' }] }).includes('fila'));
 });
 
 test('simulação: jogador bom de verdade sai do Bronze e chega perto do lugar certo', () => {
@@ -311,7 +320,7 @@ test('simulação: jogador bom de verdade sai do Bronze e chega perto do lugar c
     n++;
     const opR = (me.ranque.posRest > 0 ? me.mmr.r : me.ranque.pr / 1.4 + 1000);
     const vence = rand() < R.chanceVitoria(1750, opR);
-    const o = R.calcularPartida({ fila: 'duelo', vencedor: vence ? 'a' : 'b', duracaoS: 200, jogadores: [{ id: 'me', time: 0, ...me }, { id: 'op', time: 1, mmr: { r: opR, rd: 80 }, ranque: { ...R.ranqueNovo(), posRest: 0, pr: 500 } }] });
+    const o = R.calcularPartida({ fila: 'duelo1', vencedor: vence ? 'a' : 'b', duracaoS: 200, jogadores: [{ id: 'me', time: 0, ...me }, { id: 'op', time: 1, mmr: { r: opR, rd: 80 }, ranque: { ...R.ranqueNovo(), posRest: 0, pr: 500 } }] });
     me = o.jogadores[0];
   }
   assert.ok(me.mmr.r > 1650 && me.mmr.r < 1850, 'nota perto de 1750: ' + me.mmr.r);

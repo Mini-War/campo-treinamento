@@ -40,7 +40,7 @@ async function abrir(url) {
 }
 /** modo em que o mapa existe */
 async function modoDe(p, map) {
-  return p.evaluate(map => { const E = window.__exp; if (E.SUBMAPS[map]) return 'x1'; return ['tdm', 'bomba', 'mmb', ...E.MODES].find(md => (E.MODEMAPS[md] || E.FREEMAPS).includes(map)) || 'tdm'; }, map);
+  return p.evaluate(map => { const E = window.__exp; if (E.SUBMAPS[map]) return ({ tct: 'ffa6', bat: 'batalha' })[E.SUBMAPS[map].k] || 'x1'; return ['tdm', 'bomba', 'mmb', ...E.MODES].find(md => (E.MODEMAPS[md] || E.FREEMAPS).includes(map)) || 'tdm'; }, map);
 }
 /** monta o mapa e espera as caixas pararem de mudar (modelos .glb chegam aos poucos; no X1 as barreiras fecham depois) */
 async function montar(p, map, mode, bots) {

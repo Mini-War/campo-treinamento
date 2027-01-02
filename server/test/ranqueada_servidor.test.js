@@ -37,7 +37,7 @@ function controlar(ws, atirar) {
 
 test('protocolo: o cliente não consegue mandar resultado, placar ou abate', () => {
   for (const t of ['rk_resultado', 'rk_fim', 'rk_placar', 'rk_venci', 'kill']) assert.equal(parseClientText(JSON.stringify({ t })).ok, false, t);
-  assert.equal(parseClientText(JSON.stringify({ t: 'rk_fila', filas: 'duelo', pontos: 99 })).ok, false, 'campo a mais é recusado');
+  assert.equal(parseClientText(JSON.stringify({ t: 'rk_fila', filas: 'duelo1', pontos: 99 })).ok, false, 'campo a mais é recusado');
   assert.equal(parseClientText(JSON.stringify({ t: 'rk_aceitar', id: 'x', ok: true })).ok, true);
 });
 
@@ -46,7 +46,7 @@ test('servidor sem RANQUE_URL e sem RK_TESTE: ranqueada desligada responde "em b
   const port = await srv.listen(0, '127.0.0.1');
   try {
     const a = await jogador(port, 'a');
-    a.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo' }));
+    a.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo1' }));
     assert.equal((await until(() => last(a, 'rk_erro'))).code, 'em_breve');
     a.close();
   } finally { await srv.close('test'); }
@@ -60,9 +60,9 @@ test('X1 ranqueado de ponta a ponta: fila, aceitar, partida decidida pelo servid
     const a = await jogador(port, 'Ana'), b = await jogador(port, 'Beto');
     a.send(JSON.stringify({ t: 'rk_estado' }));
     const est = await until(() => last(a, 'rk_estado'));
-    assert.equal(est.filas.duelo.pr, 990, 'modo de teste: conta já posicionada em Platina I, 90 PR');
-    a.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo,equipe', modos: 'x1', aparelho: 'aparelho-a' }));
-    b.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo', modos: 'x1', aparelho: 'aparelho-b' }));
+    assert.equal(est.filas.duelo1.pr, 990, 'modo de teste: conta já posicionada em Platina I, 90 PR');
+    a.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo1,batalha', modos: 'x1', aparelho: 'aparelho-a' }));
+    b.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo1', modos: 'x1', aparelho: 'aparelho-b' }));
     const achouA = await until(() => last(a, 'rk_achou')), achouB = await until(() => last(b, 'rk_achou'));
     assert.equal(achouA.id, achouB.id); assert.equal(achouA.modo, 'x1'); assert.ok(achouA.prazo >= 14);
     a.send(JSON.stringify({ t: 'rk_aceitar', id: achouA.id, ok: true }));
@@ -87,7 +87,7 @@ test('X1 ranqueado de ponta a ponta: fila, aceitar, partida decidida pelo servid
     assert.equal(ra.placar[Object.keys(ra.placar).find(k => ra.placar[k] === 5)], 5);
     // o banco guardou o novo PR
     a.send(JSON.stringify({ t: 'rk_estado' }));
-    await until(() => { const e = last(a, 'rk_estado'); return e && e.filas.duelo.pr === ra.voce.prDepois; });
+    await until(() => { const e = last(a, 'rk_estado'); return e && e.filas.duelo1.pr === ra.voce.prDepois; });
     a.close(); b.close();
   } finally { for (const p of paradas) p(); await srv.close('test'); }
 });
@@ -97,13 +97,13 @@ test('recusar a partida: quem recusou fica punido; o outro volta para a fila', {
   const port = await srv.listen(0, '127.0.0.1');
   try {
     const a = await jogador(port, 'a'), b = await jogador(port, 'b');
-    a.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo', aparelho: 'x' })); b.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo', aparelho: 'y' }));
+    a.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo1', aparelho: 'x' })); b.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo1', aparelho: 'y' }));
     const p = await until(() => last(a, 'rk_achou'));
     b.send(JSON.stringify({ t: 'rk_aceitar', id: p.id, ok: false }));
     const ca = await until(() => last(a, 'rk_cancelada')), cb = await until(() => last(b, 'rk_cancelada'));
     assert.equal(ca.volta, true); assert.equal(cb.voce, true);
     assert.equal((await until(() => last(b, 'rk_erro'))).minutos, 2);
-    b.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo' }));
+    b.send(JSON.stringify({ t: 'rk_fila', filas: 'duelo1' }));
     assert.equal((await until(() => [...b.q].reverse().find(m => m.t === 'rk_erro' && m.code === 'punido'))).code, 'punido');
     a.send(JSON.stringify({ t: 'rk_sair' }));
     await until(() => last(a, 'rk_saiu'));

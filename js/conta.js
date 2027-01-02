@@ -94,6 +94,9 @@
     if (f.equipado) P.eq = Object.assign({ wing: '', hat: '', sword: 'ciano', perks: ['', ''], gsk: {} }, f.equipado);
     if (f.avatar) P.av = f.avatar;
     if (f.nome && f.nome !== 'Jogador') G.S.name = f.nome;
+    // boas-vindas (0008): conta que já recebeu o presente não vê o questionário de novo; prêmio do tutorial só uma vez
+    if (f.boas_vindas_em) { if (!G.S.bv || typeof G.S.bv !== 'object') G.S.bv = {}; G.S.bv.ok = 1 }
+    if (f.tutorial_em) { if (!G.S.tut || typeof G.S.tut !== 'object') G.S.tut = {}; G.S.tut.premio = 1 }
     if (P.daily) for (const m of st.missoes || []) if (m.dia === iso(P.daily.day)) {
       if (m.vaga === 9) P.daily.bonus = true; else if (P.daily.list[m.vaga]) P.daily.list[m.vaga].claimed = true;
     }
@@ -121,6 +124,7 @@
     return { lvl: P.lvl, xp: P.xp, gold: P.gold, dia: P.dia, games: P.games, wins: P.wins, kills: P.kills, itens: it, eq: P.eq };
   }
 
+  const semFuncao = err => err.code === 'PGRST202' || err.code === '42883' || /could not find the function|schema cache|does not exist/i.test(err.message || '');
   // pacote da loja (coleção com desconto). Precisa do 0006_pacotes.sql no Supabase. Se ele ainda não foi colado,
   // compra item por item pelo preço normal (o servidor cobra o preço cheio e o saldo do jogo é corrigido pelo servidor).
   async function comprarPacote(d) {
@@ -147,8 +151,9 @@
       const loc = primeira ? null : { eq: JSON.parse(JSON.stringify(P.eq)), nome: S.name, av: P.av || '' };
       const eqMudou = loc && JSON.stringify(loc.eq) !== ult.eq, nomeMudou = loc && (loc.nome !== ult.nome || loc.av !== ult.av);
       // 1. manda a fila, um por vez, na ordem
+      const pular = new Set();                    // eventos que esperam uma migração nova (ficam na fila para a próxima vez)
       for (; ;) {
-        const f = fila(), e = f.find(x => x.uid === uid); if (!e) break;
+        const f = fila(), e = f.find(x => x.uid === uid && !pular.has(x.id)); if (!e) break;
         try {
           const d = e.d;
           if (e.t === 'partida') st = await rpc('mw_partida', { p: { id: e.id, vitoria: d.vitoria, abates: d.abates, extra: d.extra, modo: d.modo } });
@@ -156,7 +161,13 @@
           else if (e.t === 'pacote') st = await comprarPacote(d);
           else if (e.t === 'missao') st = await rpc('mw_missao', { dia: iso(d.dia), vaga: d.vaga, xp: d.xp, ouro: d.ouro });
           else if (e.t === 'bonus') st = await rpc('mw_missao', { dia: iso(d.dia), vaga: 9 });
-        } catch (err) { if (!err.servidor) throw err; corrigir = true; console.warn('[conta] recusado:', e.t, err.message) }
+          // presente do questionário e prêmio do tutorial (precisam do 0008_boas_vindas.sql)
+          else if (e.t === 'boasvindas') st = await rpc('mw_boas_vindas', { itens: d.itens || [], respostas: d.resp || {} });
+          else if (e.t === 'tutorial') st = await rpc('mw_tutorial', { so_marcar: !!d.so_marcar });
+        } catch (err) {
+          if (semFuncao(err)) { pular.add(e.id); console.warn('[conta] falta colar a migração de', e.t, '(fica na fila)'); continue }
+          if (!err.servidor) throw err; corrigir = true; console.warn('[conta] recusado:', e.t, err.message)
+        }
         L.set('mw_fila', fila().filter(x => x.id !== e.id));
       }
       // 2. primeira vez nesta conta: leva o progresso do aparelho; depois, a nuvem manda
@@ -164,6 +175,12 @@
         st = await rpc('mw_estado'); const antes = L.get('mw_conta_uid', '');
         if (!st.perfil.importado_em && (antes === '' || antes === uid)) {
           st = await rpc('mw_importar', { p: exportar() });
+          // presente e prêmio do tutorial recebidos no aparelho: o servidor anota (uma vez por conta); itens já vieram na importação
+          try {
+            const S0 = window.__mw.S, bv = S0.bv, tu = S0.tut;
+            if (bv && bv.ok && Array.isArray(bv.itens) && bv.itens.length && !st.perfil.boas_vindas_em) st = await rpc('mw_boas_vindas', { itens: bv.itens.map(x => ({ tipo: x[0], item: x[1] })), respostas: bv.r || {} });
+            if (tu && tu.premio && !st.perfil.tutorial_em) st = await rpc('mw_tutorial', { so_marcar: true });
+          } catch (e) { if (!semFuncao(e) && !e.servidor) throw e }
           const S = window.__mw.S; if (st.perfil.nome === 'Jogador' && S.name && S.name !== 'Jogador') try { st = await rpc('mw_nome', { nome: S.name, avatar: window.__mw.P.av || '' }) } catch (e) { }
         }
         L.set('mw_conta_uid', uid);

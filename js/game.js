@@ -1271,20 +1271,20 @@ function buildCampo(){
   SPAWNS=[{x:-24,y:0,z:0}];TSPAWNS=[[{x:-24,y:0,z:0}],[{x:-24,y:0,z:0}]];
 }
 function campoKeys(){const k={cbAdd:'dumAdd',cbAlly:'dumAlly',cbDel:'dumDel',cbW:'shop',cbI:'campoItems',cbW2:'shop',cbI2:'campoItems',cbCfg:'campoCfg'};for(const id in k){const kb=document.querySelector('#'+id+' kbd');if(kb)kb.textContent=keyName(KEYB(k[id]))}}
-function startCampo(){
+function startCampo(tut){
   for(const o of IOBJ.slice())killObj(o);for(const d of IDROPS)world.remove(d.g);IDROPS.length=0;PORTALS=null;clearPairs();droneEnd();tabClose();
   if(mode==='mp')netClose();clearInput();resetCommon();mode='local';paused=false;
   G=Object.assign(copy(DEF_CFG),{mode:'campo',map:'campo',inf:true,gren:true,fly:false,limit:0,time:0,size:1,bots:0,fill:0});teamStyle(false);me.joined=false;ZR.n=1;ZR.phase='play';ZR.atk=0;prepT=0;
   me.name=S.name;me.id='me';buildCampo();SKIPNAV=false;matchT=0;$('board').style.display='none';document.body.classList.remove('zmode','bmode');document.body.classList.add('campo');
   setTeam(me,S.campoSide==='b'?1:0);me.money=99999;me.cls=S.cls;me.inv=[];me.pack=[];me.use=null;me.roundDead=false;spawnMe();me.yaw=-Math.PI/2;
-  campoKeys();banner('Campo de treino',keyName(KEYB('dumAdd'))+': colocar boneco · '+keyName(KEYB('dumDel'))+': remover · '+keyName(KEYB('shop'))+': armas · '+keyName(KEYB('campoItems'))+': itens (no treino não gastam)',4);itemHud();openLoad('campo')}
+  campoKeys();if(tut)return;banner('Campo de treino',keyName(KEYB('dumAdd'))+': colocar boneco · '+keyName(KEYB('dumDel'))+': remover · '+keyName(KEYB('shop'))+': armas · '+keyName(KEYB('campoItems'))+': itens (no treino não gastam)',4);itemHud();openLoad('campo')}
 // coloca um boneco onde a mira aponta
-function dummyAdd(ally){if(G.mode!=='campo')return;const h=cast(camPos,camDir,1,me);let p=h.p.clone();if(h.t>60)p=camPos.clone().addScaledVector(camDir,60);p.addScaledVector(camDir,-.6);
+function dummyAdd(ally,at){if(G.mode!=='campo')return;let p;if(at)p=new T.Vector3(at.x,1,at.z);else{const h=cast(camPos,camDir,1,me);p=h.p.clone();if(h.t>60)p=camPos.clone().addScaledVector(camDir,60);p.addScaledVector(camDir,-.6)}
   const gy=groundAt(p.x,p.z,p.y+1,.3);p.y=gy;if(blockedAt(p.x,p.z,gy,.3)){sub('Não cabe um boneco aí',1.2);return}
   const f=addBot(ally?me.team:1-me.team);f.dummy=true;f.ally=!!ally;f.name=ally?'Aliado':'Boneco';f.money=0;spawnFighter(f,{x:p.x,y:gy,z:p.z});f.pos.set(p.x,gy,p.z);f.yaw=Math.atan2(-(me.pos.x-p.x),-(me.pos.z-p.z));f.hp=ally?(S.allyHp||40):100;f.maxHp=100;f.stance=S.dumCr?1:0;f.protect=0;f.dumTot=0;f.dumN=0;f.dumT=0;
   dumGear(f);
   const c=document.createElement('canvas');c.width=256;c.height=96;f.dumCv=c;f.dumLbl=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));f.dumLbl.scale.set(3,1.12,1);f.dumLbl.renderOrder=998;scene.add(f.dumLbl);dummyLabel(f);
-  if(f.label)f.label.visible=false;sfx.pick();sub((ally?'Aliado colocado (com 40 de vida, para testar cura)':'Boneco colocado')+' ('+fighters.filter(o=>o.dummy).length+')',1.6)}
+  if(f.label)f.label.visible=false;if(at)return f;sfx.pick();sub((ally?'Aliado colocado (com 40 de vida, para testar cura)':'Boneco colocado')+' ('+fighters.filter(o=>o.dummy).length+')',1.6)}
 // troca de lado no campo (alien <-> soldado), mantendo o lugar e a direção
 function campoSwap(){if(G.mode!=='campo')return;S.campoSide=S.campoSide==='b'?'r':'b';save();if(me.use)endUse(me);
   const p=me.pos.clone(),y=me.yaw,pt=me.pitch;setTeam(me,S.campoSide==='b'?1:0);spawnMe();me.pos.copy(p);me.yaw=y;if(pt!=null)me.pitch=pt;
@@ -6957,7 +6957,8 @@ function addXP(n){
 // efeitos das habilidades equipadas (personagens são só visual)
 function myFx(){
   const fx={hp:0,spd:1,rel:1,jump:1,regen:1,dmg:1,mel:1,immune:0,nade:0,armor:0,fuel:1,spr:1};   // o personagem não dá bônus (só visual): só as habilidades equipadas
-  for(const k of P.eq.perks){const t=P.own.perks[k];if(t==null||!PERKS[k])continue;const v=PERKS[k].lv[t];
+  const tp=window.MWTut&&MWTut.on&&MWTut.perk;   // tutorial: habilidade de teste (Comum), só enquanto o tutorial roda
+  for(const k of tp&&PERKS[tp]?[tp]:P.eq.perks){const t=tp&&k===tp?0:P.own.perks[k];if(t==null||!PERKS[k])continue;const v=PERKS[k].lv[t];
     if(k==='velo')fx.spd*=1+v;else if(k==='vida')fx.hp+=v;else if(k==='recarga')fx.rel*=v;else if(k==='pulo')fx.jump*=v;else if(k==='regen')fx.regen*=v;else if(k==='mira')fx.spr*=v;else if(k==='gran')fx.nade+=v}
   return fx;
 }
@@ -7535,7 +7536,7 @@ function renderSlots(){
     b.textContent=s==='mel'?(MELEE[me.mel]||MELEE.sword).name:s==='sec'?WEAP[me.sec].name:isShield(me.main)?SHIELDS[me.main].name:WEAP[mainGun(me)].name;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(canPlay())swapWeapon(me,s)});el.append(b)}
 }
-function toMenu(){if(window.EfAbate)EfAbate.reset();endMatch.tk=(endMatch.tk||0)+1;if(RP.on)stopReplay();edExit();
+function toMenu(){if(window.EfAbate)EfAbate.reset();if(window.MWTut&&MWTut.on)MWTut.onMenu();endMatch.tk=(endMatch.tk||0)+1;if(RP.on)stopReplay();edExit();
   if(mode==='mp')netClose();
   clearInput();resetCommon();mode=null;paused=false;unlock();document.body.classList.remove('zmode');LOBBY=false;prepT=0;lobbyJoin=false;if(MM.big)toggleBigMap();if(me.zombie)setZombie(me,false);
   G={mode:'training',inf:false,gren:true,fly:true,limit:0,time:0}; // igual ao começo: senão o menu continua "no modo da partida" (ex.: só armas do Plante a Bomba)
@@ -7852,7 +7853,7 @@ $('mm').addEventListener('pointerdown',e=>{if(editing||!mode)return;e.preventDef
 $('mm').addEventListener('pointerup',e=>{if(editing||!mode)return;e.stopPropagation();if(MM.hold){clearTimeout(MM.hold);MM.hold=null;MM.far=!MM.far}});
 $('mm').addEventListener('pointercancel',()=>{clearTimeout(MM.hold);MM.hold=null});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode&&!overlayOpen())openCfg()});
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='editor'){if(!$('edInv').classList.contains('show')&&!$('edMenu').classList.contains('show')){$('edMenuName').value=ED3.data.name;$('edMenu').classList.add('show')}return}if(!document.pointerLockElement&&mode&&!isTouch&&!overlayOpen()&&!document.getElementById('tabOv')&&!(window.SOCIAL&&SOCIAL.busy())&&!document.querySelector('#campoBar button:hover')&&me.alive)openCfg()});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='editor'){if(!$('edInv').classList.contains('show')&&!$('edMenu').classList.contains('show')){$('edMenuName').value=ED3.data.name;$('edMenu').classList.add('show')}return}if(!document.pointerLockElement&&mode&&!isTouch&&!overlayOpen()&&!document.getElementById('tabOv')&&!(window.SOCIAL&&SOCIAL.busy())&&!document.querySelector('#campoBar button:hover')&&!(window.MWTut&&MWTut.busy)&&me.alive)openCfg()});
 
 /* =================== entrada =================== */
 const ptr=new Map();
@@ -7865,6 +7866,7 @@ const FL={hold:false,yaw:0,pitch:0,moved:0,front:false,view(){return this.hold||
 function flDown(){FL.hold=true;FL.moved=0}
 function flUp(){FL.hold=false;if(FL.moved<12){FL.front=!FL.front;sub(FL.front?'Câmera de frente (toque de novo para voltar)':'Câmera normal',1.2)}FL.yaw=0;FL.pitch=0}
 function act(a,down){
+  if(window.MWTut&&MWTut.on)MWTut.act(a,down);
   if(a==='freelook'){if(down)flDown();else flUp();return}
   if(a==='inspect'){if(down&&mode&&canPlay())inspToggle();return}
   if(mode&&mode!=='editor'){if(me.invis>0&&down&&a!=='item')me.invis=0;
@@ -8554,7 +8556,7 @@ function loop(now){
   if(RP.on){replayTick(dt);for(const f of fighters)poseHero(f,dt);for(const tr of tracers)if(tr.life>0){tr.life-=dt;tr.m.material.opacity=Math.max(0,tr.life/tr.max);if(tr.life<=0)tr.m.visible=false}for(const q of parts)if(q.life>0){q.life-=dt;q.v.y-=14*dt;q.m.position.addScaledVector(q.v,dt);if(q.life<=0)q.m.visible=false}for(const b of booms)if(b.life>0){b.life-=dt;const kk=1-b.life/.45;b.m.scale.setScalar(.5+kk*5.5);b.m.material.opacity=Math.max(0,1-kk);if(b.life<=0)b.m.visible=false}renderer.render(scene,camera);requestAnimationFrame(loop);return}
   if(mode==='editor'){if(!$('edMenu').classList.contains('show')&&!$('edInv').classList.contains('show'))edTick(dt);visuals(dt,now/1000);renderer.render(scene,camera);requestAnimationFrame(loop);return}
   const P=PERF,t0=performance.now();imScan(t0);lodTick();
-  if(mode&&(!paused||mode==='mp')&&!window.__freeze)update(dt);
+  if(mode&&(!paused||mode==='mp')&&!window.__freeze)update(dt);if(window.MWTut&&MWTut.on)MWTut.tick(dt);
   const t1=performance.now();visuals(dt,now/1000);const t2=performance.now();hud();if(window.SOCIAL)SOCIAL.frame(dt);const t3=performance.now();
   const fcam=window.EfAbate?EfAbate.frame(dt,camera):false;
   renderer.render(scene,camera);if(!fcam)fp2Render();const t4=performance.now();
@@ -8575,4 +8577,9 @@ window.__ish=(f,o,d)=>itemShot(f,o,d);window.__boom=(p,o)=>explode(p,o);window._
 window.__soc={T,me,get fighters(){return fighters},NET,SPEC,CHARS,get scene(){return scene},get camera(){return camera},get mode(){return mode},get G(){return G},get S(){return S},get P(){return P},get time(){return time},get isTouch(){return isTouch},get keyWait(){return KEYWAIT},get paused(){return paused},
   save,teamMode,enemyOf,seeLos,netSend,fighterById,remoteOf,isAuthority,overlayOpen,unlock,lockMouse,clearInput,KEYB,keyName,avEl,avSrc,str,num,sfx};
 if(window.SOCIAL&&SOCIAL.init)SOCIAL.init(window.__soc);
+// ponte para js/tutorial.js (tutorial da primeira vez, questionário de boas-vindas e presente de itens)
+window.__tut={T,me,get fighters(){return fighters},get G(){return G},get mode(){return mode},get S(){return S},get P(){return P},get time(){return time},get isTouch(){return isTouch},get paused(){return paused},set paused(v){paused=!!v},
+  get scene(){return scene},get camera(){return camera},get grenades(){return grenades},get world(){return world},press,stick,keys,
+  save,sub,banner,show,hideAll,overlayOpen,lockMouse,unlock,clearInput,KEYB,keyName,startCampo,toMenu,dummyAdd,addBot,removeFighter,spawnFighter,respawnMe,openCampoItems,itemHud,equip,swapWeapon,
+  lojaItens,lojaTem,RARITY,RAR_ORD,GSK,WINGS,HATS,SWORDS,COSX,WEAP,PERKS,TIERS,TIER_PRICE,gskFits,mwEv,addXP,renderTop,sfx,gskEquip,myCos,applyFx,openCfg:()=>openCfg(),startGesture,initAudio:()=>initAudio(),nadeN:f=>nadeN(f)};
 }

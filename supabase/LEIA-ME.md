@@ -21,6 +21,7 @@ No painel: **SQL Editor → New query**. Para cada arquivo abaixo, abra no GitHu
 5. `supabase/migrations/0005_skins_arma.sql` — skins de arma.
 6. `supabase/migrations/0006_pacotes.sql` — pacotes da loja.
 7. `supabase/migrations/0007_economia.sql` — economia nova: habilidades só com ouro, personagens de nível também com diamantes, bônus de ouro nas missões, ranqueada no nível 10.
+8. `supabase/migrations/0008_boas_vindas.sql` — presente de boas-vindas do questionário (4 itens, uma vez por conta) e prêmio do tutorial.
 
 Deve aparecer "Success. No rows returned". Se aparecer erro, mande a foto do erro.
 

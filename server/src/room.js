@@ -2,10 +2,12 @@
 // Uma sala (partida). O servidor é a autoridade: ele move os jogadores a partir das entradas,
 // decide tiros/acertos/dano, e manda a cada jogador só o que ele pode ver.
 import { BTN, EFLAG, quantize, diffMask, encodeSnapshot } from '../../shared/protocol.js';
-import { stepPlayer, newPlayerState, eyeOf, aimDir, visPoints, MOVE } from '../../shared/sim/player.js';
+import PLAYER from '../../shared/sim/player.js';
 import ARMAS from '../../shared/armas.js';
 import TIRO from '../../shared/sim/tiro.js';
-import { WEAP, weaponIndex, penOf } from './data.js';
+import { WEAP, WEAPON_IDS, weaponIndex, penOf } from './data.js';
+
+const { stepPlayer, newPlayerState, eyeOf, aimDir, visPoints, MOVE } = PLAYER;
 import { AntiCheat } from './anticheat.js';
 
 export const MODE_RULES = Object.freeze({
@@ -18,10 +20,16 @@ export const MODE_RULES = Object.freeze({
 });
 
 const HISTORY = 32;          // passos guardados para voltar no tempo (~1 s a 30/s)
-const MAX_REWIND_MS = 250;   // no máximo volta 250 ms (jogador com ping muito alto leva desvantagem, não o alvo)
+const MAX_REWIND_MS = 350;   // no máximo volta 350 ms = 100 ms de interpolação do jogo + até ~200 ms de ping + folga da fila (ping maior leva desvantagem, não o alvo)
 const VIS_GRACE_S = .5;      // continua mandando o inimigo por 0,5 s depois de sumir da vista (evita piscar)
 const VIS_MAX_DIST = 160;
-const MAX_QUEUE = 8;         // entradas guardadas por jogador
+const MAX_QUEUE = 12;        // entradas guardadas por jogador
+const CREDIT_TICK = 1.02;    // cada passo libera ~1 entrada (2% de folga para o relógio do celular); acelerar o jogo não adianta
+const CREDIT_MAX = 4;
+const STARVE_TICKS = 6;      // sem entrada por 0,2 s (travou/caiu): o servidor segue a gravidade sozinho
+const SWAP_S = .2;           // trocar de arma (o jogo leva 0,35-0,5 s; o servidor é um pouco mais tolerante)
+// modos com o "tiro do Plante a Bomba" (o mesmo bombStyle() do jogo): espalhamento e pulo diferentes
+const BOMB_STYLE = ['bomba', 'mmb', 'x1', 'ffa6'];
 const RESPAWN_S = 3;
 const COUNTDOWN_S = 5;
 const RESULTS_S = 10;
@@ -47,6 +55,11 @@ export class Room {
     this.matchSeconds = this.rk ? this.rk.seconds : (o.matchSeconds ?? 600);
     this.rkStats = new Map(); this.rkFora = new Map(); this.rkAband = new Map(); this.rkFim = null; this.rkProrrog = 0; this.rkJogou = 0;
     this.snapshotEvery = o.snapshotEvery || 1; this.visEvery = o.visEvery || 3;
+    // fotos por segundo (ex.: 20 com 30 passos/s): manda quando muda o "quadro" de 1/snapRate s
+    this.snapRate = o.snapRate || 0;
+    this.bombStyle = BOMB_STYLE.includes(o.mode);
+    this.moveOpt = { jumpMul: this.bombStyle ? MOVE.bombJump : 1 };
+    this.freeWeapons = o.freeWeapons ?? true;   // X1/Todos contra todos e as salas do servidor: qualquer arma de bala, grátis
     this.rng = o.rng || Math.random;
     this.tick = 0; this.time = 0;
     this.state = 'waiting'; this.stateT = 0; this.timeLeft = 0;
@@ -74,15 +87,17 @@ export class Room {
     if (this.rk && this.rules.teams) team = /** @type {number} */ (this.rk.time.get(p.userId));
     else if (this.rules.teams) { const n = [0, 0]; for (const q of this.players.values()) n[q.team]++; team = n[0] <= n[1] ? 0 : 1; } else team = id;
     Object.assign(p, {
-      id, team, room: this, st: newPlayerState(), inputs: [], lastInput: null, lastSeq: -1, lastButtons: 0,
+      id, team, room: this, st: newPlayerState(), inputs: [], lastInput: null, lastSeq: -1, doneSeq: -1, lastButtons: 0,
       hp: 100, armor: 0, helmet: false, weapon: p.weapon && WEAP[p.weapon] ? p.weapon : 'rifle', mag: 0, reloadT: 0, fireCd: 0, burstN: 0,
       deadT: 0, kills: 0, deaths: 0, dano: 0, baselines: new Map(), ackTick: 0, visUntil: new Map(), visible: new Set(),
-      ac: p.ac || new AntiCheat(p), floodT: 0,
+      ac: p.ac || new AntiCheat(p), floodT: 0, credit: 2, starve: 0, mags: new Map(), sf: { spray: 0, lastShot: -9 },
     });
     p.mag = WEAP[p.weapon].mag || 30;
     if (this.rk) { const v = this.rkStats.get(p.userId); if (v) { p.kills = v.kills; p.deaths = v.deaths; p.dano = v.dano; } this.rkFora.delete(p.userId); p.rkTime = this.rk.time.get(p.userId); }
     this.players.set(id, p);
     this.spawn(p);
+    // voltou depois de cair (ranqueada, até 90 s): continua onde estava, com a vida que tinha (sair não cura nem teletransporta)
+    if (this.rk) { const v = this.rkStats.get(p.userId); if (v && v.st && v.st.alive && this.state === 'playing') { Object.assign(p.st, v.st); p.hp = v.hp; if (WEAP[v.weapon]) { p.weapon = v.weapon; p.mag = v.mag; } } }
     p.send(JSON.stringify({ t: 'joined', room: this.id, code: this.code, mode: this.mode, map: this.map, you: id, team, tick: this.tick, tickRate: this.tickRate, st: this.state }));
     this.broadcast({ t: 'roster', l: this.roster() });
     if (this.state === 'waiting' && this.players.size >= this.rules.min) this.setState('countdown');
@@ -92,22 +107,39 @@ export class Room {
   remove(p) {
     if (!this.players.delete(p.id)) return;
     p.room = null;
-    if (this.rk) { this.rkStats.set(p.userId, { kills: p.kills, deaths: p.deaths, dano: p.dano, name: p.name }); if (!this.rkFim) this.rkFora.set(p.userId, this.time); }
+    if (this.rk) { this.rkStats.set(p.userId, { kills: p.kills, deaths: p.deaths, dano: p.dano, name: p.name, st: { ...p.st }, hp: p.hp, weapon: p.weapon, mag: p.mag }); if (!this.rkFim) this.rkFora.set(p.userId, this.time); }
     this.broadcast({ t: 'roster', l: this.roster() });
     if (this.rk) { if (this.players.size === 0) this.emptySince = Date.now(); return; }
     if (this.players.size === 0) { this.emptySince = Date.now(); this.setState('waiting'); }
     else if (this.players.size < this.rules.min && this.state === 'countdown') this.setState('waiting');
   }
 
-  roster() { return [...this.players.values()].map(p => ({ id: p.id, n: p.name, tm: p.team, k: p.kills, d: p.deaths, g: p.guest ? 1 : 0 })); }
+  roster() { return [...this.players.values()].map(p => ({ id: p.id, n: p.name, tm: p.team, k: p.kills, d: p.deaths, g: p.guest ? 1 : 0, ...(p.ch ? { ch: p.ch } : {}) })); }
 
   spawn(p) {
     const w = this.world, tm = this.rk ? p.rkTime : p.team;   // ranqueada: cada lado nasce sempre no seu canto
-    const list = (this.rules.teams || this.rk) && w.tspawns[tm] && w.tspawns[tm].length ? w.tspawns[tm] : w.spawns;
-    const s = list[Math.floor(this.rng() * list.length)] || { x: 0, y: 0, z: 0 };
-    const st = p.st; st.x = s.x + (this.rng() - .5) * 1.5; st.y = s.y || 0; st.z = s.z + (this.rng() - .5) * 1.5; st.vy = 0; st.alive = true; st.ground = false;
+    let s, jit = 1.5;
+    if (!this.rules.teams && w.area && w.spawns.length > 1) { s = this.arenaSpawn(p); jit = 0; }   // X1 / Todos contra todos: longe e fora da vista
+    else {
+      const list = (this.rules.teams || this.rk) && w.tspawns[tm] && w.tspawns[tm].length ? w.tspawns[tm] : w.spawns;
+      s = list[Math.floor(this.rng() * list.length)] || { x: 0, y: 0, z: 0 };
+    }
+    const st = p.st; st.x = s.x + (this.rng() - .5) * jit; st.y = s.y || 0; st.z = s.z + (this.rng() - .5) * jit; st.vy = 0; st.alive = true; st.ground = false;
+    p.credit = 2; p.starve = 0; p.sf.spray = 0;
     st.y = Math.max(st.y, w.groundAt(st.x, st.z, st.y + 2, MOVE.footR));
-    p.hp = 100; p.reloadT = 0; p.fireCd = 0; p.mag = (WEAP[p.weapon] || WEAP.rifle).mag || 30; p.deadT = 0;
+    p.hp = 100; p.reloadT = 0; p.fireCd = 0; p.mag = (WEAP[p.weapon] || WEAP.rifle).mag || 30; p.deadT = 0; p.mags.clear();
+  }
+
+  /** o mesmo pickSpawn() do jogo no X1: o ponto mais longe dos inimigos vivos, e nunca à vista deles (sorteia entre os 2 melhores) */
+  arenaSpawn(p) {
+    const w = this.world, others = [...this.players.values()].filter(o => o !== p && o.st.alive && this.enemies(p, o));
+    if (!others.length) return w.spawns[Math.floor(this.rng() * w.spawns.length)];
+    const sc = w.spawns.map(sp => {
+      const e = { x: sp.x, y: (sp.y || 0) + 1.5, z: sp.z }; let md = 1e9, seen = false;
+      for (const o of others) { const d = Math.hypot(sp.x - o.st.x, ((sp.y || 0) - o.st.y) * 1.5, sp.z - o.st.z); md = Math.min(md, d); if (!seen && w.los(e, { x: o.st.x, y: o.st.y + 1.5, z: o.st.z })) seen = true; }
+      return { sp, s: Math.min(md, 70) - (seen ? 100 : 0) };
+    }).sort((a, b) => b.s - a.s);
+    return sc[Math.floor(this.rng() * Math.min(2, sc.length))].sp;
   }
 
   setState(s) {
@@ -132,16 +164,23 @@ export class Room {
     this.lifecycle();
     const hist = new Map();
     for (const p of this.players.values()) {
-      // até 2 entradas por passo (para pôr em dia quem atrasou); mais que isso é descartado aos poucos
-      let n = Math.min(2, p.inputs.length);
-      if (n === 0) { if (p.lastInput) this.apply(p, { ...p.lastInput, buttons: p.lastInput.buttons & ~(BTN.FIRE | BTN.JUMP) }, false); }
-      else while (n--) this.apply(p, p.inputs.shift(), true);
+      // cada entrada do jogador é UM passo de movimento, igual à previsão do jogo (assim os dois chegam no mesmo lugar).
+      // "crédito": ~1 entrada por passo (até 3 de uma vez para pôr em dia quem atrasou); mandar mais rápido não acelera ninguém.
+      p.credit = Math.min(CREDIT_MAX, p.credit + CREDIT_TICK);
+      // fila curta: 1 por passo (movimento liso mesmo se o celular manda em rajadas); fila maior: 2 ou 3 para pôr em dia
+      // (a fila fica em 1-2 entradas: no máximo ~33 ms a mais de atraso)
+      const q = p.inputs.length;
+      let n = Math.min(q >= 6 ? 3 : q >= 3 ? 2 : q ? 1 : 0, Math.floor(p.credit));
+      if (n === 0) {
+        // sem entrada por um tempo (conexão travou): fica parado, mas a gravidade continua (ninguém fica pendurado no ar)
+        if (++p.starve > STARVE_TICKS && p.lastInput) this.apply(p, { ...p.lastInput, mx: 0, mz: 0, buttons: p.lastInput.buttons & (BTN.CROUCH | BTN.PRONE) }, false);
+      } else { p.starve = 0; p.credit -= n; while (n--) this.apply(p, p.inputs.shift(), true); }
       if (!p.st.alive) { p.deadT += this.dt; if (p.deadT >= RESPAWN_S && this.state !== 'ended') this.spawn(p); }
       const s = p.st; hist.set(p.id, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, stance: s.stance, alive: s.alive });
     }
     this.history[this.tick % HISTORY] = { tick: this.tick, pos: hist };
     this.updateVisibility(this.tick % this.visEvery);   // cada passo confere 1/visEvery dos jogadores (carga espalhada)
-    if (this.tick % this.snapshotEvery === 0) this.sendSnapshots();
+    if (this.snapRate ? Math.floor(this.tick * this.snapRate / this.tickRate) !== Math.floor((this.tick - 1) * this.snapRate / this.tickRate) : this.tick % this.snapshotEvery === 0) this.sendSnapshots();
     if (this.events.length) this.flushEvents();
   }
 
@@ -158,9 +197,9 @@ export class Room {
 
   apply(p, inp, fresh) {
     p.lastInput = inp;
-    if (fresh) p.ac.onAim(this.tick, inp.yaw, inp.pitch);
+    if (fresh) { p.doneSeq = inp.seq; p.ac.onAim(this.tick, inp.yaw, inp.pitch); this.trocaArma(p, inp.weapon); }
     const W = WEAP[p.weapon] || WEAP.rifle;
-    stepPlayer(p.st, inp, this.dt, this.world, W);
+    stepPlayer(p.st, inp, this.dt, this.world, W, this.moveOpt);
     if (p.fireCd > 0) p.fireCd -= this.dt;
     if (p.reloadT > 0) { p.reloadT -= this.dt; if (p.reloadT <= 0) p.mag = W.mag || 30; }
     if (!p.st.alive) return;
@@ -168,14 +207,27 @@ export class Room {
     const edge = (inp.buttons & BTN.FIRE) && !(p.lastButtons & BTN.FIRE);
     if (fresh && inp.buttons & BTN.FIRE && this.state !== 'ended') {
       if (p.mag <= 0) { if (p.reloadT <= 0) p.reloadT = W.reload || 1.5; }
-      else if (p.reloadT <= 0 && p.fireCd <= 0 && (!W.semi || edge || p.burstN > 0)) this.fire(p, inp, W);
+      // tolerância de 1 passo (o jogo atira no quadro, o servidor no passo); a média de tiros por segundo continua a da arma
+      else if (p.reloadT <= 0 && p.fireCd <= this.dt && (!W.semi || edge || p.burstN > 0)) this.fire(p, inp, W);
     }
+    if (p.fireCd < -this.dt) p.fireCd = -this.dt;
     p.lastButtons = inp.buttons;
+  }
+
+  /** troca de arma pelo número que vem na entrada (só armas de bala; projéteis e corpo a corpo ainda não estão no servidor) */
+  trocaArma(p, idx) {
+    if (!this.freeWeapons || idx == null || idx >= WEAPON_IDS.length) return;
+    const k = WEAPON_IDS[idx];
+    if (k === p.weapon || !WEAP[k] || WEAP[k].proj || WEAP[k].flame) return;
+    p.mags.set(p.weapon, p.mag);
+    p.weapon = k; const W = WEAP[k];
+    p.mag = p.mags.has(k) ? p.mags.get(k) : (W.mag || 30);
+    p.reloadT = 0; p.burstN = 0; p.fireCd = Math.max(p.fireCd, SWAP_S); p.sf.spray = 0;
   }
 
   /** tiro instantâneo (hitscan) com volta no tempo: confere onde os alvos estavam no que o atirador VIA */
   fire(p, inp, W) {
-    p.mag--; p.fireCd = W.rate || .1; p.ac.onShot(); this.stats.shots++;
+    p.mag--; p.fireCd = Math.max(p.fireCd, -this.dt) + (W.rate || .1); p.ac.onShot(); this.stats.shots++;
     if (W.burst) { if (p.burstN <= 0) p.burstN = W.burst; p.burstN--; if (p.burstN <= 0) p.fireCd = W.burstCd || .3; }
     const maxBack = Math.round(MAX_REWIND_MS / 1000 * this.tickRate);
     let vt = inp.viewTick;
@@ -186,7 +238,8 @@ export class Room {
     const o = eyeOf(p.st), base = aimDir(inp.yaw, inp.pitch);
     // o servidor sorteia o espalhamento ("sem recuo/sem espalhar" no cliente não adianta). A conta é a MESMA do jogo
     // (shared/sim/tiro.js): espalhamento por movimento/postura/mira, bagos, penetração de parede, parte do corpo e dano.
-    const sp = TIRO.shotSpread({ moveAmt: p.st.moveAmt, ground: p.st.ground, stance: p.st.stance, zoom: !!(inp.buttons & BTN.ADS) }, W, { bomb: false, time: this.tick * this.dt });
+    const sf = p.sf; sf.moveAmt = p.st.moveAmt; sf.ground = p.st.ground; sf.stance = p.st.stance; sf.zoom = !!(inp.buttons & BTN.ADS);
+    const sp = TIRO.shotSpread(sf, W, { bomb: this.bombStyle, time: this.tick * this.dt });
     const targets = [], refs = [];
     for (const v of this.players.values()) {
       if (v === p || !this.enemies(p, v)) continue;
@@ -349,9 +402,9 @@ export class Room {
         if (mask) ents.push({ q, mask });
       }
       if (base) for (const id of base.keys()) if (!cur.has(id)) gone.push(id);
-      const buf = encodeSnapshot({ tick: this.tick, baseTick: base ? p.ackTick : 0, lastSeq: Math.max(0, p.lastSeq), you: { x: p.st.x, y: p.st.y, z: p.st.z, vy: p.st.vy, flags: this.flagsOf(p), hp: p.hp, ammo: p.mag }, ents, gone });
+      const buf = encodeSnapshot({ tick: this.tick, baseTick: base ? p.ackTick : 0, lastSeq: p.doneSeq >= 0 ? p.doneSeq : 0xffff, you: { x: p.st.x, y: p.st.y, z: p.st.z, vy: p.st.vy, flags: this.flagsOf(p), hp: p.hp, ammo: p.mag }, ents, gone });
       p.baselines.set(this.tick, cur);
-      p.baselines.delete(this.tick - 32 * this.snapshotEvery);
+      for (const t of p.baselines.keys()) if (t < this.tick - 32) p.baselines.delete(t);
       p.send(buf);
     }
   }

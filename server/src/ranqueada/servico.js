@@ -12,8 +12,9 @@ export const RK_REGRAS = {
   equipe: { mode: 'tdm', scoreLimit: 40, seconds: 480 },
   bomba: { mode: 'bomba', scoreLimit: 7, seconds: 1200 },
 };
-// mapas ranqueados por fila (os mais equilibrados; o servidor só tem estes exportados)
-export const RK_MAPAS = { x1: ['praia'], tct: ['praia'], equipe: ['praia', 'predio', 'navio', 'neve', 'shopping', 'fazenda'], bomba: ['kepler', 'vespera', 'nacar'] };
+// mapas ranqueados por fila. X1 e Todos contra todos: os sub-mapas do Nácar (os mesmos do X1 do jogo, fechados com as
+// barreiras azuis; montagem igual em todo celular e no servidor). O Kepler fica de fora até as barreiras dele saírem sempre iguais.
+export const RK_MAPAS = { x1: ['nacar1', 'nacar2', 'nacar3'], tct: ['nacar1', 'nacar2', 'nacar3'], equipe: ['praia', 'predio', 'navio', 'neve', 'shopping', 'fazenda'], bomba: ['kepler', 'vespera', 'nacar'] };
 
 export class Ranqueada {
   /**
@@ -27,6 +28,8 @@ export class Ranqueada {
     /** @type {Map<string, any>} uid -> conexão */
     this.conns = new Map();
     this.ultimoMapa = new Map();
+    /** @type {Map<string, {uid:string, room:any}>} bilhete de volta (reconectar em 90 s): só o próprio jogador recebe */
+    this.bilhetes = new Map();
     const aberta = o.horario === 'sempre' ? () => true : (f, t) => R.horarioRanqueada(f, t).aberta;
     this.fila = new Fila({
       now: o.now, aberta, filasAtivas: o.filasAtivas || ['duelo', 'equipe'], aceitarS: o.aceitarS,
@@ -49,6 +52,7 @@ export class Ranqueada {
     if (m.t === 'rk_sair') { this.fila.sair(c.userId); c.send(JSON.stringify({ t: 'rk_saiu' })); return; }
     if (m.t === 'rk_aceitar') { this.fila.responder(m.id, c.userId, !!m.ok); return; }
     if (m.t === 'rk_desistir') { if (c.room && c.room.rk) c.room.rkDesistir(c); return; }
+    if (m.t === 'rk_voltar') return this.voltar(c, m);
     if (m.t === 'rk_fila') return this.entrar(c, m);
   }
 
@@ -108,7 +112,7 @@ export class Ranqueada {
     for (const b of p.bilhetes) for (const j of b.jogadores) aparelho.set(j.uid, j.aparelho || '');
     const id = crypto.randomUUID();
     const room = this.rooms.create(rg.mode, map, {
-      maps: [map],
+      maps: [map], snapRate: 20,
       ranked: { fila: p.fila, modo: p.modo, id, time, scoreLimit: rg.scoreLimit, seconds: rg.seconds, graceS: this.o.graceS, servidor: this.o.servidor || 'local', mesmoAdv: p.mesmoAdv, aparelho,
         onEnd: rel => this.relatar(rel), onClose: r => this.fechar(r) },
     });
@@ -118,7 +122,8 @@ export class Ranqueada {
       this.ultimoMapa.set(uid, map);
       const c = this.conns.get(uid); if (!c) continue;
       if (c.room) this.rooms.leave(c);
-      this.send(uid, { t: 'rk_partida', id, fila: p.fila, modo: p.modo, formato: p.formato, mapa: map, code: room.code, time: time.get(uid) });
+      const tk = crypto.randomBytes(16).toString('hex'); this.bilhetes.set(tk, { uid, room });
+      this.send(uid, { t: 'rk_partida', id, fila: p.fila, modo: p.modo, formato: p.formato, mapa: map, code: room.code, time: time.get(uid), tk, regras: { placar: rg.scoreLimit, tempo: rg.seconds, volta: this.o.graceS ?? 90 } });
       if (room.add(c)) c.state = 'room';
     }
   }
@@ -131,7 +136,25 @@ export class Ranqueada {
     for (const j of rel.jogadores) this.send(j.id, { t: 'rk_resultado', id: rel.id, fila: rel.fila, modo: rel.modo, vencedor: rel.vencedor || null, ok: !!(res && res.ok), erros: res && res.erros, anulada: !!(res && res.anulada), voce: por.get(j.id) || null, placar: rel.placar });
   }
 
+  /** voltar para a partida depois que a conexão caiu (até 90 s): o bilhete prova quem é, mesmo para visitante no teste */
+  voltar(c, m) {
+    const v = this.bilhetes.get(m.tk), room = v && v.room;
+    if (!v || !room || room.rkFim || room.state === 'closed' || room.state === 'ended') { c.send(JSON.stringify({ t: 'rk_erro', code: 'voltar' })); return; }
+    if ((!c.guest && c.userId !== v.uid) || c.room) { c.send(JSON.stringify({ t: 'rk_erro', code: 'voltar' })); return; }
+    const velho = [...room.players.values()].find(q => q.userId === v.uid);
+    if (velho && velho !== c) { this.rooms.leave(velho); velho.state = 'lobby'; try { velho.ws && velho.ws.close(4004, 'replaced'); } catch { } }
+    this.fila.sair(c.userId);
+    if (this.conns.get(c.userId) === c) this.conns.delete(c.userId);
+    c.userId = v.uid; this.conns.set(v.uid, c);
+    if (!room.add(c)) { c.send(JSON.stringify({ t: 'rk_erro', code: 'voltar' })); return; }
+    c.state = 'room';
+    const rk = room.rk;
+    c.send(JSON.stringify({ t: 'rk_voltou', id: rk.id, fila: rk.fila, modo: rk.modo, mapa: room.map, code: room.code, time: rk.time.get(v.uid), tk: m.tk, regras: { placar: rk.scoreLimit, tempo: rk.seconds, volta: rk.graceS ?? 90 } }));
+    this.log.info('rk_voltou', { id: rk.id, uid: v.uid });
+  }
+
   fechar(room) {
+    for (const [tk, v] of this.bilhetes) if (v.room === room) this.bilhetes.delete(tk);
     for (const p of [...room.players.values()]) { this.rooms.leave(p); p.state = 'lobby'; p.send(JSON.stringify({ t: 'rk_sala_fechada' })); }
   }
 

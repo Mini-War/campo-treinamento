@@ -6,8 +6,9 @@ import { Room, MODE_RULES } from './room.js';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 // mapas que cada modo aceita no servidor (subconjunto do MODEMAPS do jogo)
 export const MODE_MAPS = {
-  tdm: ['praia', 'predio', 'navio', 'neve', 'shopping', 'fazenda', 'kepler', 'vespera'],
-  dm: ['praia', 'predio', 'navio', 'neve', 'shopping', 'fazenda', 'kepler', 'vespera'],
+  // o jogo 3D joga nestes pelo servidor (Kepler e Véspera ficam de fora até o teto/barreiras deles estarem iguais em todo celular)
+  tdm: ['praia', 'predio', 'navio', 'neve', 'shopping', 'fazenda'],
+  dm: ['praia', 'predio', 'navio', 'neve', 'shopping', 'fazenda'],
   bomba: ['kepler', 'vespera', 'nacar', 'ruptura', 'lua', 'represa', 'metro', 'castelo'],
   mmb: ['vespera', 'nacar', 'ruptura', 'lua'],
   x1: ['praia'], ffa6: ['praia'],

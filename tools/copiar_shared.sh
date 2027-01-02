@@ -6,6 +6,7 @@ copia() { { echo "// CÓPIA de $1 (o Cloudflare Pages não publica a pasta share
 copia shared/sim/colisao.js js/shared_colisao.js
 copia shared/armas.js js/shared_armas.js
 copia shared/sim/tiro.js js/shared_tiro.js
+copia shared/sim/player.js js/shared_player.js
 copia shared/ranque.js js/shared_ranque.js
 # a Edge Function do Supabase (relatar-partida) só publica o que está dentro de supabase/functions/
 copia shared/ranque.js supabase/functions/_shared/ranque.js

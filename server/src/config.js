@@ -17,6 +17,7 @@ export const config = Object.freeze({
   maxRooms: int('MAX_ROOMS', 80),
   tickRate: int('TICK_RATE', 30),
   snapshotEvery: int('SNAPSHOT_EVERY', 1), // 1 = foto a cada passo (30/s); 2 = 15/s
+  snapRate: int('SNAP_RATE', 20),          // fotos por segundo (20 com 30 passos/s); 0 = usa SNAPSHOT_EVERY
   visEvery: int('VIS_EVERY', 3),           // recalcula quem vê quem a cada N passos
   helloTimeoutMs: int('HELLO_TIMEOUT_MS', 5000),
   idleTimeoutMs: int('IDLE_TIMEOUT_MS', 20000),

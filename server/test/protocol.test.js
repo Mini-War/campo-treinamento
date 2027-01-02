@@ -48,3 +48,8 @@ test('foto com diferença (delta) reconstrói o estado e remove quem sumiu', () 
   const e = dequantize(s.ents.get(1)); assert.ok(Math.abs(e.x - 10.5) < .04 && Math.abs(e.z + 3.25) < .04);
   assert.equal(decodeSnapshot(new Uint8Array(buf).slice(0, 35), full.ents), null); // cortada
 });
+
+test('bits dos botões do movimento (shared/sim/player.js) são os mesmos do protocolo', async () => {
+  const PLAYER = (await import('../../shared/sim/player.js')).default;
+  for (const k of Object.keys(PLAYER.BTN)) assert.equal(PLAYER.BTN[k], BTN[k], k);
+});

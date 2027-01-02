@@ -78,7 +78,7 @@ test('entrada repetida ou antiga é ignorada; enxurrada é limitada', () => {
   assert.equal(r.queueInput(a, { ...inp(a), seq: 10 }), false);
   assert.equal(r.queueInput(a, { ...inp(a), seq: 9 }), false);
   for (let i = 11; i < 40; i++) r.queueInput(a, { ...inp(a), seq: i });
-  assert.ok(a.inputs.length <= 8);
+  assert.ok(a.inputs.length <= 12);
   assert.ok(a.ac.flags.input_flood > 0);
 });
 

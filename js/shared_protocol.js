@@ -42,7 +42,7 @@ export const BTN = Object.freeze({
 // ---- mensagens de texto aceitas do cliente (tudo mais é recusado) ----
 // Cada campo: [tipo, obrigatório, limite]
 const C2S_TEXT = {
-  hello: { v: ['int', true, [1, 1000]], name: ['str', false, MAX_NAME], token: ['str', false, 4096] },
+  hello: { v: ['int', true, [1, 1000]], name: ['str', false, MAX_NAME], token: ['str', false, 4096], ch: ['str', false, 16] },   // ch = personagem (só desenho)
   join: { mode: ['enum', false, ['tdm', 'dm', 'bomba', 'mmb', 'x1', 'ffa6']], map: ['str', false, 24], room: ['str', false, 12], priv: ['bool', false, 0] },
   leave: {},
   ping: { ts: ['num', true, [0, 1e13]] },
@@ -54,6 +54,7 @@ const C2S_TEXT = {
   rk_sair: {},
   rk_aceitar: { id: ['str', true, 40], ok: ['bool', true, 0] },
   rk_desistir: {},
+  rk_voltar: { tk: ['str', true, 64] },   // voltar para a partida ranqueada (bilhete recebido em rk_partida)
 };
 
 /**

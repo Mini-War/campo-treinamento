@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const COPIAS = { 'shared/sim/colisao.js': 'js/shared_colisao.js', 'shared/armas.js': 'js/shared_armas.js', 'shared/sim/tiro.js': 'js/shared_tiro.js', 'shared/ranque.js': 'js/shared_ranque.js' };
+const COPIAS = { 'shared/sim/colisao.js': 'js/shared_colisao.js', 'shared/armas.js': 'js/shared_armas.js', 'shared/sim/tiro.js': 'js/shared_tiro.js', 'shared/sim/player.js': 'js/shared_player.js', 'shared/ranque.js': 'js/shared_ranque.js' };
 // cópias que o index.html não carrega direto: a Edge Function (só publica supabase/functions/) e o protocolo (import() no ?rktest=1)
 const OUTRAS = { 'shared/ranque.js': 'supabase/functions/_shared/ranque.js', 'shared/protocol.js': 'js/shared_protocol.js' };
 

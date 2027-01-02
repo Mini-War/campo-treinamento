@@ -215,10 +215,10 @@
         await new Promise((ok, erro) => {
           const ws = new WebSocket(WS_URL); ws.binaryType = 'arraybuffer'; this.ws = ws; this.welcome = false;
           const t = setTimeout(() => { erro(new Error('tempo')); try { ws.close(); } catch (e) { } }, 6000);
-          ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: PROTO.PROTOCOL_VERSION, name: nomeJogador(), ...(token ? { token } : {}) }));
-          ws.onmessage = ev => { if (typeof ev.data !== 'string') { arena.snap(ev.data); return; } let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.t === 'welcome') { this.welcome = true; this.uid = m.user; clearTimeout(t); clearInterval(this.pingT); this.pingT = setInterval(() => this.enviar({ t: 'ping', ts: Date.now() }), 5000); ok(); } receber(m); };
+          ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: PROTO.PROTOCOL_VERSION, name: nomeJogador(), ...(persona() ? { ch: persona() } : {}), ...(token ? { token } : {}) }));
+          ws.onmessage = ev => { if (typeof ev.data !== 'string') { if (jogo3d.on) jogo3d.S().snap(ev.data); else arena.snap(ev.data); return; } let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.t === 'welcome') { this.welcome = true; this.uid = m.user; clearTimeout(t); clearInterval(this.pingT); this.pingT = setInterval(() => this.enviar({ t: 'ping', ts: Date.now() }), 5000); ok(); } receber(m); };
           ws.onerror = () => { clearTimeout(t); erro(new Error('rede')); };
-          ws.onclose = () => { clearTimeout(t); clearInterval(this.pingT); this.welcome = false; if (estadoBusca || arena.on) { pararBusca(); arena.fechar(); msg('A conexão com o servidor caiu.', 'erro'); } };
+          ws.onclose = () => { clearTimeout(t); clearInterval(this.pingT); this.welcome = false; if (this.ws !== ws) return; if (jogo3d.on && !jogo3d.fim) { jogo3d.voltar(); return; } if (estadoBusca || arena.on) { pararBusca(); arena.fechar(); msg('A conexão com o servidor caiu.', 'erro'); } };
         });
       })().finally(() => { this.pend = null; });
       return this.pend;
@@ -226,6 +226,7 @@
     enviar(m) { if (this.ok()) this.ws.send(JSON.stringify(m)); },
     bin(b) { if (this.ok()) this.ws.send(b); },
   };
+  function persona() { try { const S = window.__mw && window.__mw.S; const c = S && (S.charX1 || S.char); if (c && /^[a-z0-9_]{1,16}$/.test(c)) return c; } catch (e) { } return ''; }
   function nomeJogador() { try { const S = window.__mw && window.__mw.S; if (S && S.name) return String(S.name).slice(0, 20); } catch (e) { } return 'Jogador'; }
   async function aparelho() {
     let id = L.get('mw_aparelho', ''); if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); L.set('mw_aparelho', id); }
@@ -248,6 +249,7 @@
         guardar(); desenhar(); break;
       case 'rk_erro':
         if (m.code === 'recusou') { msg(`Você não aceitou a partida: ${m.minutos} min sem ranqueada.`, 'erro'); break; }
+        if (m.code === 'voltar') { jogo3d.desistirDeVoltar(); break; }
         if (m.code === 'punido') { pararBusca(); msg('Você está sem ranqueada até ' + (m.ate ? new Date(m.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'daqui a pouco') + '.', 'erro'); break; }
         pararBusca(); msg(ERROS[m.code] || 'Não deu: ' + m.code, 'erro'); break;
       case 'rk_fila': atualizarBusca(m); break;
@@ -255,10 +257,14 @@
       case 'rk_achou': mostrarAceitar(m); break;
       case 'rk_cancelada': fecharCamada(); if (m.voce) { pararBusca(); } else if (m.volta) { msg('Alguém não aceitou. Você voltou para a fila no mesmo lugar.'); mostrarBusca(); } break;
       case 'rk_saiu': pararBusca(); break;
-      case 'rk_partida': fecharCamada(); pararBusca(true); arena.abrir(m); break;
-      case 'joined': case 'roster': case 'ev': case 'room': case 'rk_prorrogacao': arena.msg(m); break;
-      case 'rk_fim': arena.fim(m); break;
-      case 'rk_resultado': resultado(m); break;
+      case 'rk_partida': fecharCamada(); pararBusca(true); if (!jogo3d.iniciar(m)) arena.abrir(m); break;
+      case 'rk_voltou': jogo3d.voltou(m); break;
+      case 'err': if (casual.pend) casual.erro(m); break;
+      case 'joined': if (casual.pend && !jogo3d.on) jogo3d.iniciarCasual(m); if (jogo3d.on) jogo3d.S().msg(m); else arena.msg(m); break;
+      case 'roster': case 'ev': case 'room': case 'rk_prorrogacao': case 'hit': case 'hurt': case 'chat': if (jogo3d.on) jogo3d.S().msg(m); else arena.msg(m); break;
+      case 'pong': if (jogo3d.on) jogo3d.S().pong(m); break;
+      case 'rk_fim': if (jogo3d.on) { jogo3d.fim = Date.now(); jogo3d.S().msg(m); } else arena.fim(m); break;
+      case 'rk_resultado': if (jogo3d.on || jogo3d.esperando) jogo3d.resultado(m); else resultado(m); break;
       case 'rk_sala_fechada': break;
     }
   }
@@ -385,6 +391,71 @@
   };
 
   // ===================================================================================================
+  // Partida de verdade no jogo 3D (mapa real, primeira pessoa) ligada ao servidor: js/game.js (window.__mw.srv) faz a previsão,
+  // a correção e os desenhos; aqui fica só a conexão, a volta depois de cair (até 90 s) e a tela de resultado no fim.
+  // A arena simples continua só para o mapa de teste 'arena' (RK_MAPA_TESTE=arena) ou se o jogo 3D não estiver carregado.
+  // ===================================================================================================
+  const jogo3d = {
+    on: false, m: null, tk: '', fim: 0, esperando: false, volta: null,
+    S() { return window.__mw && window.__mw.srv; },
+    iniciar(m) {
+      const S = this.S();
+      if (!S || !PROTO || !m.mapa || m.mapa === 'arena' || !window.MW_PLAYER) return false;
+      this.m = m; this.tk = m.tk || ''; this.fim = 0; this.esperando = false; this.volta = null;
+      if (ov) ov.classList.remove('rk-show'); document.body.classList.remove('rk-aberta'); fecharCamada();
+      this.on = true;
+      const ok = S.start({ modo: m.modo, mapa: m.mapa, fila: m.fila, time: m.time, regras: m.regras }, { P: PROTO, send: o => rede.enviar(o), bin: b => rede.bin(b), ok: () => rede.ok(), onStop: d => this.parou(d) });
+      if (!ok) { this.on = false; return false; }
+      return true;
+    },
+    /** casual ("Procurar partida (servidor)"): mata-mata em equipe ou todos contra todos, sem ranque */
+    iniciarCasual(j) {
+      const S = this.S(), modo = casual.pend; casual.pend = null; casual.status('');
+      if (!S || !PROTO || !window.MW_PLAYER) return false;
+      this.m = { casual: true, modo: j.mode }; this.tk = ''; this.fim = 0; this.esperando = false; this.volta = null; this.on = true;
+      const ok = S.start({ modo: j.mode || modo, mapa: j.map, regras: { placar: j.mode === 'dm' ? 25 : 50, tempo: 600 } }, { P: PROTO, send: o => rede.enviar(o), bin: b => rede.bin(b), ok: () => rede.ok(), onStop: d => this.parou(d) });
+      if (!ok) this.on = false;
+      return ok;
+    },
+    /** o jogador saiu pelo menu: o servidor conta como desistência; esperamos o resultado para mostrar o PR */
+    parou(desistiu) {
+      if (!this.on) return;
+      this.on = false;
+      if (this.m && this.m.casual) return;
+      this.esperando = true;   // o resultado (PR) ainda vai chegar: mostra quando vier
+      if (desistiu || !this.fim) { abrir(); camada('<div class="rk-busca"><h3>Você saiu da partida</h3><p>Calculando os pontos no servidor…</p></div>', 'rk-c-busca'); }
+    },
+    resultado(m) {
+      const S = this.S(), espera = this.fim ? Math.max(0, 3500 - (Date.now() - this.fim)) : 0;
+      setTimeout(() => {
+        this.on = false; this.esperando = false;
+        if (S && S.on) S.toMenu();
+        abrir(); resultado(m);
+      }, espera);
+    },
+    voltar() {
+      if (this.m && this.m.casual) { this.on = false; const S = this.S(); if (S && S.on) S.toMenu(); casual.status('A conexão com o servidor caiu.'); return; }
+      if (this.volta) return;
+      const S = this.S(), t0 = Date.now(); this.volta = { t0 };
+      if (S) S.lost(true);
+      const tenta = async () => {
+        if (!this.on || !this.volta) return;
+        if (Date.now() - t0 > 88000) return this.desistirDeVoltar();
+        try { await rede.conectar(); rede.enviar({ t: 'rk_voltar', tk: this.tk }); }
+        catch (e) { setTimeout(tenta, 2000); }
+      };
+      setTimeout(tenta, 500);
+    },
+    voltou(m) { this.volta = null; if (m.tk) this.tk = m.tk; const S = this.S(); if (S) S.lost(false); },
+    desistirDeVoltar() {
+      if (!this.on) return;
+      this.on = false; this.volta = null;
+      const S = this.S(); if (S && S.on) S.toMenu();
+      abrir(); msg('Não deu para voltar para a partida (ela pode ter acabado).', 'erro');
+    },
+  };
+
+  // ===================================================================================================
   // Fim de partida: animação do PR, subida/queda de elo, compartilhar
   // ===================================================================================================
   function resultado(m) {
@@ -464,10 +535,25 @@
     el.innerHTML = R.FILAS.map(f => `<span title="${esc(NOME_FILA[f] + ': ' + nomeDe(E.filas[f]))}">${iconeDe(E.filas[f], 34)}<small>${esc(NOME_FILA[f])}<br><b>${esc(nomeDe(E.filas[f]))}</b></small></span>`).join('') + `<span class="rk-perfil-h"><small>Honra<br><b>${E.honra}</b></small></span>`;
   }
 
+  // "Procurar partida (servidor)" na tela Jogar online: só aparece quando há servidor configurado (por enquanto, só no teste)
+  const casual = {
+    pend: null,
+    status(t) { const el = $('rmStatus'); if (el) el.textContent = t || ''; },
+    async procurar(modo) {
+      if (!WS_URL || jogo3d.on) return;
+      this.status('Conectando ao servidor…');
+      try { await rede.conectar(); } catch (e) { this.status('Não deu para conectar ao servidor agora.'); return; }
+      this.pend = modo; this.status('Procurando partida…');
+      rede.enviar({ t: 'join', mode: modo });
+    },
+    erro(m) { this.pend = null; this.status(m.code === 'server_full' ? 'Servidor cheio agora. Tente de novo em instantes.' : 'Não deu: ' + m.code); },
+  };
+  { const box = $('rmSrv'); if (box && WS_URL) { box.hidden = false; $('rmSrvTdm').addEventListener('click', () => casual.procurar('tdm')); $('rmSrvDm').addEventListener('click', () => casual.procurar('dm')); } }
+
   // botão "Ranqueada" da tela JOGAR (Plante a Bomba). O game.js liga/desliga o botão pelo nível (10).
   const pb = $('pbRank');
   if (pb) pb.addEventListener('click', () => { const ok = TESTE || (window.__mw && window.__mw.rankedOk && window.__mw.rankedOk()); if (ok) abrir(); });
   if (pb && TESTE) pb.disabled = false;
-  window.MWRank = { abrir, fechar, svgElo, iconeDe, emblemaPerfil, estado: E, teste: TESTE, get online() { return !!WS_URL; } };
+  window.MWRank = { abrir, fechar, svgElo, iconeDe, emblemaPerfil, estado: E, teste: TESTE, get online() { return !!WS_URL; }, get jogo3d() { return jogo3d; }, rede, casual };
   if (TESTE && Q.get('rkabrir') === '1') addEventListener('load', () => setTimeout(abrir, 300));
 })();

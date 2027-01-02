@@ -14,7 +14,7 @@ import { BancoMemoria, BancoSupabase } from './ranqueada/banco.js';
 
 export function createGameServer(cfg = defaultConfig) {
   const startedAt = Date.now();
-  const rooms = new RoomManager({ getWorld, maxRooms: cfg.maxRooms, emptyTtlMs: cfg.emptyRoomTtlMs, allowedMaps: cfg.maps, roomOpts: { tickRate: cfg.tickRate, matchSeconds: cfg.matchSeconds, snapshotEvery: cfg.snapshotEvery, visEvery: cfg.visEvery } });
+  const rooms = new RoomManager({ getWorld, maxRooms: cfg.maxRooms, emptyTtlMs: cfg.emptyRoomTtlMs, allowedMaps: cfg.maps, roomOpts: { tickRate: cfg.tickRate, matchSeconds: cfg.matchSeconds, snapshotEvery: cfg.snapshotEvery, snapRate: cfg.snapRate, visEvery: cfg.visEvery } });
   // ranqueada: com RANQUE_URL grava no Supabase; com RK_TESTE=1 guarda na memória (teste local). Sem nenhum dos dois: desligada.
   const rkLigada = !!(cfg.rankTest || (cfg.rankUrl && cfg.rankSecret));
   const rk = rkLigada ? new Ranqueada({
@@ -114,7 +114,7 @@ export function createGameServer(cfg = defaultConfig) {
         c.state = 'auth';
         const a = await authenticate(m.token);
         if (!a.ok) { c.send(JSON.stringify({ t: 'err', code: a.err })); return kick(c, 4003, 'auth'); }
-        c.userId = a.userId; c.guest = a.guest; c.name = (m.name || '').trim().slice(0, 20) || 'Jogador';
+        c.userId = a.userId; c.guest = a.guest; c.name = (m.name || '').trim().slice(0, 20) || 'Jogador'; c.ch = typeof m.ch === 'string' && /^[a-z0-9_]{1,16}$/.test(m.ch) ? m.ch : '';
         c.state = 'lobby'; clearTimeout(helloTimer);
         c.send(JSON.stringify({ t: 'welcome', v: PROTOCOL_VERSION, user: c.userId, guest: c.guest, tickRate: cfg.tickRate, weapons: Object.keys(WEAP) }));
         return;

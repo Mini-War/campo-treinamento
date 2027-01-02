@@ -91,12 +91,13 @@ async function tirosReais(p, seed, n, semente) {
     if (!bot) return { err: 'sem bot' };
     const armas = Object.keys(E.WEAP).filter(k => !E.WEAP[k].proj && !E.WEAP[k].hidden), real = [], puro = [];
     const P0 = Q.paramsTiros({ bounds: E.BOUNDS, ys: Q.alturas(E.boxes), groundAt: E.groundAt }, seed, n, armas);
-    const R0 = Math.random, T = THREE;
+    const R0 = Math.random, T = THREE, ch0 = bot.char;
     for (const P of P0) {
       // alvo = o jogador, parado na pose sorteada (esferas da tabela por postura: desliga o esqueleto só neste instante)
       me.alive = true; me.hp = 1e6; me.armor = P.v.armor; me.helmet = P.v.helmet; me.protect = 0; me.shield = false; me.shieldItem = false;
       me.pos.set(P.tgt.pos.x, P.tgt.pos.y, P.tgt.pos.z); me.yaw = P.tgt.yaw; me.stance = P.tgt.stance; me.slide = P.tgt.sliding ? { t: 1, a: P.tgt.slideBack ? 3 : 0 } : null;
       if (me.model && me.model.hb) me.model.hb.t = -1e9;
+      bot.char = P.seed % 2 ? 'alien1' : 'sold1';   // metade dos tiros de cada lado (armas por lado: shared/armas.js SIDE)
       bot.alive = true; bot.team = 1 - me.team; bot.prim = P.k; bot.mag = 99; bot.burstN = 0; bot.fx = null; bot.bot.err = 0;
       bot.pos.set(P.o.x, P.o.y - [1.6, 1.15, .55][P.f.stance], P.o.z); Object.assign(bot, P.f); bot.slide = null;
       for (const f of E.fighters) if (f !== me && f !== bot) { f.alive = false; f.pos.set(0, -500, 0); }
@@ -105,13 +106,13 @@ async function tirosReais(p, seed, n, semente) {
       try { E.shoot(bot, new T.Vector3(P.o.x, P.o.y, P.o.z), new T.Vector3(P.dir.x, P.dir.y, P.dir.z), P.minT); } finally { Math.random = R0; window.__shotRnd = null; }
       real.push(+(1e6 - me.hp).toFixed(6), +me.armor.toFixed(6));
       if (semente === 'tiro') {
-        const W = MW_ARMAS.WEAP[P.k], f = Object.assign({}, P.f), sp = MW_TIRO.shotSpread(f, W, { bomb: false, time: 0 });
+        const W = MW_ARMAS.weap(P.k, MW_ARMAS.sideOfChar(bot.char)), f = Object.assign({}, P.f), sp = MW_TIRO.shotSpread(f, W, { bomb: false, time: 0 });
         const r = MW_TIRO.traceShot(E.CQ, W, MW_ARMAS.penOf(P.k), P.o, P.dir, [{ pos: P.tgt.pos, yaw: P.tgt.yaw, stance: P.tgt.stance, sliding: P.tgt.sliding, slideBack: P.tgt.slideBack }], { spread: sp.spread, climb: sp.climb, rnd: MW_TIRO.rndSeed(P.seed), minT: P.minT });
         let dmg = 0; const v = { hp: 1e6, armor: P.v.armor, helmet: P.v.helmet }; for (const h of r.hits) dmg += MW_ARMAS.hitDamageW(v, h.dmg, h.head, W, MW_TIRO.hitInfo(h));
         puro.push(+dmg.toFixed(6), +v.armor.toFixed(6));
       }
     }
-    me.hp = 100; me.armor = 0; me.slide = null;
+    me.hp = 100; me.armor = 0; me.slide = null; bot.char = ch0;
     return { real, puro };
   }, { seed, n, semente });
 }

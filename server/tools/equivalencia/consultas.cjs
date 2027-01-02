@@ -50,7 +50,8 @@
   }
   /** o tiro puro (shared/sim/tiro.js) contra o mundo Q; devolve números para comparar */
   function tiroPuro(TIRO, ARMAS, Q, P) {
-    const W = ARMAS.WEAP[P.k], f = Object.assign({}, P.f), sp = TIRO.shotSpread(f, W, { bomb: P.bomb, time: P.time });
+    // lado do atirador pela semente (metade soldado, metade alienígena): as armas mudam por lado (shared/armas.js SIDE)
+    const W = ARMAS.weap ? ARMAS.weap(P.k, P.seed % 2 ? 'r' : 'b') : ARMAS.WEAP[P.k], f = Object.assign({}, P.f), sp = TIRO.shotSpread(f, W, { bomb: P.bomb, time: P.time });
     const r = TIRO.traceShot(Q, W, ARMAS.penOf(P.k), P.o, P.dir, [P.tgt], { spread: sp.spread, climb: sp.climb, rnd: TIRO.rndSeed(P.seed), minT: P.minT });
     const out = [sp.spread, r.pellets.length];
     for (const q of r.pellets) out.push(q.t, q.ti, q.holes ? q.holes.length : -1, q.mul);

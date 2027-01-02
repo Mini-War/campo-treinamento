@@ -666,6 +666,17 @@ body.editing #fxT:empty::before{content:"Tempos dos efeitos";padding:2px 8px;bac
 #gskLbl.show{opacity:1;transform:translate(-50%,0)}
 #gskLbl em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 #gskLbl b{font-size:17px;letter-spacing:.02em}#gskLbl small{font-size:11px;color:#bcd}
+/* marcas da arma por lado (Silenciada, 2 zooms, 1 tiro sem armadura...) — inspeção e estante de armas */
+.wtr{display:flex;flex-wrap:wrap;gap:4px;justify-content:inherit;max-width:340px;margin-top:3px}
+.wt{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.03em;padding:2px 7px;border-radius:999px;border:1px solid #4a6a74;background:rgba(10,24,30,.8);color:#dfeff3;white-space:nowrap}
+.wt::before{margin-right:4px}
+.wt-sil{border-color:#5bb8ff;color:#bfe4ff}.wt-sil::before{content:'🔇'}
+.wt-alto{border-color:#ff8a5b;color:#ffd2bf}.wt-alto::before{content:'📢'}
+.wt-z1::before,.wt-z2::before{content:'🔭'}.wt-z2{border-color:#5bb8ff;color:#bfe4ff}
+.wt-os,.wt-bare,.wt-hsc,.wt-hs{border-color:#ff5a5a;color:#ffd0d0}.wt-os::before,.wt-bare::before,.wt-hsc::before,.wt-hs::before{content:'💀'}
+.wt-prec{border-color:#6affc8;color:#c9ffe9}.wt-prec::before{content:'🎯'}
+.wt-bruta,.wt-dmg{border-color:#c77dff;color:#ecd6ff}.wt-bruta::before{content:'💥'}.wt-dmg::before{content:'💪'}
+#gskLbl .wtr{justify-content:center}
 /* loja do Campo com abas, proteção grátis, trocar de lado */
 .btabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
 .btabs button{flex:1 1 auto;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(10,20,30,.85);color:#e6eef0;font:inherit;font-size:14px;font-weight:700;cursor:pointer}

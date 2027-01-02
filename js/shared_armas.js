@@ -10,6 +10,10 @@
 // quiet = não aparece no radar; oneShot = mata em qualquer parte; chestKill = cabeça e peito matam; hsKill/hsLeft = até quantos
 // metros a cabeça mata mesmo com capacete (depois deixa com hsLeft); helmPen = capacete não segura; moveM/stillM/hipM/sprayK/rcM =
 // espalhamento andando/parado/sem mirar, abertura da rajada e recuo no modo bomba; cat = categoria (fuzil, sub, pist, snip, d12...).
+// Lados (SIDE): a mesma arma muda um pouco no soldado (b) e no alienígena (r). Campos novos: bareKill = 1 tiro mata em qualquer
+// parte só se o alvo estiver SEM colete e SEM capacete (cabeça mata sempre); vestAb = quanto do dano o colete segura (padrão 0,5);
+// rec = tempo para a mira (rajada) voltar ao centro no modo bomba (padrão 0,12; maior = mais lento); rcRec = velocidade com que a
+// câmera desce depois do recuo (padrão 1); zFov = campo de visão do zoom único (zl1). Use weapFor(arma, nome, lado).
 //
 // Navegador: cópia js/shared_armas.js (tools/copiar_shared.sh; o site não publica shared/) -> window.MW_ARMAS.  Node: import ARMAS from '../../shared/armas.js'
 (function (root, factory) {
@@ -53,6 +57,24 @@
     curta: { dmg: 11, head: 1.5, rate: 0.32, mag: 2, res: 12, reload: 1.7, spread: 0.09, pellets: 8, range: 25, fall: [5, 14], semi: 1, ads: false, cat: 'pist' },
     burst: { dmg: 24, head: 2.5, rate: 0.075, burst: 3, burstCd: 0.33, mag: 24, res: 72, reload: 1.7, spread: 0.011, pellets: 1, range: 95, ads: true, dot: 1, sprayK: 0.5, cat: 'fuzil' },
     },
+    // diferenças por lado: soldado (b) = silêncio, mira e precisão; alienígena (r) = força bruta, barulho e menos precisão.
+    // O que não está aqui fica igual nos dois lados (tabela WEAP acima). Relatório: relatorios/armas_lados/relatorio.md
+    SIDE: {
+      b: {
+        awm: { oneShot: 0, bareKill: 1, dmg: 95, vestAb: 0.25, quiet: true, rcM: 0.8 },   // 2 zooms (28/11 de campo de visão)
+        revolver: { hsKill: 0, quiet: true, spread: 0.005, moveM: 2.2, rcM: 0.6, rec: 0.07, rcRec: 1.6 },
+        hunt: { quiet: true, zoomSpread: 0.0012 },
+        p90: { quiet: true, spread: 0.014, sprayK: 0.26 },
+        semi: { spread: 0.007, rcM: 0.8 },
+      },
+      r: {
+        awm: { zl1: 1, zFov: 17, zoomSpread: 0.0018 },                                  // oneShot continua: mata com ou sem armadura
+        revolver: { hsKill: 999, rec: 0.2, rcRec: 0.6, rcM: 1.2 },
+        hunt: { dmg: 85, zoomSpread: 0.0028 },
+        p90: { dmg: 13.5, spread: 0.019 },
+        semi: { dmg: 42, rcM: 1.2 },
+      },
+    },
     // corpo a corpo: dano, tempo entre golpes (s), alcance (m)
     MELEE: {
     sword: { dmg: 50, rate: 0.42, reach: 3 },
@@ -73,6 +95,37 @@
     PT_RANK: { leg: 0, arm: 1, body: 2, head: 3 },
   };
   A.penOf = k => A.PEN[k] != null ? A.PEN[k] : .3;
+  /** lado pelo personagem: alien1..alien5 = 'r' (alienígena); o resto = 'b' (soldado) */
+  A.sideOfChar = ch => /^alien/.test(ch || '') ? 'r' : 'b';
+  const _side = new WeakMap();
+  /** a arma com as diferenças do lado. base = objeto da arma (WEAP[k] daqui ou a do jogo, com nome e modelo); devolve sempre o mesmo objeto */
+  A.weapFor = function (base, k, side) {
+    if (!base) return base; const o = A.SIDE[side === 'r' ? 'r' : 'b'][k]; if (!o) return base;
+    let c = _side.get(base); if (!c) { c = {}; _side.set(base, c); }
+    const sd = side === 'r' ? 'r' : 'b'; if (!c[sd]) c[sd] = Object.assign({}, base, o, { side: sd, baseW: base });
+    return c[sd];
+  };
+  /** o mesmo, pelo nome da arma (tabela daqui) */
+  A.weap = (k, side) => A.weapFor(A.WEAP[k], k, side);
+  /** marcas que aparecem na tela da arma: silenciada, zooms, regras de 1 tiro etc. W_ = arma já com o lado */
+  A.traits = function (W_) {
+    const t = []; if (!W_ || W_.proj || W_.flame) return t;
+    if (W_.quiet) t.push({ k: 'sil', n: 'Silenciada', d: 'Som baixo, só ouve quem está perto. Não aparece no mapa.' });
+    else t.push({ k: 'alto', n: 'Barulhenta', d: 'Cada tiro aparece no mapa dos inimigos.' });
+    if (W_.scope) t.push(W_.zl1 ? { k: 'z1', n: '1 zoom', d: 'Um só nível de zoom, médio.' } : { k: 'z2', n: '2 zooms', d: 'Toque na mira de novo para o zoom forte.' });
+    if (W_.oneShot) t.push({ k: 'os', n: '1 tiro mata', d: 'Mata com um tiro em qualquer parte, com ou sem armadura.' });
+    if (W_.bareKill) t.push({ k: 'bare', n: '1 tiro sem armadura', d: 'Sem colete e capacete: um tiro em qualquer parte. Com armadura: só na cabeça.' });
+    if (W_.hsKill >= 999) t.push({ k: 'hsc', n: 'Cabeça fura capacete', d: 'Um tiro na cabeça mata mesmo com capacete.' });
+    else if (W_.hsKill) t.push({ k: 'hsc', n: 'Cabeça fura capacete até ' + W_.hsKill + ' m', d: 'Perto, um tiro na cabeça mata mesmo com capacete.' });
+    else if (!W_.oneShot && !W_.bareKill && !W_.chestKill && W_.pellets === 1 && W_.dmg * (W_.head || 1) >= 100) t.push({ k: 'hs', n: 'Cabeça sem capacete', d: 'Um tiro na cabeça mata quem está sem capacete.' });
+    if (W_.baseW) {
+      const B = W_.baseW;
+      if ((W_.rcM || 1) < (B.rcM || 1) || W_.spread < B.spread || (W_.rec || .12) < (B.rec || .12)) t.push({ k: 'prec', n: 'Precisa', d: 'Menos recuo e a mira volta rápido para o centro.' });
+      if ((W_.rec || .12) > (B.rec || .12) || (W_.rcM || 1) > (B.rcM || 1) || W_.spread > B.spread) t.push({ k: 'bruta', n: 'Coice forte', d: 'Mais recuo: a mira demora para voltar ao centro.' });
+      if (W_.dmg > B.dmg) t.push({ k: 'dmg', n: 'Mais dano', d: 'Dano maior que a versão do outro lado.' });
+    }
+    return t;
+  };
   /**
    * dano final de um acerto, com colete e capacete. v = {hp, armor, helmet} (muda v.armor como o jogo);
    * info.pt = head | body | arm | leg; info.ds = distância; info.wb = varou parede
@@ -82,13 +135,17 @@
   A.hitDamageW = function (v, dmg, head, W_, info) {
     const pt = (info && info.pt) || (head ? 'head' : 'body'), ds = (info && info.ds) || 0, wb = info && info.wb;
     if (W_ && W_.oneShot && !W_.proj) return wb && pt === 'leg' ? Math.max(1, v.hp - 5) : 999;
+    if (W_ && W_.bareKill) {   // sem colete e sem capacete: 1 tiro em qualquer parte; com armadura: só a cabeça mata
+      if (pt === 'head') return 999;
+      if (!(v.armor > 0) && !v.helmet) return wb && pt === 'leg' ? Math.max(1, v.hp - 5) : 999;
+    }
     if (W_ && W_.chestKill && (pt === 'head' || pt === 'body' && !wb)) return 999;
     if (W_ && W_.chestKill && pt === 'body' && wb) return 85;
     if (pt === 'head') {
       if (W_ && W_.hsKill) { if (ds <= W_.hsKill || !v.helmet) return Math.max(dmg, 999); return 100 - W_.hsLeft; }
       if (v.helmet && !(W_ && W_.helmPen)) dmg *= .5; return dmg;
     }
-    if (v.armor > 0 && pt !== 'leg') { const ab = Math.min(v.armor, dmg * .5); v.armor -= ab; dmg -= ab; } return dmg;
+    if (v.armor > 0 && pt !== 'leg') { const ab = Math.min(v.armor, dmg * (W_ && W_.vestAb != null ? W_.vestAb : .5)); v.armor -= ab; dmg -= ab; } return dmg;
   };
   return A;
 });

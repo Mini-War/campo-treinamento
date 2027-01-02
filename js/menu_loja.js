@@ -221,7 +221,7 @@ function renderArms(side){
   previewWeapon(side,wk);
   if(H.armsSel&&!A.gskFits(H.armsSel,wk))H.armsSel='';if(!H.armsSel)H.armsSel=A.gskEq(wk);
   const top=$('armsTop');top.textContent='';const box=el('div','gsktop');const big=el('canvas','mlcv');big.id='armsBig';big.width=360;big.height=150;const inf=el('div','gskinfo');
-  const d=A.GSK[H.armsSel],R=d?A.RARITY[d.r]:null;const r=el('em',null,d?R.n:'Padrão');r.style.color=d?R.c:'#cfd8dc';inf.append(el('b','armsn',W[wk].name),r,el('b',null,d?d.n:'Original'),el('small',null,d?A.gskWhere(d):'A arma como ela é'));
+  const d=A.GSK[H.armsSel],R=d?A.RARITY[d.r]:null;const r=el('em',null,d?R.n:'Padrão');r.style.color=d?R.c:'#cfd8dc';inf.append(el('b','armsn',W[wk].name),r,el('b',null,d?d.n:'Original'),el('small',null,d?A.gskWhere(d):'A arma como ela é'));{const tr=A.weapTraitsEl&&A.weapTraitsEl(wk,side);if(tr)inf.append(tr)}   // marcas do lado: Silenciada, 2 zooms, 1 tiro sem armadura...
   top.style.setProperty('--rc',d?R.c:'#5d7a80');box.append(big,inf);top.append(box);
   const g=$('armsG');g.textContent='';const using=A.gskEq(wk);
   for(const id of [''].concat(A.gskList(wk))){g.append(skinCard(wk,id,using,()=>renderArms(side),()=>{H.armsSel=id;renderArms(side)},H.armsSel===id))}

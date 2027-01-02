@@ -34,6 +34,7 @@ const RESPAWN_S = 3;
 const COUNTDOWN_S = 5;
 const RESULTS_S = 10;
 const HEAR_DIST = 45;        // quem está perto escuta o tiro (recebe só a direção aproximada)
+const HEAR_QUIET = 12;       // arma silenciada: só escuta quem está bem perto
 
 let roomSeq = 0;
 
@@ -198,7 +199,8 @@ export class Room {
   apply(p, inp, fresh) {
     p.lastInput = inp;
     if (fresh) { p.doneSeq = inp.seq; p.ac.onAim(this.tick, inp.yaw, inp.pitch); this.trocaArma(p, inp.weapon); }
-    const W = WEAP[p.weapon] || WEAP.rifle;
+    // a arma com as diferenças do lado do personagem (soldado x alienígena: shared/armas.js SIDE), igual no jogo
+    const W = ARMAS.weapFor(WEAP[p.weapon] || WEAP.rifle, WEAP[p.weapon] ? p.weapon : 'rifle', ARMAS.sideOfChar(p.ch));
     stepPlayer(p.st, inp, this.dt, this.world, W, this.moveOpt);
     if (p.fireCd > 0) p.fireCd -= this.dt;
     if (p.reloadT > 0) { p.reloadT -= this.dt; if (p.reloadT <= 0) p.mag = W.mag || 30; }
@@ -256,7 +258,7 @@ export class Room {
       p.ac.onHit(this.tick, h.head);
       this.damage(v, dmg, p, h.head);
     }
-    this.events.push({ k: 'shot', a: p.id, w: weaponIndex(p.weapon) });
+    this.events.push({ k: 'shot', a: p.id, w: weaponIndex(p.weapon), ...(W.quiet ? { q: 1 } : {}) });   // q = silenciada (não vai para o mapa)
   }
 
   // ---------------- RANQUEADA ----------------
@@ -421,7 +423,7 @@ export class Room {
       for (const s of shots) {
         if (s.a === p.id) continue;
         if (p.visible.has(s.a)) l.push(s);
-        else { const a = this.players.get(s.a); if (!a) continue; const dx = a.st.x - p.st.x, dz = a.st.z - p.st.z; if (dx * dx + dz * dz < HEAR_DIST * HEAR_DIST) l.push({ k: 'snd', dir: Math.round(Math.atan2(dx, dz) * 8 / Math.PI) }); }
+        else { const a = this.players.get(s.a); if (!a) continue; const dx = a.st.x - p.st.x, dz = a.st.z - p.st.z; const hd = s.q ? HEAR_QUIET : HEAR_DIST; if (dx * dx + dz * dz < hd * hd) l.push({ k: 'snd', ...(s.q ? { q: 1 } : {}), dir: Math.round(Math.atan2(dx, dz) * 8 / Math.PI) }); }
       }
       if (l.length) p.send(JSON.stringify({ t: 'ev', l }));
     }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" role="img" aria-label="Mini War">
+  <!-- Marca em texto do Mini War: feita só com formas e a fonte livre Chakra Petch (com reserva do sistema). Sem arte de terceiros. -->
+  <defs>
+    <linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#ffd76a"/><stop offset="1" stop-color="#ffab1f"/></linearGradient>
+    <linearGradient id="energia" x1="0" x2="1"><stop offset="0" stop-color="#ffbf3c"/><stop offset="1" stop-color="#39e6ff"/></linearGradient>
+  </defs>
+  <rect width="640" height="200" rx="24" fill="#071014"/>
+  <path d="M60 150 L580 150 L560 166 L80 166 Z" fill="url(#energia)"/>
+  <g font-family="'Chakra Petch',system-ui,sans-serif" font-weight="700" font-style="italic" text-anchor="middle">
+    <text x="320" y="128" font-size="104" fill="#2a1a00" stroke="#2a1a00" stroke-width="18" stroke-linejoin="round" transform="translate(0 8)">MINI WAR</text>
+    <text x="320" y="128" font-size="104" fill="url(#ouro)" stroke="#1d1400" stroke-width="6" stroke-linejoin="round" paint-order="stroke">MINI WAR</text>
+  </g>
+  <circle cx="92" cy="52" r="10" fill="#5bb8ff"/><circle cx="548" cy="52" r="10" fill="#ff6b5b"/>
+</svg>

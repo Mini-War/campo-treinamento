@@ -807,3 +807,132 @@ body.hub #pShopT{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-b
 .mode.rank .rkbar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbf3c,#ffe08a)}
 .mode.rank.lock b::before{content:'🔒 ';font-size:.9em}
 .mode.rank.ok .rkbar{display:none}
+/* ===================================================================
+   IDENTIDADE VISUAL "MINI WAR" (guia: relatorios/identidade_visual/guia.md)
+   Tudo aqui é só aparência: não muda ids, posições de toque nem regras.
+   Ícones dos cartões de modo, moldura de raridade e cor do fim de partida: js/ui_tema.js
+   =================================================================== */
+:root{
+  --mw-bg:#071014;--mw-panel:#0f242a;--mw-panel2:#0a1518;--mw-line:rgba(255,191,60,.45);
+  --mw-amb:#ffbf3c;--mw-amb-hi:#ffd76a;--mw-amb-lo:#ffab1f;--mw-amb-lip:#9c6400;
+  --mw-cy:#39e6ff;--mw-red:#ff4d4d;--mw-ok:#5dff9a;--mw-txt:#eaf6f8;--mw-txt2:#bcd;
+  --mw-azul:#5bb8ff;--mw-verm:#ff6b5b;
+  --r-comum:#b0bec5;--r-rara:#4aa8ff;--r-epica:#b36bff;--r-lendaria:#ffc23a;--r-apice:#ff3b5c;
+  --mw-rad:10px;--mw-rad-l:14px;--mw-ease:cubic-bezier(.2,.9,.3,1.2)}
+/* --- botões: "pastilha" com borda e um degrau embaixo; apertar afunda o degrau --- */
+.btn{position:relative;letter-spacing:.02em;border-radius:var(--mw-rad);background:linear-gradient(180deg,var(--mw-amb-hi),var(--mw-amb-lo));border-color:#ffe6a0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 0 var(--mw-amb-lip),0 6px 10px rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s,filter .12s}
+.btn.g{background:linear-gradient(180deg,rgba(18,40,46,.92),rgba(8,20,24,.92));border-color:rgba(255,191,60,.75);color:var(--mw-amb);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 0 rgba(0,0,0,.55),0 6px 10px rgba(0,0,0,.3)}
+.btn:not(:disabled):hover{filter:brightness(1.08)}
+.btn:not(:disabled):active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 0 var(--mw-amb-lip)}
+.btn.g:not(:disabled):active{box-shadow:0 1px 0 rgba(0,0,0,.55)}
+.btn:disabled{filter:grayscale(.85);box-shadow:none}
+.btn.sm{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 var(--mw-amb-lip)}.btn.g.sm{box-shadow:0 3px 0 rgba(0,0,0,.55)}
+.acts{gap:10px;margin-top:16px}
+.seg button,.hubt,.mbtn,.btabs button,.ccfg button,#campoBar button,.kbtn{transition:transform .08s,border-color .12s,background .12s}
+.seg button:active,.hubt:active,.mbtn:active,.btabs button:active,.ccfg button:active,.arw:active,.hb:active,.hubx:active{transform:scale(.95)}
+.seg button:hover:not(.sel){border-color:var(--mw-amb)}
+.seg button.sel,.hubt.sel,.btabs button.sel{background:linear-gradient(180deg,var(--mw-amb-hi),var(--mw-amb-lo));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 var(--mw-amb-lip)}
+.arw{background:rgba(8,20,24,.7);box-shadow:0 3px 0 rgba(0,0,0,.5)}
+.hb{background:radial-gradient(circle at 50% 35%,rgba(60,44,10,.75),rgba(12,9,2,.7));box-shadow:0 3px 0 rgba(0,0,0,.45)}
+/* --- janelas (cartão): faixa de energia no topo, título em caixa alta --- */
+.card{position:relative;border-radius:var(--mw-rad-l);background:linear-gradient(165deg,#12303a 0,#0c1c22 45%,#081216 100%);border-color:rgba(255,191,60,.85);
+  box-shadow:0 0 0 1px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06),0 20px 60px rgba(0,0,0,.6)}
+.card::before{content:"";position:absolute;left:18px;right:18px;top:-2px;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,transparent,var(--mw-amb) 20%,var(--mw-cy) 80%,transparent);pointer-events:none}
+.card>h2{text-transform:uppercase;letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.card>h2::after{content:"";display:block;width:56px;height:3px;margin-top:6px;border-radius:2px;background:linear-gradient(90deg,var(--mw-amb),var(--mw-cy))}
+body.hub .ov.show:not(#menu)>.card::before{display:none}
+.ov.glass .card::before{opacity:.6}
+/* --- cartões de modo (tela JOGAR): ícone, faixa colorida e leve elevação; reutilizável: <button class="mode" style="--mc:#cor"><i class="mico">svg</i><b>Título</b><span>Texto</span></button> --- */
+.mode{--mc:var(--mw-amb);overflow:hidden;border-radius:var(--mw-rad-l);border:2px solid color-mix(in srgb,var(--mc) 55%,transparent);
+  background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--mc) 22%,transparent),transparent 60%),linear-gradient(165deg,#17363d,#0b1a1e);
+  box-shadow:inset 4px 0 0 var(--mc),0 4px 0 rgba(0,0,0,.45);padding:12px 14px 12px 18px;transition:transform .12s var(--mw-ease),border-color .12s,box-shadow .12s}
+.mode b{color:var(--mc);text-transform:uppercase;letter-spacing:.03em;font-size:18px;padding-right:40px}
+.mode:not(:disabled):not(.x1m):hover{border-color:var(--mc);transform:translateY(-2px);box-shadow:inset 4px 0 0 var(--mc),0 6px 0 rgba(0,0,0,.45),0 0 18px -6px var(--mc)}
+.mode:not(:disabled):not(.x1m):active{transform:translateY(2px);box-shadow:inset 4px 0 0 var(--mc),0 1px 0 rgba(0,0,0,.45)}
+.mode:disabled{cursor:default;filter:saturate(.55);opacity:.8}
+.mode .mico{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--mc);background:color-mix(in srgb,var(--mc) 16%,rgba(0,0,0,.35));border:1px solid color-mix(in srgb,var(--mc) 45%,transparent);pointer-events:none}
+.mode .mico svg{width:24px;height:24px}
+.mode.solo{border-color:var(--mc)!important;box-shadow:inset 4px 0 0 var(--mc),0 4px 0 rgba(0,0,0,.45),0 0 0 1px color-mix(in srgb,var(--mc) 35%,transparent) inset}
+.mode>span{margin-right:42px}
+.mode .mtag{position:relative;justify-self:start;margin-top:auto;font:800 10px/1 "Chakra Petch",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#1d1400;background:var(--mc);border-radius:5px;padding:3px 6px;pointer-events:none}
+/* cartão da Ranqueada (pronto para o modo que vem): dourado + roxo, emblema ao fundo */
+.mode.rank{--mc:#ffd24a;border-color:rgba(255,210,74,.8);background:radial-gradient(ellipse at 95% 10%,rgba(179,107,255,.38),transparent 55%),radial-gradient(ellipse at 0 100%,rgba(255,191,60,.22),transparent 60%),linear-gradient(160deg,#2a1f45,#120d22 70%)}
+.mode.rank::after{content:"";position:absolute;right:-18px;bottom:-22px;width:120px;height:120px;opacity:.13;pointer-events:none;
+  background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffd24a'%3E%3Cpath d='M12 1l9 4v6c0 6-4 10-9 12C7 21 3 17 3 11V5z'/%3E%3C/svg%3E")}
+.mode.rank .rkbar{height:8px;border-radius:5px;border:1px solid rgba(255,210,74,.35);background:rgba(0,0,0,.35)}
+.mode.rank .rkbar>i{background:linear-gradient(90deg,#b36bff,#ffd24a)}
+.mode.rank.lock b::before{content:none}
+.mode.rank.lock .mico::after{content:"";position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;background:#1a1330 no-repeat center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffd24a'%3E%3Crect x='5' y='10' width='14' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3' fill='none' stroke='%23ffd24a' stroke-width='2.6'/%3E%3C/svg%3E");border:1px solid #ffd24a}
+.mode.rank:disabled{opacity:.95;filter:none}
+/* --- cartões de item com moldura de raridade (--rc vem da raridade) --- */
+.ccard{border-radius:var(--mw-rad-l);box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.ccard.rar{border-color:var(--rc);background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--rc) 24%,transparent),transparent 65%),linear-gradient(165deg,#163338,#0b1a1e);box-shadow:0 4px 0 rgba(0,0,0,.4),0 0 14px -5px var(--rc),inset 0 -3px 0 var(--rc)}
+.ccard.rar .tier{text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:800;color:#0b0f12!important;background:var(--rc);border-radius:5px;padding:1px 7px}
+.ccard.sideb{background:radial-gradient(ellipse at 50% 0,rgba(91,184,255,.2),transparent 60%),linear-gradient(165deg,#15334a,#0b1a22)}
+.ccard.sider{background:radial-gradient(ellipse at 50% 0,rgba(255,107,91,.2),transparent 60%),linear-gradient(165deg,#3a1f2a,#1a0f14)}
+.ccard.sel{box-shadow:0 4px 0 rgba(0,0,0,.4),0 0 0 2px var(--mw-cy),0 0 16px -4px var(--mw-cy)}
+.bslot{border-radius:var(--mw-rad-l)}
+.mrow{border-radius:var(--mw-rad-l);box-shadow:inset 4px 0 0 var(--mw-amb),0 3px 0 rgba(0,0,0,.35)}
+/* --- menu principal: barra de cima --- */
+.mprof{background:linear-gradient(135deg,rgba(20,44,52,.92),rgba(6,16,20,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 0 rgba(0,0,0,.45)}
+.mpi b{text-shadow:0 1px 0 #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpi span{font-weight:700}
+.xpbar{border:1px solid rgba(57,230,255,.25)}
+.mbtn{background:linear-gradient(180deg,rgba(18,40,46,.92),rgba(8,20,24,.9));box-shadow:0 4px 0 rgba(0,0,0,.45)}
+.cur{background:linear-gradient(180deg,rgba(18,36,42,.92),rgba(6,14,18,.9));border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.4);font-weight:700;font-variant-numeric:tabular-nums}
+.cur.gold{border-color:rgba(255,204,51,.45)}.cur.dia{border-color:rgba(94,231,255,.45)}
+.cur i{width:20px;height:20px;display:grid;place-items:center;font-size:0}
+.cur.gold i::before{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcc33 45%,#c88a00);box-shadow:inset 0 0 0 2px rgba(150,95,0,.55)}
+.cur.dia i::before{content:"";width:16px;height:16px;transform:rotate(45deg);border-radius:3px;background:linear-gradient(135deg,#d8fbff,#5ee7ff 50%,#1a8fb8)}
+#mModeSel{background:linear-gradient(180deg,rgba(18,36,52,.92),rgba(8,14,26,.9));box-shadow:0 4px 0 rgba(0,0,0,.45);border-radius:var(--mw-rad-l)}
+.chpick{box-shadow:0 4px 0 rgba(0,0,0,.45)}
+/* JOGAR: brilho que passa (só transform, leve) em vez de sombra pulsando */
+#mPlay{overflow:hidden;text-shadow:0 1px 0 rgba(255,255,255,.45);animation:none;box-shadow:0 0 24px rgba(255,191,60,.5),inset 0 2px 0 rgba(255,255,255,.6),0 8px 0 var(--mw-amb-lip),0 12px 18px rgba(0,0,0,.4)}
+#mPlay::before{content:"";display:inline-block;width:0;height:0;margin:0 12px 3px 0;border-style:solid;border-width:11px 0 11px 17px;border-color:transparent transparent transparent #1d1400;vertical-align:middle}
+#mPlay::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:34%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-160%) skewX(-18deg);animation:mwShine 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes mwShine{0%,62%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(420%) skewX(-18deg)}}
+#mPlay:active{box-shadow:0 0 18px rgba(255,191,60,.45),inset 0 2px 0 rgba(255,255,255,.5),0 3px 0 var(--mw-amb-lip)}
+@media (prefers-reduced-motion:reduce){#mPlay::after{animation:none;display:none}}
+@media(max-height:460px){#mPlay::before{border-width:9px 0 9px 14px;margin-right:9px}}
+#hubBar{box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#mLeft{box-shadow:0 14px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+/* celular em pé: moedas não ficam por cima do perfil; logo desce um pouco */
+@media(max-aspect-ratio:1/1){
+  .mprof{min-width:0;max-width:calc(100vw - 196px - env(safe-area-inset-left) - env(safe-area-inset-right));padding:4px 10px 4px 4px;gap:8px}
+  .mprof img{width:44px;height:44px}.mprof::after{left:34px;top:34px;width:18px;height:18px;line-height:18px;font-size:11px}
+  .mpi b{font-size:15px}.mpi span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xpbar{min-width:0}
+  #mCur{gap:5px}#mCur .cur{min-height:36px;padding:2px 9px 2px 5px;font-size:15px}#mCur .hb{width:40px;height:40px}
+  #mLogo{top:calc(max(10px,env(safe-area-inset-top)) + 118px);width:min(62vw,300px)}
+  #menu #rot{top:calc(max(10px,env(safe-area-inset-top)) + 200px)}
+  #mModeSel{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 184px)}
+}
+/* --- HUD: placar e botões de toque (mesma posição e tamanho) --- */
+#tc{background:linear-gradient(180deg,rgba(30,22,6,.72),rgba(10,8,2,.6));border-radius:10px;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.ctl{background:radial-gradient(circle at 50% 38%,rgba(70,50,10,.6),rgba(8,8,8,.42) 70%);box-shadow:inset 0 0 0 3px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.35)}
+.ctl[data-id=fire]{border-color:#ff8a3d;color:#ffd7b8;background:radial-gradient(circle at 50% 38%,rgba(255,110,40,.5),rgba(60,12,0,.45) 72%)}
+.ctl[data-id=fire].on{background:radial-gradient(circle,rgba(255,140,60,.8),rgba(255,90,30,.35));color:#fff}
+.ctl span{letter-spacing:.02em}
+.stick{background:radial-gradient(circle,rgba(40,30,8,.3),rgba(10,10,10,.22));box-shadow:inset 0 0 0 6px rgba(255,191,60,.08)}
+/* --- fim de partida --- */
+#end .card{width:min(620px,100%);text-align:left}
+#end .card>h2{font-size:34px;text-align:center}
+#end .card>h2::after{margin:8px auto 0;width:90px}
+#end.win .card{border-color:#ffd24a;box-shadow:0 0 0 1px #000,0 0 40px -8px rgba(255,210,74,.7),0 20px 60px rgba(0,0,0,.6)}
+#end.win .card>h2{color:#ffd24a;text-shadow:0 0 18px rgba(255,210,74,.6),0 2px 0 #000}
+#end.lose .card{border-color:#ff6b5b}#end.lose .card>h2{color:#ff8a7a}#end.lose .card::before{background:linear-gradient(90deg,transparent,#ff6b5b,transparent)}
+#end.draw .card{border-color:var(--mw-cy)}#end.draw .card>h2{color:#9ff2ff}
+#end .acts{justify-content:center}
+.res{border-collapse:separate;border-spacing:0 3px}
+.res td{border-bottom:0;background:rgba(255,255,255,.04);padding:6px 10px}
+.res td:first-child{border-radius:8px 0 0 8px}.res td:last-child{border-radius:0 8px 8px 0}
+.res tr.me td{background:rgba(255,191,60,.16)}.res tr.me td:first-child{box-shadow:inset 3px 0 0 var(--mw-amb)}
+.reward{display:inline-block;background:rgba(93,255,154,.1);border:1px solid rgba(93,255,154,.4);border-radius:10px;padding:4px 12px}
+/* --- configurações e campos --- */
+#cfg .row,#xed .row{background:rgba(255,255,255,.03);border-radius:8px;padding:4px 8px;margin:6px 0}
+.field input,.joinrow input,select{border-radius:var(--mw-rad);background:#061014;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+input[type=range]{accent-color:var(--mw-amb)}
+/* telas menores: um pouco mais compacto */
+@media(max-height:460px){.mode>span{margin-right:34px}.mode .mico{width:30px;height:30px;right:8px;top:8px}.mode .mico svg{width:19px;height:19px}.mode b{font-size:16px;padding-right:32px}.card>h2::after{margin-top:3px}#end .card>h2{font-size:26px}}
+@media(max-height:460px){.res{border-spacing:0 2px;font-size:14px}.res td{padding:2px 10px}#end .card>h2{font-size:24px}.reward{margin-top:6px!important;padding:2px 10px}#end .acts{margin-top:10px}}

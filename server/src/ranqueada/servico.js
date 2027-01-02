@@ -1,0 +1,140 @@
+// @ts-check
+// Liga a fila da ranqueada (fila.js) ao servidor: mensagens rk_* dos jogadores, tela "Aceitar", criação da sala com a lista
+// fechada, e o relatório do resultado no fim (o resultado vem SÓ da simulação do servidor; o cliente nunca manda placar).
+import crypto from 'node:crypto';
+import R from '../../../shared/ranque.js';
+import { Fila } from './fila.js';
+
+// regras das partidas ranqueadas (6.1). Bomba ainda não tem as regras no servidor: fica "em breve" até a etapa 2.
+export const RK_REGRAS = {
+  x1: { mode: 'x1', scoreLimit: 5, seconds: 300 },
+  tct: { mode: 'ffa6', scoreLimit: 10, seconds: 300 },
+  equipe: { mode: 'tdm', scoreLimit: 40, seconds: 480 },
+  bomba: { mode: 'bomba', scoreLimit: 7, seconds: 1200 },
+};
+// mapas ranqueados por fila (os mais equilibrados; o servidor só tem estes exportados)
+export const RK_MAPAS = { x1: ['praia'], tct: ['praia'], equipe: ['praia', 'predio', 'navio', 'neve', 'shopping', 'fazenda'], bomba: ['kepler', 'vespera', 'nacar'] };
+
+export class Ranqueada {
+  /**
+   * @param {{rooms:any, banco:any, log:any, teste?:boolean, filasAtivas?:string[], horario?:string, tickMs?:number, aceitarS?:number,
+   *   mapas?:Record<string,string[]>, regras?:Record<string,any>, graceS?:number, now?:()=>number, servidor?:string}} o
+   */
+  constructor(o) {
+    this.o = o; this.rooms = o.rooms; this.banco = o.banco; this.log = o.log;
+    this.regras = { ...RK_REGRAS, ...(o.regras || {}) };
+    this.mapas = { ...RK_MAPAS, ...(o.mapas || {}) };
+    /** @type {Map<string, any>} uid -> conexão */
+    this.conns = new Map();
+    this.ultimoMapa = new Map();
+    const aberta = o.horario === 'sempre' ? () => true : (f, t) => R.horarioRanqueada(f, t).aberta;
+    this.fila = new Fila({
+      now: o.now, aberta, filasAtivas: o.filasAtivas || ['duelo', 'equipe'], aceitarS: o.aceitarS,
+      onProposta: p => this.proposta(p), onPartida: p => this.partida(p), onCancelada: (p, m, v, c) => this.cancelada(p, m, v, c),
+      onCasual: b => this.enviarBilhete(b, { t: 'rk_casual', s: R.CFG.casualDepoisS }),
+      onAtualiza: (b, i) => this.enviarBilhete(b, { t: 'rk_fila', ...i }),
+    });
+    this.timer = setInterval(() => { try { this.fila.tick(); } catch (e) { this.log.error('rk_tick', { err: String(e) }); } }, o.tickMs ?? R.CFG.tickS * 1000);
+    this.timer.unref?.();
+  }
+  parar() { clearInterval(this.timer); }
+
+  send(uid, m) { const c = this.conns.get(uid); if (c) c.send(JSON.stringify(m)); }
+  enviarBilhete(b, m) { for (const j of b.jogadores) this.send(j.uid, m); }
+
+  /** mensagem rk_* de um jogador já identificado (c.userId) */
+  async mensagem(c, m) {
+    this.conns.set(c.userId, c);
+    if (m.t === 'rk_estado') return this.enviarEstado(c);
+    if (m.t === 'rk_sair') { this.fila.sair(c.userId); c.send(JSON.stringify({ t: 'rk_saiu' })); return; }
+    if (m.t === 'rk_aceitar') { this.fila.responder(m.id, c.userId, !!m.ok); return; }
+    if (m.t === 'rk_desistir') { if (c.room && c.room.rk) c.room.rkDesistir(c); return; }
+    if (m.t === 'rk_fila') return this.entrar(c, m);
+  }
+
+  async enviarEstado(c) {
+    let e;
+    try { e = (await this.banco.estado([c.userId]))[c.userId]; } catch (err) { c.send(JSON.stringify({ t: 'rk_erro', code: 'banco' })); return; }
+    const agora = this.fila.now(), horario = {};
+    for (const f of R.FILAS) horario[f] = this.o.horario === 'sempre' ? { aberta: true } : R.horarioRanqueada(f, agora);
+    const n = {}; for (const f of R.FILAS) n[f] = 0;
+    for (const b of this.fila.bilhetes.values()) for (const f of b.filas) n[f] += b.jogadores.length;
+    c.send(JSON.stringify({ t: 'rk_estado', filas: e ? e.ranque : {}, honra: e ? e.honra : 100, punidoAte: e ? e.punido_ate : null, horario, ativas: this.fila.filasAtivas, procurando: n }));
+  }
+
+  async entrar(c, m) {
+    if (c.guest && !this.o.teste) { c.send(JSON.stringify({ t: 'rk_erro', code: 'login' })); return; }
+    if (c.room) { c.send(JSON.stringify({ t: 'rk_erro', code: 'em_partida' })); return; }
+    let e;
+    try { e = (await this.banco.estado([c.userId]))[c.userId]; } catch (err) { c.send(JSON.stringify({ t: 'rk_erro', code: 'banco' })); return; }
+    if (!e) { c.send(JSON.stringify({ t: 'rk_erro', code: 'conta' })); return; }
+    const pode = R.podeRanqueada({ nivel: e.testador ? 99 : e.nivel, convidado: e.convidado && !this.o.teste, honra: e.honra, punidoAte: e.punido_ate ? new Date(e.punido_ate).getTime() : 0 }, this.fila.now());
+    if (!pode.ok) { c.send(JSON.stringify({ t: 'rk_erro', code: pode.motivo, ate: pode.ate })); return; }
+    const r = {}, rd = {}, idx = {};
+    for (const f of R.FILAS) {
+      const mm = (e.mmr && e.mmr[f]) || R.notaNova(e.mmr && e.mmr.casual), rq = e.ranque && e.ranque[f];
+      r[f] = mm.r; rd[f] = mm.rd; idx[f] = rq && !rq.posRest ? R.divisao(rq.pr) : R.divisao(R.prAlvo(mm.r, mm.rd));
+    }
+    const filas = String(m.filas || 'duelo').split(',').map(s => s.trim()), modos = String(m.modos || 'x1').split(',').map(s => s.trim());
+    const res = this.fila.entrar({ filas, modos, jogadores: [{ uid: c.userId, r, rd, idx, honra: e.honra, aparelho: typeof m.aparelho === 'string' ? m.aparelho.slice(0, 64) : '' }] });
+    if (!res.ok) { c.send(JSON.stringify({ t: 'rk_erro', code: res.motivo, filas: res.filas })); return; }
+    c.send(JSON.stringify({ t: 'rk_fila', t0: 0, janela: R.janela(0), filas: res.filas, ignoradas: res.ignoradas }));
+  }
+
+  proposta(p) {
+    for (const uid of p.uids) this.send(uid, { t: 'rk_achou', id: p.id, fila: p.fila, modo: p.modo, formato: p.formato, prazo: Math.round((p.prazo - this.fila.now()) / 1000), n: p.uids.length });
+  }
+
+  async cancelada(p, motivo, voltaram, culpados) {
+    const volta = new Set(voltaram.flatMap(b => b.jogadores.map(j => j.uid)));
+    for (const uid of p.uids) this.send(uid, { t: 'rk_cancelada', id: p.id, motivo, volta: volta.has(uid), voce: culpados.includes(uid) });
+    for (const uid of culpados) {
+      try {
+        const e = (await this.banco.estado([uid]))[uid];
+        const pun = await this.banco.recusa(uid, (e ? e.recusas24h : 0) + 1);
+        this.send(uid, { t: 'rk_erro', code: 'recusou', minutos: pun.minutos });
+      } catch (err) { this.log.warn('rk_recusa', { err: String(err) }); }
+    }
+  }
+
+  /** todos aceitaram: cria a sala com a lista fechada e põe todo mundo dentro */
+  partida(p) {
+    const chave = p.fila === 'duelo' ? p.modo : p.fila, rg = this.regras[chave];
+    const ult = p.uids.map(u => this.ultimoMapa.get(u));
+    let maps = this.mapas[chave]; if (maps.length > 1) maps = maps.filter(m => !ult.includes(m)); if (!maps.length) maps = this.mapas[chave];
+    const map = maps[Math.floor(Math.random() * maps.length)];
+    const time = new Map(), aparelho = new Map();
+    p.uids.forEach((u, i) => time.set(u, p.modo === 'time' ? p.time[u] : p.modo === 'x1' ? i : i));
+    for (const b of p.bilhetes) for (const j of b.jogadores) aparelho.set(j.uid, j.aparelho || '');
+    const id = crypto.randomUUID();
+    const room = this.rooms.create(rg.mode, map, {
+      maps: [map],
+      ranked: { fila: p.fila, modo: p.modo, id, time, scoreLimit: rg.scoreLimit, seconds: rg.seconds, graceS: this.o.graceS, servidor: this.o.servidor || 'local', mesmoAdv: p.mesmoAdv, aparelho,
+        onEnd: rel => this.relatar(rel), onClose: r => this.fechar(r) },
+    });
+    if (!room) { for (const uid of p.uids) this.send(uid, { t: 'rk_erro', code: 'servidor_cheio' }); return; }
+    this.log.info('rk_partida', { id, fila: p.fila, modo: p.modo, map, n: p.uids.length });
+    for (const uid of p.uids) {
+      this.ultimoMapa.set(uid, map);
+      const c = this.conns.get(uid); if (!c) continue;
+      if (c.room) this.rooms.leave(c);
+      this.send(uid, { t: 'rk_partida', id, fila: p.fila, modo: p.modo, formato: p.formato, mapa: map, code: room.code, time: time.get(uid) });
+      if (room.add(c)) c.state = 'room';
+    }
+  }
+
+  async relatar(rel) {
+    let res;
+    try { res = await this.banco.relatar(rel); } catch (e) { this.log.error('rk_relatar', { id: rel.id, err: String(e) }); res = { ok: false, erros: ['banco'] }; }
+    this.log.info('rk_resultado', { id: rel.id, ok: res && res.ok, erros: res && res.erros });
+    const por = new Map(((res && res.jogadores) || []).map(j => [j.id, j]));
+    for (const j of rel.jogadores) this.send(j.id, { t: 'rk_resultado', id: rel.id, fila: rel.fila, modo: rel.modo, vencedor: rel.vencedor || null, ok: !!(res && res.ok), erros: res && res.erros, anulada: !!(res && res.anulada), voce: por.get(j.id) || null, placar: rel.placar });
+  }
+
+  fechar(room) {
+    for (const p of [...room.players.values()]) { this.rooms.leave(p); p.state = 'lobby'; p.send(JSON.stringify({ t: 'rk_sala_fechada' })); }
+  }
+
+  /** conexão caiu: sai da fila (se estava numa proposta, conta como recusa) */
+  desconectou(c) { this.fila.sair(c.userId); if (this.conns.get(c.userId) === c) this.conns.delete(c.userId); }
+}

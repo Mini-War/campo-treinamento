@@ -6682,7 +6682,7 @@ function visuals(dt,t){
     if(f._offDt){const d2=dt+f._offDt;f._offDt=0;poseHero(f,d2);swLower(f);continue}
     poseHero(f,dt);swLower(f);
   }
-  const fp=!!(mode&&(S.fpv||bombStyle()&&G.mode!=='campo'||mode==='editor')&&me.alive&&!RP.on&&!FL.view());fpvTick(dt,fp&&mode!=='editor');gskFpv();
+  const fp=!!(mode&&(S.fpv||G.ranked||bombStyle()&&G.mode!=='campo'||mode==='editor')&&me.alive&&!RP.on&&!FL.view());fpvTick(dt,fp&&mode!=='editor');gskFpv();
   const r2=rig2On();
   if(mode){const h_=me.model,legsOnly=fp&&me.alive&&(h_.type==="parts"||h_.type==='rig')&&me.stance!==2&&(r2||!(me.zoom&&WEAP[me.prim].scope));
     me.model.g.visible=((me.alive||((me.model.type==='gltf'||me.model.type==='rig')&&me.deadT<1.6))&&(r2&&fp||!(me.zoom&&WEAP[me.prim].scope&&fov<40))&&!fp)||legsOnly;
@@ -7034,13 +7034,14 @@ function renderTop(){
 }
 // Ranqueada: só a partir do nível 10 (solo, casual, treino e online continuam abertos). O modo em si ainda não existe: quando existir, confira rankedOk().
 const RANK_LVL=10,rankedOk=()=>P.lvl>=RANK_LVL;
-function rankUi(){const b=$('pbRank');if(!b)return;const ok=rankedOk();b.classList.toggle('lock',!ok);b.classList.toggle('ok',ok);
-  $('pbRankT').textContent=ok?'Liberada para você! O modo chega em breve.':'Libera no nível '+RANK_LVL+' · você está no nível '+P.lvl+' de '+RANK_LVL;
+// A tela da Ranqueada fica em js/ranqueada.js (window.MWRank). Com ?rktest=1 abre mesmo abaixo do nível 10 (teste local).
+function rankUi(){const b=$('pbRank');if(!b)return;const ok=rankedOk()||!!(window.MWRank&&window.MWRank.teste);b.classList.toggle('lock',!ok);b.classList.toggle('ok',ok);b.disabled=!ok;
+  $('pbRankT').textContent=ok?'Bomba, Equipe e Duelo · toque para ver o seu elo':'Libera no nível '+RANK_LVL+' · você está no nível '+P.lvl+' de '+RANK_LVL;
   const f=$('pbRankBar').firstChild;if(f)f.style.width=Math.round(clamp((P.lvl-1+P.xp/xpNeed(P.lvl))/(RANK_LVL-1),0,1)*100)+'%'}
 function openPanel(id){show(id);({pProf:renderProf,pMiss:renderMiss,pChars:renderChars,pShop:renderShop,pBag:renderBag,pLooks:renderLooks}[id]||(()=>{}))()}
 function renderProf(){
   $('pAv').src=avImg(P.av||baseChar());$('pname').value=S.name;
-  $('pStats').textContent='Nível '+P.lvl+' · '+P.games+' partidas · '+P.wins+' vitórias · '+P.kills+' abates';$('pXp').style.width=Math.round(P.xp/xpNeed(P.lvl)*100)+'%';$('pXpT').textContent=P.xp+' de '+xpNeed(P.lvl)+' XP para o nível '+(P.lvl+1);
+  $('pStats').textContent='Nível '+P.lvl+' · '+P.games+' partidas · '+P.wins+' vitórias · '+P.kills+' abates';if(window.MWRank)try{window.MWRank.emblemaPerfil($('pStats'))}catch(e){}$('pXp').style.width=Math.round(P.xp/xpNeed(P.lvl)*100)+'%';$('pXpT').textContent=P.xp+' de '+xpNeed(P.lvl)+' XP para o nível '+(P.lvl+1);
   const g=$('pAvGrid');g.textContent='';for(const id of CHAR_IDS){if(!charOwned(id))continue;const b=document.createElement('button');b.type='button';b.className=(P.av||S.char)===id?'sel':'';const im=document.createElement('img');im.src=avImg(id);im.alt='';b.append(im);
     b.addEventListener('click',()=>{P.av=id;save();renderProf();renderTop()});g.append(b)}
 }
@@ -7845,7 +7846,7 @@ $('sVoice').addEventListener('change',e=>{S.voice=e.target.checked;save();if(S.v
 $('sAssist').addEventListener('change',e=>{S.assist=e.target.checked;save()});
 $('sFpv').addEventListener('change',e=>{S.fpv=e.target.checked;save()});
 $('sRig').addEventListener('change',e=>{S.rigAnim=e.target.checked;save();for(const id in CHARS)if(CHARS[id].rig){ensureChar(id);rigRebuild(id)}});
-$('camBtn').addEventListener('click',e=>{e.stopPropagation();S.fpv=!S.fpv;save();sub(S.fpv?'Primeira pessoa':'Terceira pessoa',1)});
+$('camBtn').addEventListener('click',e=>{e.stopPropagation();if(G.ranked){sub('Ranqueada: só primeira pessoa',1);return}S.fpv=!S.fpv;save();sub(S.fpv?'Primeira pessoa':'Terceira pessoa',1)});
 // minimapa: tocar = mais perto/mais longe na bolinha; segurar = mapa inteiro; tocar no mapa inteiro = fechar
 $('mm').addEventListener('pointerdown',e=>{if(editing||!mode)return;e.preventDefault();e.stopPropagation();try{$('mm').setPointerCapture(e.pointerId)}catch(_){}
   if(MM.big){toggleBigMap();MM.hold=null;return}
@@ -7939,7 +7940,7 @@ addEventListener('keydown',e=>{const C=kc(e.code);if(mode==='mp'&&$('chatMenu').
   if(mode==='editor'&&!(e.target.tagName==='INPUT')){keys.add(e.code);if(/^Digit[1-5]$/.test(e.code)){ED3.sel=+e.code.slice(5)-1;edBar()}else if(e.code==='KeyE')edInv(!$('edInv').classList.contains('show'));else if(e.code==='KeyF'){ED3.fly=!ED3.fly;edBar()}else if(e.code==='Space')e.preventDefault();return}
   if(C===KEYB('board')&&mode){e.preventDefault();document.body.classList.add('showboard');return}
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||!canPlay())return;
-  keys.add(C);if(e.repeat)return;if(C==='KeyV'&&mode&&flKeyFree()){flDown();return}if(C===KEYB('fpv')){S.fpv=!S.fpv;save();sub(S.fpv?'Primeira pessoa':'Terceira pessoa',1)}
+  keys.add(C);if(e.repeat)return;if(C==='KeyV'&&mode&&flKeyFree()){flDown();return}if(C===KEYB('fpv')&&G.ranked)sub('Ranqueada: só primeira pessoa',1);else if(C===KEYB('fpv')){S.fpv=!S.fpv;save();sub(S.fpv?'Primeira pessoa':'Terceira pessoa',1)}
   if(me.use&&me.use.place&&(e.code==='KeyQ'||e.code==='KeyE')){e.preventDefault();act(e.code==='KeyQ'?'rotL':'rotR',true);return}
   const hotDigit=hotOn()&&/^Digit[1-5]$/.test(C);let didAct=false;
   for(const a of ['shop','jump','reload','swap','grenade','action','skill','scope','crouch','prone','streak','item','item2','item3'])if(C===KEYB(a)){if(a==='action'&&hotDigit&&!actNear())continue;e.preventDefault();act(a,true);if(a==='action')didAct=true}

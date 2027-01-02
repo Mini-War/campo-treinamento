@@ -38,9 +38,14 @@ export class Room {
     this.code = o.code || '';
     this.mode = o.mode; this.map = o.map; this.world = o.world;
     this.rules = MODE_RULES[o.mode] || MODE_RULES.tdm;
+    // RANQUEADA: lista de jogadores fechada pelo matchmaker (ninguém entra por código), regras próprias e relatório no fim
+    /** @type {null|{fila:string, modo:string, id:string, time:Map<string,number>, scoreLimit:number, seconds:number, graceS?:number, startS?:number, onEnd:(rel:any)=>void, onClose?:(room:Room)=>void, servidor?:string, mesmoAdv?:number, aparelho?:Map<string,string>}} */
+    this.rk = o.ranked || null;
+    if (this.rk) this.rules = { ...this.rules, max: this.rk.time.size, min: this.rk.time.size, scoreLimit: this.rk.scoreLimit, teams: this.rk.modo === 'time' };
     this.max = this.rules.max;
     this.tickRate = o.tickRate || 30; this.dt = 1 / this.tickRate;
-    this.matchSeconds = o.matchSeconds ?? 600;
+    this.matchSeconds = this.rk ? this.rk.seconds : (o.matchSeconds ?? 600);
+    this.rkStats = new Map(); this.rkFora = new Map(); this.rkAband = new Map(); this.rkFim = null; this.rkProrrog = 0; this.rkJogou = 0;
     this.snapshotEvery = o.snapshotEvery || 1; this.visEvery = o.visEvery || 3;
     this.rng = o.rng || Math.random;
     this.tick = 0; this.time = 0;
@@ -63,16 +68,19 @@ export class Room {
   /** põe um jogador na sala. p precisa ter send(data) e userId, name. */
   add(p) {
     if (this.full) return false;
+    if (this.rk && (!this.rk.time.has(p.userId) || this.rkAband.has(p.userId) || this.rkFim || [...this.players.values()].some(q => q.userId === p.userId))) return false;
     const id = this.freeId(); if (id < 0) return false;
     let team = 0;
-    if (this.rules.teams) { const n = [0, 0]; for (const q of this.players.values()) n[q.team]++; team = n[0] <= n[1] ? 0 : 1; } else team = id;
+    if (this.rk && this.rules.teams) team = /** @type {number} */ (this.rk.time.get(p.userId));
+    else if (this.rules.teams) { const n = [0, 0]; for (const q of this.players.values()) n[q.team]++; team = n[0] <= n[1] ? 0 : 1; } else team = id;
     Object.assign(p, {
       id, team, room: this, st: newPlayerState(), inputs: [], lastInput: null, lastSeq: -1, lastButtons: 0,
       hp: 100, armor: 0, helmet: false, weapon: p.weapon && WEAP[p.weapon] ? p.weapon : 'rifle', mag: 0, reloadT: 0, fireCd: 0, burstN: 0,
-      deadT: 0, kills: 0, deaths: 0, baselines: new Map(), ackTick: 0, visUntil: new Map(), visible: new Set(),
+      deadT: 0, kills: 0, deaths: 0, dano: 0, baselines: new Map(), ackTick: 0, visUntil: new Map(), visible: new Set(),
       ac: p.ac || new AntiCheat(p), floodT: 0,
     });
     p.mag = WEAP[p.weapon].mag || 30;
+    if (this.rk) { const v = this.rkStats.get(p.userId); if (v) { p.kills = v.kills; p.deaths = v.deaths; p.dano = v.dano; } this.rkFora.delete(p.userId); p.rkTime = this.rk.time.get(p.userId); }
     this.players.set(id, p);
     this.spawn(p);
     p.send(JSON.stringify({ t: 'joined', room: this.id, code: this.code, mode: this.mode, map: this.map, you: id, team, tick: this.tick, tickRate: this.tickRate, st: this.state }));
@@ -84,7 +92,9 @@ export class Room {
   remove(p) {
     if (!this.players.delete(p.id)) return;
     p.room = null;
+    if (this.rk) { this.rkStats.set(p.userId, { kills: p.kills, deaths: p.deaths, dano: p.dano, name: p.name }); if (!this.rkFim) this.rkFora.set(p.userId, this.time); }
     this.broadcast({ t: 'roster', l: this.roster() });
+    if (this.rk) { if (this.players.size === 0) this.emptySince = Date.now(); return; }
     if (this.players.size === 0) { this.emptySince = Date.now(); this.setState('waiting'); }
     else if (this.players.size < this.rules.min && this.state === 'countdown') this.setState('waiting');
   }
@@ -92,7 +102,8 @@ export class Room {
   roster() { return [...this.players.values()].map(p => ({ id: p.id, n: p.name, tm: p.team, k: p.kills, d: p.deaths, g: p.guest ? 1 : 0 })); }
 
   spawn(p) {
-    const w = this.world, list = this.rules.teams && w.tspawns[p.team] && w.tspawns[p.team].length ? w.tspawns[p.team] : w.spawns;
+    const w = this.world, tm = this.rk ? p.rkTime : p.team;   // ranqueada: cada lado nasce sempre no seu canto
+    const list = (this.rules.teams || this.rk) && w.tspawns[tm] && w.tspawns[tm].length ? w.tspawns[tm] : w.spawns;
     const s = list[Math.floor(this.rng() * list.length)] || { x: 0, y: 0, z: 0 };
     const st = p.st; st.x = s.x + (this.rng() - .5) * 1.5; st.y = s.y || 0; st.z = s.z + (this.rng() - .5) * 1.5; st.vy = 0; st.alive = true; st.ground = false;
     st.y = Math.max(st.y, w.groundAt(st.x, st.z, st.y + 2, MOVE.footR));
@@ -135,6 +146,7 @@ export class Room {
   }
 
   lifecycle() {
+    if (this.rk) return this.rkLifecycle();
     if (this.state === 'countdown' && this.stateT >= COUNTDOWN_S) this.setState('playing');
     else if (this.state === 'playing') {
       this.timeLeft -= this.dt;
@@ -194,16 +206,97 @@ export class Room {
     this.events.push({ k: 'shot', a: p.id, w: weaponIndex(p.weapon) });
   }
 
+  // ---------------- RANQUEADA ----------------
+  rkLifecycle() {
+    const rk = this.rk;
+    if (this.state === 'waiting') {
+      if (this.players.size >= this.rules.min) this.setState('countdown');
+      else if (this.stateT >= (rk.startS ?? 60)) this.rkEncerrar('anulada', 'nao_vieram');   // alguém aceitou e não entrou: ninguém ganha nem perde
+      return;
+    }
+    if (this.state === 'countdown') { if (this.stateT >= COUNTDOWN_S) { this.setState('playing'); this.rkJogou = 0; } return; }
+    if (this.state === 'ended') { if (this.stateT >= RESULTS_S && this.state !== 'closed') { this.state = 'closed'; rk.onClose?.(this); } return; }
+    if (this.state !== 'playing') return;
+    this.rkJogou += this.dt; this.timeLeft -= this.dt;
+    // desconectou: 90 s para voltar; depois é abandono
+    for (const [uid, t] of this.rkFora) if (this.time - t >= (rk.graceS ?? 90)) { this.rkFora.delete(uid); this.rkAband.set(uid, { cedo: this.rkJogou < this.matchSeconds / 2 }); }
+    const vivos = uid => !this.rkAband.has(uid);
+    const uids = [...rk.time.keys()];
+    if (rk.modo === 'x1' || rk.modo === 'tct') {
+      const ficaram = uids.filter(vivos);
+      if (ficaram.length <= 1 && this.rkAband.size) return this.rkEncerrar(rk.modo === 'x1' ? (rk.time.get(ficaram[0]) === 0 ? 'a' : 'b') : 'tct', 'abandono');
+    } else {
+      for (const tm of [0, 1]) if (!uids.some(u => rk.time.get(u) === tm && vivos(u))) return this.rkEncerrar(tm === 0 ? 'b' : 'a', 'abandono');
+    }
+    if (this.rkProrrog > 0) {   // X1 empatado no tempo: próximo abate vence (60 s), senão empate
+      this.rkProrrog -= this.dt;
+      if (this.rkProrrogAbate) return this.rkEncerrar(this.rkProrrogAbate.rkTime === 0 ? 'a' : 'b', 'prorrogacao');
+      if (this.rkProrrog <= 0) return this.rkEncerrar('empate', 'tempo');
+      return;
+    }
+    const pts = this.rkPontos();
+    if (rk.modo === 'x1') {
+      const [a, b] = [0, 1].map(tm => pts.filter(x => x.time === tm).reduce((s, x) => s + x.kills, 0));
+      if (a >= this.rules.scoreLimit || b >= this.rules.scoreLimit) return this.rkEncerrar(a > b ? 'a' : 'b', 'placar');
+      if (this.timeLeft <= 0) { if (a !== b) return this.rkEncerrar(a > b ? 'a' : 'b', 'tempo'); this.rkProrrog = 60; this.rkProrrogAbate = null; this.broadcast({ t: 'rk_prorrogacao', s: 60 }); }
+    } else if (rk.modo === 'tct') {
+      if (pts.some(x => x.kills >= this.rules.scoreLimit) || this.timeLeft <= 0) return this.rkEncerrar('tct', this.timeLeft <= 0 ? 'tempo' : 'placar');
+    } else {
+      if (this.score[0] >= this.rules.scoreLimit || this.score[1] >= this.rules.scoreLimit || this.timeLeft <= 0)
+        return this.rkEncerrar(this.score[0] > this.score[1] ? 'a' : this.score[1] > this.score[0] ? 'b' : 'empate', 'placar');
+    }
+    if (this.tick % (this.tickRate * 5) === 0) this.broadcast({ t: 'room', st: 'playing', tl: Math.round(this.timeLeft), sc: this.score });
+  }
+
+  /** abates/mortes/dano de todos da lista (quem está na sala e quem saiu) */
+  rkPontos() {
+    const out = [];
+    for (const uid of this.rk.time.keys()) {
+      const p = [...this.players.values()].find(q => q.userId === uid);
+      const v = p ? { kills: p.kills, deaths: p.deaths, dano: p.dano } : (this.rkStats.get(uid) || { kills: 0, deaths: 0, dano: 0 });
+      out.push({ uid, time: this.rk.time.get(uid), ...v });
+    }
+    return out;
+  }
+
+  /** X1: desistir depois de 60 s = derrota normal; antes = abandono */
+  rkDesistir(p) {
+    if (!this.rk || this.rk.modo !== 'x1' || this.state !== 'playing') return false;
+    if (this.rkJogou < 60) this.rkAband.set(p.userId, { cedo: true });
+    this.rkEncerrar(p.rkTime === 0 ? 'b' : 'a', 'desistiu');
+    return true;
+  }
+
+  rkEncerrar(vencedor, motivo) {
+    if (this.rkFim) return;
+    const rk = this.rk, pts = this.rkPontos();
+    const rel = {
+      id: rk.id, fila: rk.fila, modo: rk.modo, formato: rk.modo === 'x1' ? '1x1' : rk.modo === 'tct' ? 'ffa' + pts.length : (pts.length / 2) + 'x' + (pts.length / 2),
+      mapa: this.map, servidor: rk.servidor || 'local', vencedor: vencedor === 'tct' ? undefined : vencedor, duracaoS: Math.round(this.rkJogou), motivo,
+      placar: rk.modo === 'time' ? { a: this.score[0], b: this.score[1] } : Object.fromEntries(pts.map(x => [x.uid, x.kills])),
+      jogadores: pts.map(x => ({
+        id: x.uid, time: x.time, pontos: x.kills, stats: { abates: x.kills, mortes: x.deaths, dano: Math.round(x.dano), assistencias: 0 },
+        abandonou: this.rkAband.has(x.uid), abandonoCedo: !!(this.rkAband.get(x.uid) || {}).cedo, mesmoAdv: rk.mesmoAdv || 1,
+        aparelho: rk.aparelho ? rk.aparelho.get(x.uid) : undefined,
+      })),
+    };
+    this.rkFim = rel;
+    if (this.state === 'playing' || this.state === 'countdown') this.setState('ended'); else { this.state = 'ended'; this.stateT = 0; }
+    this.broadcast({ t: 'rk_fim', vencedor: rel.vencedor || null, motivo, placar: rel.placar, duracaoS: rel.duracaoS });
+    rk.onEnd(rel);
+  }
+
   enemies(a, b) { return this.rules.teams ? a.team !== b.team : a !== b; }
 
   damage(v, dmg, by, head) {
     if (!v.st.alive) return;
+    if (this.state === 'playing') by.dano += Math.min(dmg, Math.max(0, v.hp));
     v.hp -= dmg;
     by.send(JSON.stringify({ t: 'hit', v: v.id, d: Math.round(dmg), hd: head ? 1 : 0 }));
     v.send(JSON.stringify({ t: 'hurt', by: by.id, d: Math.round(dmg), hp: Math.max(0, Math.round(v.hp)) }));
     if (v.hp <= 0) {
       v.hp = 0; v.st.alive = false; v.deadT = 0; v.deaths++;
-      if (this.state === 'playing') { by.kills++; if (this.rules.teams) this.score[by.team]++; }
+      if (this.state === 'playing') { by.kills++; if (this.rules.teams) this.score[by.team]++; if (this.rk && this.rkProrrog > 0) this.rkProrrogAbate = by; }
       this.events.push({ k: 'kill', a: by.id, v: v.id, hd: head ? 1 : 0, w: weaponIndex(by.weapon) });
     }
   }

@@ -25,13 +25,14 @@ export class RoomManager {
   }
   newCode() { for (;;) { const c = Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(this.rng() * CODE_CHARS.length)]).join(''); if (!this.byCode.has(c)) return c; } }
 
-  create(mode, map) {
+  create(mode, map, extra) {
     if (this.rooms.size >= this.o.maxRooms) return null;
     if (!MODE_RULES[mode]) mode = 'tdm';
-    const ok = (MODE_MAPS[mode] || MODE_MAPS.tdm).filter(m => !this.o.allowedMaps || this.o.allowedMaps.includes(m));
+    const ok = (extra && extra.maps ? extra.maps : (MODE_MAPS[mode] || MODE_MAPS.tdm)).filter(m => !this.o.allowedMaps || this.o.allowedMaps.includes(m) || (extra && extra.maps));
     if (!map || !ok.includes(map)) map = ok[Math.floor(this.rng() * ok.length)] || 'praia';
     const code = this.newCode();
-    const r = new Room({ ...(this.o.roomOpts || {}), mode, map, code, world: this.o.getWorld(map), rng: this.rng });
+    const r = new Room({ ...(this.o.roomOpts || {}), ...(extra || {}), mode, map, code, world: this.o.getWorld(map), rng: this.rng });
+    if (r.rk) r.priv = true;   // ranqueada nunca aparece na procura de partida casual
     r.emptySince = this.now();
     this.rooms.set(r.id, r); this.byCode.set(code, r);
     return r;
@@ -46,8 +47,10 @@ export class RoomManager {
     if (code) {
       const r = this.byCode.get(String(code).toUpperCase());
       if (!r) return { err: 'not_found' };
+      if (r.rk && !r.rk.time.has(p.userId)) return { err: 'ranqueada' };   // ranqueada: só quem está na lista do matchmaker
       if (!r.joinable) return { err: 'full' };
-      r.add(p); return { room: r };
+      if (!r.add(p)) return { err: r.rk ? 'ranqueada' : 'full' };
+      return { room: r };
     }
     if (priv) { // sala privada: só entra quem tem o código; a procura de partida não usa
       const r = this.create(mode, map); if (!r) return { err: 'server_full' };
@@ -70,7 +73,7 @@ export class RoomManager {
   step() {
     const now = this.now();
     for (const r of this.rooms.values()) {
-      if (r.count === 0) { if (now - r.emptySince > this.o.emptyTtlMs) { this.rooms.delete(r.id); this.byCode.delete(r.code); r.state = 'closed'; } continue; }
+      if (r.count === 0 && !(r.rk && !r.rkFim)) { if (now - r.emptySince > this.o.emptyTtlMs) { this.rooms.delete(r.id); this.byCode.delete(r.code); r.state = 'closed'; } continue; }
       r.step();
     }
   }

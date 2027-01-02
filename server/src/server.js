@@ -9,10 +9,19 @@ import { TokenBucket } from './ratelimit.js';
 import { authenticate } from './auth.js';
 import { RoomManager } from './rooms.js';
 import { getWorld, WEAP } from './data.js';
+import { Ranqueada } from './ranqueada/servico.js';
+import { BancoMemoria, BancoSupabase } from './ranqueada/banco.js';
 
 export function createGameServer(cfg = defaultConfig) {
   const startedAt = Date.now();
   const rooms = new RoomManager({ getWorld, maxRooms: cfg.maxRooms, emptyTtlMs: cfg.emptyRoomTtlMs, allowedMaps: cfg.maps, roomOpts: { tickRate: cfg.tickRate, matchSeconds: cfg.matchSeconds, snapshotEvery: cfg.snapshotEvery, visEvery: cfg.visEvery } });
+  // ranqueada: com RANQUE_URL grava no Supabase; com RK_TESTE=1 guarda na memória (teste local). Sem nenhum dos dois: desligada.
+  const rkLigada = !!(cfg.rankTest || (cfg.rankUrl && cfg.rankSecret));
+  const rk = rkLigada ? new Ranqueada({
+    rooms, log, teste: cfg.rankTest, filasAtivas: cfg.rankQueues, horario: cfg.rankHours, tickMs: cfg.rankTickMs, servidor: cfg.host,
+    banco: cfg.rankUrl && cfg.rankSecret ? new BancoSupabase({ url: cfg.rankUrl, segredo: cfg.rankSecret }) : new BancoMemoria({ semente: cfg.rankTest ? { pr: 990 } : null, minimoDueloS: cfg.rankTest ? 0 : undefined }),
+    mapas: cfg.rankTestMap ? { x1: [cfg.rankTestMap], tct: [cfg.rankTestMap], equipe: [cfg.rankTestMap], bomba: [cfg.rankTestMap] } : undefined,
+  }) : null;
   const perIp = new Map();
   const conns = new Set();
   const tickStats = { n: 0, sum: 0, max: 0, over: 0, last: 0 };
@@ -123,9 +132,11 @@ export function createGameServer(cfg = defaultConfig) {
       if (m.t === 'weapon') { if (WEAP[m.w] && c.room && !c.st.alive) c.weapon = m.w; else if (WEAP[m.w] && !c.room) c.weapon = m.w; return; }
       if (m.t === 'chat') { if (c.room) c.room.broadcast({ t: 'chat', id: c.id, m: m.m }); return; }
       if (m.t === 'hello') return strike('hello_again');
+      if (m.t.startsWith('rk_')) { if (!rk) { c.send(JSON.stringify({ t: 'rk_erro', code: 'em_breve' })); return; } await rk.mensagem(c, m); return; }
     });
     ws.on('close', () => {
       clearTimeout(helloTimer);
+      if (rk) rk.desconectou(c);
       if (c.room) { const ac = c.ac ? c.ac.summary() : null; if (ac && ac.score > 0) log.warn('anticheat_summary', { user: c.userId, ...ac }); rooms.leave(c); }
       conns.delete(c); const n = (perIp.get(ip) || 1) - 1; if (n <= 0) perIp.delete(ip); else perIp.set(ip, n);
     });
@@ -152,7 +163,7 @@ export function createGameServer(cfg = defaultConfig) {
   const idleTimer = setInterval(() => { const now = Date.now(); for (const c of conns) if (now - c.lastMsg > cfg.idleTimeoutMs) kick(c, 4000, 'idle'); }, 5000);
 
   return {
-    rooms, health, httpServer,
+    rooms, health, httpServer, rk,
     listen(port = cfg.port, host = cfg.host) {
       return new Promise(res => httpServer.listen(port, host, () => { next = performance.now(); loop(); res(/** @type {any} */(httpServer.address()).port); }));
     },
@@ -161,7 +172,7 @@ export function createGameServer(cfg = defaultConfig) {
       if (closing) return; closing = true;
       log.info('shutting_down', { connections: conns.size, reason });
       for (const c of conns) { c.send(JSON.stringify({ t: 'err', code: 'restart' })); try { c.ws.close(1012, 'restart'); } catch { } }
-      clearInterval(idleTimer);
+      clearInterval(idleTimer); if (rk) rk.parar();
       await new Promise(r => setTimeout(r, conns.size ? 500 : 0));
       for (const c of conns) try { c.ws.terminate(); } catch { }
       clearTimeout(timer);

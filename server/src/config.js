@@ -29,5 +29,13 @@ export const config = Object.freeze({
   authIssuer: env.AUTH_ISSUER || '',
   authAudience: env.AUTH_AUDIENCE || '',
   mapsDir: env.MAPS_DIR || '',
+  // ranqueada: RANQUE_URL = endereço da Edge Function relatar-partida; RANQUE_SEGREDO = segredo HMAC (só no .env, nunca no git)
+  rankUrl: env.RANQUE_URL || '',
+  rankSecret: env.RANQUE_SEGREDO || '',
+  rankTest: env.RK_TESTE === '1',                   // modo de teste local: banco na memória, contas já posicionadas, aceita visitante
+  rankQueues: list('RK_FILAS', 'duelo,equipe'),     // Bomba entra quando as regras da bomba estiverem no servidor
+  rankHours: env.RK_HORARIO || 'brasil',            // 'brasil' (Equipe/Bomba 19h-23h, fim de semana 14h-23h) ou 'sempre'
+  rankTestMap: env.RK_MAPA_TESTE || '',             // ex.: 'arena' (campo plano sem paredes, só para teste)
+  rankTickMs: int('RK_TICK_MS', 2000),
   maps: list('MAPS', 'praia,predio,navio,neve,shopping,fazenda,lua,represa,metro,castelo,kepler,vespera,nacar,ruptura'),
 });

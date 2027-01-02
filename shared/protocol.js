@@ -47,6 +47,12 @@ const C2S_TEXT = {
   ping: { ts: ['num', true, [0, 1e13]] },
   chat: { m: ['str', true, 120] },
   weapon: { w: ['str', true, 20] },
+  // ranqueada: o cliente só pede para entrar/sair da fila e aceita a partida. NUNCA manda resultado, placar ou abate.
+  rk_estado: {},
+  rk_fila: { filas: ['str', true, 40], modos: ['str', false, 12], aparelho: ['str', false, 64] },
+  rk_sair: {},
+  rk_aceitar: { id: ['str', true, 40], ok: ['bool', true, 0] },
+  rk_desistir: {},
 };
 
 /**

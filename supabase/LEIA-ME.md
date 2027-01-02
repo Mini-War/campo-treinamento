@@ -22,6 +22,7 @@ No painel: **SQL Editor → New query**. Para cada arquivo abaixo, abra no GitHu
 6. `supabase/migrations/0006_pacotes.sql` — pacotes da loja.
 7. `supabase/migrations/0007_economia.sql` — economia nova: habilidades só com ouro, personagens de nível também com diamantes, bônus de ouro nas missões, ranqueada no nível 10.
 8. `supabase/migrations/0008_boas_vindas.sql` — presente de boas-vindas do questionário (4 itens, uma vez por conta) e prêmio do tutorial.
+9. `supabase/migrations/0009_ranqueada_filas.sql` — ranqueada com 3 filas (Bomba, Equipe, Duelo), elos, honra e punições. Cria a "Temporada 0" (4 semanas a partir do dia em que você colar).
 
 Deve aparecer "Success. No rows returned". Se aparecer erro, mande a foto do erro.
 
@@ -73,3 +74,14 @@ Para tirar: troque de volta para **FALSE**. Contas de teste não aparecem no ran
 - **Preciso pagar?** Não no começo. O plano Free aguenta bem (até 50 mil jogadores ativos por mês). O projeto Free "dorme" se ficar 7 dias sem ninguém usar; é só entrar no painel e clicar em *Restore*.
 - **E se alguém pegar a chave publishable?** Não tem problema: ela só deixa fazer o que as regras permitem (cada um vê só o seu e moedas só mudam pelas funções que conferem tudo).
 - **Backup:** o Free não tem backup automático que você possa baixar. Quando tiver jogadores de verdade, vale o plano Pro (backup diário).
+
+## Ranqueada: função "relatar-partida" (só quando o servidor de partidas estiver no ar)
+O resultado da ranqueada é gravado por uma função do Supabase (`supabase/functions/relatar-partida`), chamada **só** pelo
+servidor de partidas. O jogo no celular nunca grava resultado.
+1. No painel: **Edge Functions → Deploy a new function → Via Editor**, nome **relatar-partida**. Cole o `index.ts` da pasta e
+   crie também o arquivo `../_shared/ranque.js` (ou, no PC com o Supabase CLI: `supabase functions deploy relatar-partida --no-verify-jwt`).
+   Desligue a opção **Verify JWT** dessa função (quem chama é o servidor, com assinatura própria).
+2. **Edge Functions → Secrets → Add new secret**: nome `MW_SERVIDOR_SEGREDO`, valor = uma senha comprida que você inventa
+   (ex.: gere no Bitwarden, 40 letras). **Não mande no chat.** Guarde no Bitwarden.
+3. No PC do servidor, no arquivo `server/.env` (nunca no git): `RANQUE_URL=https://SEU-PROJETO.supabase.co/functions/v1/relatar-partida`
+   e `RANQUE_SEGREDO=` a mesma senha do passo 2. Reinicie o servidor.

@@ -477,7 +477,7 @@ body.gpad .ctl{display:none!important}
 .clsrow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}
 .clsb{padding:10px 8px;border-radius:12px;border:2px solid color-mix(in srgb,var(--cc) 55%,transparent);background:#0008;color:#fff;font:inherit;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:3px}
 .clsb b{color:var(--cc);font-size:16px}.clsb span{font-size:12px;opacity:.75}.clsb.sel{background:color-mix(in srgb,var(--cc) 25%,#000a);border-color:var(--cc);box-shadow:0 0 14px color-mix(in srgb,var(--cc) 50%,transparent)}
-.itrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.itrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:start}
 .itb{padding:10px;border-radius:12px;border:2px solid #fff2;background:#0007;color:#fff;font:inherit;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px;opacity:.6}
 .itb i{font-style:normal;font-size:26px;color:var(--rc)}.itb b{font-size:15px}.itb em{font-style:normal;font-size:12px;color:var(--rc)}.itb span{font-size:11.5px;opacity:.8;line-height:1.3}
 .itb.sel{opacity:1;border-color:var(--rc);box-shadow:0 0 12px color-mix(in srgb,var(--rc) 45%,transparent)}
@@ -947,3 +947,46 @@ input[type=range]{accent-color:var(--mw-amb)}
 /* telas menores: um pouco mais compacto */
 @media(max-height:460px){.mode>span{margin-right:34px}.mode .mico{width:30px;height:30px;right:8px;top:8px}.mode .mico svg{width:19px;height:19px}.mode b{font-size:16px;padding-right:32px}.card>h2::after{margin-top:3px}#end .card>h2{font-size:26px}}
 @media(max-height:460px){.res{border-spacing:0 2px;font-size:14px}.res td{padding:2px 10px}#end .card>h2{font-size:24px}.reward{margin-top:6px!important;padding:2px 10px}#end .acts{margin-top:10px}}
+
+/* ===== loja v2: acordeão dos cartões de item, vitrine, filtros, coleções, itens na loja ===== */
+.itb.acc{position:relative;padding-right:34px;opacity:.72}
+.itb.acc.sel{opacity:1}
+.itb.acc .itd,.mlitc .itd{display:none}
+.itb.acc.open .itd,.mlitc.open .itd{display:block;animation:mlAcc .18s ease-out}
+@keyframes mlAcc{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.itx,.mlx{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;text-decoration:none;font-size:12px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);cursor:pointer;transition:transform .18s}
+.itx:hover,.mlx:hover{background:rgba(255,255,255,.22)}
+.open>.itx,.open>.mlx{transform:rotate(180deg)}
+.itlock{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bagit{margin:6px 0 12px}
+#pShopG .mlfilt{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 10px}
+.mlfilt label{display:flex;align-items:center;gap:6px;font-size:13px;color:#bcd}
+.mlfilt select{font:inherit;color:#fff;background:#0d1f24;border:2px solid rgba(255,191,60,.45);border-radius:10px;padding:6px 8px;max-width:190px}
+.mlsg,.mlitg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.mlcolt{font-size:10.5px!important;color:#ffd36a!important}
+.mllv{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#cde}
+.mllv span{display:flex;gap:3px}.mllv i{width:9px;height:9px;border-radius:50%;background:#ffffff26;border:1px solid #fff5}.mllv i.on{background:var(--rc,#ffc23a);box-shadow:0 0 6px var(--rc,#ffc23a)}
+.mlcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.mlcol{display:grid;gap:8px;align-content:start;border-radius:16px;padding:12px;border:2px solid var(--c1,#39a8ff);background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,var(--c1,#39a8ff) 30%,transparent),transparent 60%),linear-gradient(160deg,var(--c2,#081828),#060a12)}
+.mlcol h3{margin:0;font-size:19px}.mlcol .mlitems .mlit{cursor:pointer}
+.mlcol.soon{opacity:.75;border-style:dashed;--c1:#8aa;--c3:#cde}
+.mlitbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 10px}
+.mlitt{display:flex;flex-wrap:wrap;gap:6px}.mlitt button{font:inherit;font-size:13px;color:#fff;background:#0d1f24;border:2px solid color-mix(in srgb,var(--cc,#ffc23a) 60%,transparent);border-radius:999px;padding:5px 12px;cursor:pointer}
+.mlitt button.sel{background:var(--cc,#ffc23a);color:#111;font-weight:800}
+.mlsearch{flex:1;min-width:150px;font:inherit;color:#fff;background:#0d1f24;border:2px solid rgba(255,191,60,.45);border-radius:10px;padding:7px 10px}
+.mlitc{border-color:var(--rc)!important;padding:10px 8px 10px}
+.mlitc .mlitic img.iic{width:54px;height:54px}.mlitc .mlitic{font-style:normal;font-size:34px;color:var(--rc);min-height:54px}
+.mlitc b{font-size:15px;color:#fff}.mlitc .tier{font-size:11.5px;font-weight:700;font-style:normal}
+.mlitc .itd{font-size:12px;line-height:1.35;color:#d4e4e8;text-align:left}
+.mlitc.own{opacity:.7}
+#mlPv{position:fixed;left:0;top:64px;bottom:0;width:calc(100vw - min(58vw,860px));z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:10px 10px max(14px,env(safe-area-inset-bottom))}
+#mlPv[hidden]{display:none}
+#mlPv canvas.mlpvc{display:none;position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(92%,640px);height:auto;aspect-ratio:2/1;border-radius:18px;background:radial-gradient(ellipse at 50% 50%,rgba(40,70,90,.92),rgba(6,12,20,.95) 70%);box-shadow:0 0 0 2px rgba(255,191,60,.35)}
+#mlPv.gun canvas.mlpvc{display:block}
+.mlpvl{pointer-events:none;font-size:13px;color:#fff;background:rgba(6,12,20,.7);border:1px solid rgba(255,191,60,.4);border-radius:999px;padding:4px 12px;margin-bottom:8px;text-shadow:0 1px 2px #000;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlpvt{pointer-events:auto;display:flex;gap:0;border-radius:999px;overflow:hidden;border:2px solid #ffc23a;background:rgba(6,12,20,.8)}
+.mlpvt[hidden]{display:none}
+.mlpvt button{font:inherit;font-weight:700;font-size:14px;color:#ffd36a;background:transparent;border:0;padding:8px 16px;min-height:40px;cursor:pointer}
+.mlpvt button.sel{background:#ffc23a;color:#111}
+@media(max-height:460px){#mlPv{top:48px}}
+@media(max-aspect-ratio:1/1){#mlPv{width:100vw;bottom:auto;height:calc(40vh - 56px);top:56px;padding-bottom:6px}#mlPv canvas.mlpvc{width:auto;height:88%;top:44%}}

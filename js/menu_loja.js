@@ -141,14 +141,14 @@ function focusSpec(k,tg){
   const me=A.me,tw=A.twin,x1=A.homeX(),sx=x1?A.sideOf(A.S.charX1):'';
   const hero=(f,r,dx)=>{V.a.set(f.pos.x,f.pos.y+1.02,f.pos.z);V.b.set(dx,.28,1);return r};
   const at=(t,r,dx,dy)=>{const b=tBox(t);if(!b)return 0;b.getCenter(V.a);V.b.set(dx,dy,1);return r};
-  if(tg&&!tg.d.hero&&(k==='mochila'||k==='visual'||k==='itens'||k==='loja')){const r=at(tg,tg.d.drone!=null?1.3:tg.d.kiosk?2.2:tg.d.p==='20:w1'||tg.d.p==='21:w0'?1.5:1.35,tg.d.p&&tg.d.p[1]==='1'?.35:-.25,.3);if(r){if(k==='visual')return hero(x1?me:(tg.d.p==='21:w0'?tw:me),1.45,tg.d.p==='21:w0'?.3:-.3);return r}}
+  if(tg&&!tg.d.hero&&(k==='mochila'||k==='visual'||k==='itens')){const r=at(tg,tg.d.drone!=null?1.3:tg.d.kiosk?2.2:tg.d.p==='20:w1'||tg.d.p==='21:w0'?1.5:1.35,tg.d.p&&tg.d.p[1]==='1'?.35:-.25,.3);if(r){if(k==='visual')return hero(x1?me:(tg.d.p==='21:w0'?tw:me),1.45,tg.d.p==='21:w0'?.3:-.3);return r}}
   if(k==='armsB'){if(!x1||sx==='b')return hero(me,1.75,.6);const t=TG.find(q=>q.id==='rack');return at(t,1.6,.2,.25)||hero(me,1.75,.6)}
   if(k==='armsR'){if(!x1)return hero(tw,1.75,-.6);if(sx==='r')return hero(me,1.75,-.6);const t=TG.find(q=>q.id==='crystal');return at(t,1.5,-.2,.25)||hero(me,1.75,-.6)}
   if(k==='visual')return hero(me,1.45,-.15);
   if(k==='chars'){if(x1)return hero(me,1.35,0);V.a.set(0,1.3,0);V.b.set(0,.22,1);return 2.9}
   if(k==='itens'){const t=TG.find(q=>q.id==='droneB');return at(t,1.3,.15,.1)||0}
   if(k==='mochila'){const t=TG.find(q=>q.id==='crates');return at(t,1.35,.3,.35)||0}
-  if(k==='loja'){const t=TG.find(q=>q.id==='kiosk');return at(t,2.2,0,.08)||0}
+  if(k==='loja')return hero(me,2,-.15);   // loja v2: o boneco na vitrine, vestindo o item escolhido
   return 0}
 function cam(camera,t,dt){
   if(!A)return false;
@@ -196,7 +196,8 @@ function close(){const s=SCR.find(q=>q.k===H.k);if(s&&s.ov==='pEquip'){$('equipB
 function hubOff(){if(!H.on)return;H.on=false;H.tg=null;document.body.classList.remove('hub');restoreHero();A.GPV.side='';if(H.armsRaf){cancelAnimationFrame(H.armsRaf);H.armsRaf=0}}
 function onShow(id){if(!A)return;H.menuVis=id==='menu';if(!HUB_OVS.has(id))hubOff();if(id==='menu'){H.tagT=isTouch?5:0;H.hintT=2.5}
   const ml=$('mLeft');if(ml&&!ml.hidden&&id!=='menu'){ml.hidden=true;$('mHub').setAttribute('aria-expanded','false')}
-  if(id!=='pShop'&&SHOP.tick){clearInterval(SHOP.tick);SHOP.tick=0}}
+  if(id!=='pShop'&&SHOP.tick){clearInterval(SHOP.tick);SHOP.tick=0}
+  if(id!=='pShop')pvClear();pvDom()}
 function tabs(){const b=$('hubTabs');if(!b)return;if(!b.firstChild){for(const s of SCR){const t=el('button','hubt',s.n);t.type='button';t.setAttribute('role','tab');t.dataset.k=s.k;if(s.side)t.classList.add('s'+s.side);t.addEventListener('click',()=>{if(H.k!==s.k||!H.on)open(s.k)});b.append(t)}}
   for(const t of b.children){const on=t.dataset.k===H.k;t.classList.toggle('sel',on);t.setAttribute('aria-selected',on?'true':'false');if(on&&t.scrollIntoView)try{t.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}}
 function cur(){const g=$('hubGold'),d=$('hubDia');if(g&&g.textContent!==String(A.P.gold))g.textContent=A.P.gold;if(d&&d.textContent!==String(A.P.dia))d.textContent=A.P.dia}
@@ -205,7 +206,7 @@ setInterval(()=>{if(A&&H.on)cur()},500);
 // boneco do menu segurando a arma escolhida na tela Armas (volta ao normal quando sai)
 function heroFor(side){if(A.homeX())return A.sideOf(A.S.charX1)===side?A.me:null;return side==='r'?A.twin:A.me}
 function previewWeapon(side,wk){const f=heroFor(side);if(!f||!A.WEAP[wk])return;f.main=wk;if(A.WEAP[wk].cat==='pist')f.sec=wk;A.equip(f);H.prev=true}
-function restoreHero(){if(!H.prev||!A)return;H.prev=false;const me=A.me,tw=A.twin;me.main=A.S.main;me.sec=A.S.sec;A.equip(me);tw.main=me.main;tw.sec=me.sec;A.equip(tw)}
+function restoreHero(){pvClear();if(!H.prev||!A)return;H.prev=false;const me=A.me,tw=A.twin;me.main=A.S.main;me.sec=A.S.sec;A.equip(me);tw.main=me.main;tw.sec=me.sec;A.equip(tw)}
 
 // ---------- tela Armas (um lado) ----------
 const ARMS_ORDER=['rifle','m4','semi','smg','uzi','p90','thompson','lmg','minigun','shotgun','auto12','sniper','awm','hunt','dmr','pistol','revolver','revolver_s','silenciosa','mini','dual','dualuzi','granadeira','cannon','glauncher','rocket','flame','bow','crossbow'];
@@ -235,12 +236,18 @@ function skinCard(wk,id,using,after,onSel,sel,wname){
   const cv=el('canvas','gskpv mlcv');cv.width=200;cv.height=84;const r=el('em','tier',d?R.n:'Padrão');r.style.color=R.c;
   const btn=el('button','btn sm'+(own?' g':''));btn.type='button';
   if(own){const on=using===id;btn.textContent=on?'Usando':'Usar';btn.disabled=on;btn.addEventListener('click',ev=>{ev.stopPropagation();A.gskEquip(wk,id);try{A.sfx.pick()}catch(e){}after()})}
-  else{btn.textContent='Comprar '+A.priceTxt(d);btn.addEventListener('click',ev=>{ev.stopPropagation();if(!A.pay(d)){A.sub('Moedas insuficientes',1.4);return}if(!A.P.own.gsk.includes(id))A.P.own.gsk.push(id);A.save();A.mwEv('compra',{tipo:'gsk',item:id,nivel:0});try{A.sfx.pick()}catch(e){}A.renderTop();after()})}
-  c.append(cv,r,el('b',null,d?d.n:'Original'),el('small',null,wname||(d?A.gskWhere(d):'Sem skin')),btn);if(onSel)c.addEventListener('click',onSel);A.gpvQueue(wk,id,cv);return c}
+  else{btn.textContent='Comprar '+A.priceTxt(d);btn.addEventListener('click',ev=>{ev.stopPropagation();if(!A.pay(d)){A.sub('Moedas insuficientes',1.4);return}if(!A.P.own.gsk.includes(id))A.P.own.gsk.push(id);A.gskEquip(wk,id);A.save();A.mwEv('compra',{tipo:'gsk',item:id,nivel:0});try{A.sfx.pick()}catch(e){}A.renderTop();after()})}
+  c.append(cv,r,el('b',null,d?d.n:'Original'),el('small',null,wname||(d?A.gskWhere(d):'Sem skin')));
+  if(d){const cid=A.gskCol(id),C=A.COLECOES[cid];if(C)c.append(el('small','mlcolt',C.n+(C.fin?' · finalização '+A.COSX.fin[C.fin].n:'')));if(own)c.append(lvBadge(id))}
+  c.append(btn);if(onSel)c.addEventListener('click',onSel);A.gpvQueue(wk,id,cv);return c}
+const skinW=id=>{const d=A.GSK[id];return d&&d.w!=='*'?d.w[0]:'rifle'};
+// evolução: nível da skin e quanto falta (nível 1 cor, 2 brilho, 3 finalização da coleção)
+function lvBadge(id){const L=A.gskLevel(id),n=A.gskKills(id),nx=A.GSK_LV[L],b=el('div','mllv l'+L);const dots=el('span');for(let i=1;i<=3;i++)dots.append(el('i',i<=L?'on':''));
+  b.append(dots,el('small',null,'Nível '+L+(L<3?' · '+n+'/'+nx+' abates':' · máximo')));b.title='Nível 1: cor · Nível 2: brilho · Nível 3: finalização da coleção';return b}
 
 // ---------- loja ----------
 const DESC=20;   // desconto do pacote (%): o mesmo número está no Supabase (0006_pacotes.sql, tabela pacotes)
-const THEME={vulcao:['#ff5a1a','#3a0904','#ffb04a'],cosmos:['#8a5aff','#090630','#ff5ad8']};
+const THEME={vulcao:['#ff5a1a','#3a0904','#ffb04a'],cosmos:['#8a5aff','#090630','#ff5ad8'],dragao:['#ff3a10','#2a0602','#ffc24a'],tecno:['#20e8ff','#04141c','#7fffd0'],selva:['#5dbb3a','#0c1a06','#e6d27a']};
 const SHOP={tick:0,raf:0,last:0,big:null};
 const DAY=864e5;
 function fmtLeft(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),ss=s%60,p=n=>String(n).padStart(2,'0');return (d?d+'d ':'')+p(h)+':'+p(m)+':'+p(ss)}
@@ -274,6 +281,9 @@ function shopTab(tab,g,h){
   if(!A)return false;A.GPV.side='';if(SHOP.tick&&tab!=='dest'){clearInterval(SHOP.tick);SHOP.tick=0}
   if(tab==='dest'){renderDest(g,h);return true}
   if(['wing','hat','sword','fin','anun'].includes(tab)){renderCat(tab,g,h);return true}
+  if(tab==='gsk'){renderSkins(g,h);return true}
+  if(tab==='col'){renderCols(g,h);return true}
+  if(tab==='item'){renderItems(g,h);return true}
   return false}
 function renderDest(g,h){
   const now=Date.now();g.textContent='';g.classList.add('mldest');h.textContent='';
@@ -285,7 +295,7 @@ function renderDest(g,h){
     const gskIt=b.items.find(o=>o.tipo==='gsk');SHOP.big=gskIt?{cv:big,id:gskIt.id}:null;if(!gskIt)thumbInto(art,b.items[0].tipo,b.items[0].id);
     const inf=el('div','mlfinf');inf.append(el('em','mltag2','Pacote em destaque'),el('h3',null,b.C.n));
     const ul=el('div','mlitems');for(const o of b.items){const R=A.RARITY[o.raridade]||A.RARITY.comum,it=el('div','mlit'+(owns(o)?' own':''));it.style.setProperty('--rc',R.c);const ic=el('i','swatch');thumbInto(ic,o.tipo,o.id);
-      it.append(ic,el('b',null,o.nome),el('small',null,TIPO_N[o.tipo]+' · '+R.n+(owns(o)?' · já é seu':'')));ul.append(it)}
+      it.append(ic,el('b',null,o.nome),el('small',null,TIPO_N[o.tipo]+' · '+R.n+(owns(o)?' · já é seu':'')));it.addEventListener('click',()=>pvSet(o.tipo,o.id));ul.append(it)}
     inf.append(ul);
     const pr=el('div','mlprice');if(b.miss.length){pr.append(el('s',null,pTxt(b.full)),el('b',null,pTxt(b.price)),el('em','mloff','-'+DESC+'%'));
       if(b.miss.length<b.items.length)pr.append(el('small',null,'Preço menor: você já tem '+(b.items.length-b.miss.length)+' item(ns).'))}else pr.append(el('b',null,'Você já tem tudo!'));
@@ -293,15 +303,15 @@ function renderDest(g,h){
     const tm=el('small','mltimer');tm.dataset.end=nextWeek(now);inf.append(pr,btn,tm);card.append(art,inf);wrap.append(card)}
   // ofertas do dia
   const hd=el('div','mlhd');hd.append(el('b',null,'Ofertas do dia'));const tm2=el('small','mltimer');tm2.dataset.end=nextUtcMidnight(now);tm2.dataset.pre='Novas ofertas em ';hd.append(tm2);wrap.append(hd);
-  const row=el('div','mloffers');for(const o of dailyOffers(now)){row.append(skinCard(o.wk,o.id,A.gskEq(o.wk),()=>A.renderShop(),null,false,'Arma: '+A.WEAP[o.wk].name))}
+  const row=el('div','mloffers');for(const o of dailyOffers(now)){row.append(skinCard(o.wk,o.id,A.gskEq(o.wk),()=>A.renderShop(),()=>pvSet('gsk',o.id),false,'Arma: '+A.WEAP[o.wk].name))}
   wrap.append(row);
-  const more=el('p','whint','Mais itens nas abas de cima: skins de arma, asas, cabeças, espadas, finalizações e estilos do anúncio de abates.');wrap.append(more);
+  const more=el('p','whint','Mais nas abas de cima: skins de arma (cada uma é de uma arma), coleções com finalização, itens da partida, asas, cabeças, espadas e anúncio de abates.');wrap.append(more);
   g.append(wrap);timers();if(SHOP.tick)clearInterval(SHOP.tick);SHOP.tick=setInterval(timers,1000);bigLive()}
 function timers(){const now=Date.now();let redo=false;for(const e of document.querySelectorAll('#pShop .mltimer')){const end=+e.dataset.end;if(end<=now)redo=true;e.textContent=(e.dataset.pre||'Muda em ')+fmtLeft(end-now)}
   if(!$('pShop').classList.contains('show')){clearInterval(SHOP.tick);SHOP.tick=0;return}if(redo)A.renderShop()}
 function bigLive(){if(SHOP.raf)return;const f=()=>{SHOP.raf=0;const B=SHOP.big;if(!B||!B.cv.isConnected||!$('pShop').classList.contains('show'))return;const now=performance.now();
-  if(now-SHOP.last>60){SHOP.last=now;A.GSKT.value=(now/1000)%3600;A.gpvDraw('rifle',B.id,B.cv,-.35+Math.sin(now/1500)*.45)}SHOP.raf=requestAnimationFrame(f)};SHOP.raf=requestAnimationFrame(f)}
-const TIPO_N={gsk:'Skin de arma',wing:'Asas',hat:'Cabeça',sword:'Espada',fin:'Finalização',anun:'Anúncio de abates'};
+  if(now-SHOP.last>60){SHOP.last=now;A.GSKT.value=(now/1000)%3600;A.gpvDraw(skinW(B.id),B.id,B.cv,-.35+Math.sin(now/1500)*.45)}SHOP.raf=requestAnimationFrame(f)};SHOP.raf=requestAnimationFrame(f)}
+const TIPO_N={gsk:'Skin de arma',wing:'Asas',hat:'Cabeça',sword:'Espada',fin:'Finalização',anun:'Anúncio de abates',item:'Item'};
 const CAT_H={wing:'Asas nas costas do seu boneco. Depois de comprar, toque em Usar (ou escolha no Visual).',hat:'Enfeite na cabeça. Depois de comprar, toque em Usar.',sword:'Cor da lâmina da espada de energia.',
   fin:'Finalização: o efeito quando você elimina alguém no fim da rodada.',anun:'Estilo do anúncio de abates (DOUBLE KILL, ACE...).'};
 const effSel=(t,v)=>v&&owns(catItem(t,v))?v:'padrao';   // finalização/anúncio escolhido só vale se for seu
@@ -314,8 +324,84 @@ function renderCat(tipo,g,h){
     const ic=el('i','swatch big');thumbInto(ic,tipo,o.id);const r=el('em','tier',R.n);r.style.color=R.c;const btn=el('button','btn sm'+(own?' g':''));btn.type='button';
     if(own){const on=isUsing(o);btn.textContent=on?'Usando':'Usar';btn.disabled=on;btn.addEventListener('click',()=>{useItem(o);try{A.sfx.pick()}catch(e){}A.renderShop()})}
     else{btn.textContent='Comprar '+A.priceTxt(o.ref);btn.addEventListener('click',()=>{if(!A.pay(o.ref)){A.sub('Moedas insuficientes',1.4);return}const Lo=A.P.own[tipo];if(Array.isArray(Lo)&&!Lo.includes(o.id))Lo.push(o.id);A.save();A.mwEv('compra',{tipo,item:o.id,nivel:0});try{A.sfx.pick()}catch(e){}A.renderTop();A.renderShop()})}
-    const sm=o.colecao&&A.COLECOES[o.colecao]?el('small',null,A.COLECOES[o.colecao].n):null;c.append(ic,r,el('b',null,o.nome));if(sm)c.append(sm);c.append(btn);g.append(c)}
+    const sm=o.colecao&&A.COLECOES[o.colecao]?el('small',null,A.COLECOES[o.colecao].n):null;c.append(ic,r,el('b',null,o.nome));if(sm)c.append(sm);c.append(btn);if(tipo==='wing'||tipo==='hat'||tipo==='sword'){c.addEventListener('click',()=>{pvSet(tipo,o.id);for(const q of g.children)q.classList.toggle('sel',q===c)});if(PV.tipo===tipo&&PV.id===o.id)c.classList.add('sel')}g.append(c)}
 }
+
+// ---------- Skins de arma: filtro por arma e por coleção ----------
+const SKF={w:'',c:''};
+function renderSkins(g,h){
+  g.textContent='';g.classList.add('mldest');h.textContent='Cada skin é de UMA arma e só muda o visual (todo mundo vê, também online). Toque numa skin para ver no boneco. Abates com a skin sobem o nível: 2 = brilho, 3 = finalização da coleção.';
+  const G=A.GSK,ids=Object.keys(G).sort((a,b)=>A.RAR_ORD.indexOf(G[a].r)-A.RAR_ORD.indexOf(G[b].r)||((G[a].dia||0)*60+(G[a].gold||0))-((G[b].dia||0)*60+(G[b].gold||0)));
+  const bar=el('div','mlfilt');const sw=el('select');sw.setAttribute('aria-label','Arma');const sc=el('select');sc.setAttribute('aria-label','Coleção');
+  const ws=[];for(const id of ids){const w=skinW(id);if(!ws.includes(w)&&A.WEAP[w])ws.push(w)}
+  sw.append(new Option('Todas as armas',''));for(const w of ws)sw.append(new Option(A.WEAP[w].name,w));
+  sc.append(new Option('Todas as coleções',''));for(const c in A.COLECOES)if(A.COLECOES[c].itens.some(([t])=>t==='gsk'))sc.append(new Option(A.COLECOES[c].n,c));sc.append(new Option('Sem coleção','-'));
+  sw.value=SKF.w;sc.value=SKF.c;const lw=el('label',null,'Arma ');lw.append(sw);const lc=el('label',null,'Coleção ');lc.append(sc);bar.append(lw,lc);g.append(bar);
+  const grid=el('div','mlsg');g.append(grid);
+  const fill=()=>{grid.textContent='';let n=0;for(const id of ids){const w=skinW(id),cid=A.gskCol(id);if(SKF.w&&w!==SKF.w)continue;if(SKF.c&&(SKF.c==='-'?cid:cid!==SKF.c))continue;n++;
+      const card=skinCard(w,id,A.gskEq(w),()=>A.renderShop(),()=>{pvSet('gsk',id);for(const q of grid.children)q.classList.toggle('sel',q.dataset.k===id)},PV.tipo==='gsk'&&PV.id===id,'Arma: '+(A.WEAP[w]?A.WEAP[w].name:w));card.dataset.k=id;grid.append(card)}
+    if(!n)grid.append(el('p','whint','Nenhuma skin com esse filtro.'))};
+  sw.addEventListener('change',()=>{SKF.w=sw.value;fill()});sc.addEventListener('change',()=>{SKF.c=sc.value;fill()});fill()}
+
+// ---------- Coleções (eventos): skins + finalização da coleção, com pacote ----------
+const SOON=[{n:'Dragão — parte 2',ev:'dragao',d:'Novas skins do Dragão para outras armas e a evolução da finalização. Em breve.'}];
+function renderCols(g,h){
+  g.textContent='';g.classList.add('mldest');h.textContent='Cada coleção tem skins para armas diferentes e a sua FINALIZAÇÃO: ela toca quando o último abate da rodada é com uma skin da coleção no nível 3 (o pacote já libera). Sem isso, toca a Padrão.';
+  const wrap=el('div','mlcols');
+  for(const cid in A.COLECOES){const b=bundleInfo(cid);if(!b)continue;const C=b.C,th=THEME[cid]||['#39a8ff','#081828','#7fe8ff'];const card=el('div','mlcol');card.style.setProperty('--c1',th[0]);card.style.setProperty('--c2',th[1]);card.style.setProperty('--c3',th[2]);
+    const hd=el('div','mlcolh');hd.append(el('em','mltag2','Evento · parte '+(C.parte||1)),el('h3',null,C.n));card.append(hd);
+    const ul=el('div','mlitems');for(const o of b.items){const R=A.RARITY[o.raridade]||A.RARITY.comum,it=el('div','mlit'+(owns(o)?' own':''));it.style.setProperty('--rc',R.c);const ic=el('i','swatch');thumbInto(ic,o.tipo,o.id);
+      const sub=o.tipo==='gsk'?'Skin · '+(A.WEAP[skinW(o.id)]?A.WEAP[skinW(o.id)].name:''):o.tipo==='fin'?'Finalização da coleção':TIPO_N[o.tipo];
+      it.append(ic,el('b',null,o.nome),el('small',null,sub+' · '+R.n+(owns(o)?' · já é seu':'')));it.addEventListener('click',()=>pvSet(o.tipo,o.id));ul.append(it)}
+    card.append(ul);
+    if(C.fin)card.append(el('p','whint','Finalização '+A.COSX.fin[C.fin].n+': com a skin desta coleção no nível 3 ('+A.GSK_LV[2]+' abates com ela) ou comprando o pacote.'));
+    const pr=el('div','mlprice');if(b.miss.length){pr.append(el('s',null,pTxt(b.full)),el('b',null,pTxt(b.price)),el('em','mloff','-'+DESC+'%'))}else pr.append(el('b',null,'Você já tem tudo!'));
+    const btn=el('button','btn mlbuy',b.miss.length?'Comprar pacote':'Comprado');btn.type='button';btn.disabled=!b.miss.length;btn.addEventListener('click',()=>buyBundle(cid));card.append(pr,btn);wrap.append(card)}
+  for(const q of SOON){const card=el('div','mlcol soon');card.append(el('em','mltag2','Em breve'),el('h3',null,q.n),el('p','whint',q.d));wrap.append(card)}
+  g.append(wrap)}
+
+// ---------- Itens da partida (no lugar das antigas Habilidades): liberar com ouro ----------
+const ITF={c:'',q:''};
+function renderItems(g,h){
+  g.textContent='';g.classList.add('mldest');h.textContent='Itens para o Plante a Bomba, X1 e Todos contra todos. Libere com ouro (ganho nas partidas e missões) e escolha os 4 da partida na aba Itens. Comum ● 600 · Raro ● 2000 · Épico ● 4000 · Lendário ● 7000.';
+  const bar=el('div','mlitbar');const tabs=el('div','seg small mlitt');
+  const mk=(k,n,c)=>{const b=el('button',ITF.c===k?'sel':'',n);b.type='button';if(c)b.style.setProperty('--cc',c);b.addEventListener('click',()=>{ITF.c=k;for(const q of tabs.children)q.classList.toggle('sel',q===b);fill()});tabs.append(b)};
+  mk('','Todos');for(const c in A.CLASSES)mk(c,A.CLASSES[c].n,A.CLASSES[c].c);
+  const q=el('input','mlsearch');q.type='search';q.placeholder='Pesquisar item…';q.value=ITF.q;q.setAttribute('aria-label','Pesquisar item');q.addEventListener('input',()=>{ITF.q=q.value;fill()});
+  q.addEventListener('keydown',e=>e.stopPropagation());bar.append(tabs,q);g.append(bar);
+  const grid=el('div','mlitg');g.append(grid);A.accBind(grid);
+  const norm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const fill=()=>{grid.textContent='';const qq=norm(ITF.q.trim());
+    const L=A.ITEM_IDS.filter(id=>(!ITF.c||A.ITEMS[id].c===ITF.c)&&(!qq||norm(A.ITEMS[id].n+' '+A.ITEMS[id].d+' '+A.CLASSES[A.ITEMS[id].c].n).includes(qq)));
+    L.sort((a,b)=>(A.itemOwned(a)-A.itemOwned(b))||A.ITEMS[a].r-A.ITEMS[b].r);
+    for(const id of L){const it=A.ITEMS[id],R=A.RAR[it.r],own=A.itemOwned(id),C=A.CLASSES[it.c],c=el('div','ccard mlitc'+(own?' own':''));c.style.setProperty('--rc',R[2]);c.dataset.i=id;
+      const ic=el('i','mlitic');ic.innerHTML=A.icoH(id);const nm=el('b',null,it.n);const rr=el('em','tier',R[0]+' · '+C.n);rr.style.color=R[2];
+      const d=el('span','itd',it.d);const x=el('s','mlx','▼');x.setAttribute('role','button');x.tabIndex=0;x.setAttribute('aria-label','Ver detalhes');
+      const btn=el('button','btn sm'+(own?' g':''));btn.type='button';
+      if(own){btn.textContent=A.kit4.includes(id)?'No seu kit':'Liberado ✓';btn.disabled=true}
+      else{const pr=A.itemGold(id);btn.textContent='Liberar '+A.priceTxt(pr);btn.addEventListener('click',()=>{if(!A.pay(pr)){A.sub('Ouro insuficiente',1.4);return}const Lo=A.P.own.item||(A.P.own.item=[]);if(!Lo.includes(id))Lo.push(id);A.save();A.mwEv('compra',{tipo:'item',item:id,nivel:0});try{A.sfx.pick()}catch(e){}A.sub(it.n+' liberado! Escolha na aba Itens.',2);A.renderTop();cur();fill()})}
+      c.append(ic,nm,rr,x,d,btn);grid.append(c)}
+    if(!L.length)grid.append(el('p','whint','Nenhum item encontrado.'))};
+  fill()}
+
+// ---------- vitrine: o boneco à esquerda veste o item escolhido; skin de arma: "Segurando" ou "Só a arma" ----------
+const PV={tipo:'',id:'',wk:'',mode:'hold',raf:0,last:0,on:false};
+function pvDom(){let d=$('mlPv');const show=!!(A&&H.on&&H.k==='loja'&&$('pShop')&&$('pShop').classList.contains('show'));
+  if(!d){if(!show)return;d=el('div');d.id='mlPv';const lab=el('div','mlpvl');const tg=el('div','mlpvt');for(const [m,n] of [['hold','Segurando'],['gun','Só a arma']]){const b=el('button',null,n);b.type='button';b.dataset.m=m;b.addEventListener('click',()=>{PV.mode=m;pvApply();pvDom()});tg.append(b)}
+    const cv=el('canvas','mlpvc');cv.width=640;cv.height=320;d.append(cv,lab,tg);document.body.append(d)}
+  const gsk=PV.tipo==='gsk';d.hidden=!show||!PV.tipo;d.classList.toggle('gun',gsk&&PV.mode==='gun');d.querySelector('.mlpvt').hidden=!gsk;
+  for(const b of d.querySelectorAll('.mlpvt button'))b.classList.toggle('sel',b.dataset.m===PV.mode);
+  const o=PV.tipo?catItem(PV.tipo==='item'?'':PV.tipo,PV.id):null;d.querySelector('.mlpvl').textContent=PV.tipo?'Vitrine: '+(o?o.nome:'')+(gsk&&A.WEAP[PV.wk]?' · '+A.WEAP[PV.wk].name:''):'';
+  if(show&&gsk&&PV.mode==='gun')pvLive()}
+function pvSet(tipo,id){if(!A)return;if(tipo==='fin'||tipo==='anun'){const cid=Object.keys(A.COLECOES).find(c=>A.COLECOES[c].itens.some(([t,i])=>t===tipo&&i===id));const sk=cid&&A.COLECOES[cid].itens.find(([t])=>t==='gsk');if(!sk){pvDom();return}tipo='gsk';id=sk[1]}
+  pvClear(true);PV.tipo=tipo;PV.id=id;PV.wk=tipo==='gsk'?skinW(id):'';pvApply();pvDom()}
+function pvApply(){const me=A.me;if(!me)return;
+  if(PV.tipo==='wing'||PV.tipo==='hat'||PV.tipo==='sword'){A.myCos();if(PV.tipo==='wing')me.wing=PV.id;else if(PV.tipo==='hat')me.hat=PV.id;else me.swordC=PV.id;A.applyCos(me);if(PV.tipo==='sword'){me.main=A.S.main;A.equip(me)}PV.on=true}
+  else if(PV.tipo==='gsk'&&A.WEAP[PV.wk]){me.main=PV.wk;if(A.WEAP[PV.wk].cat==='pist')me.sec=PV.wk;A.equip(me);H.prev=true;A.GSK_PV.wk=PV.wk;A.GSK_PV.id=PV.id;A.gskEqChanged();PV.on=true}}
+function pvClear(keep){if(!A)return;if(A.GSK_PV.wk){A.GSK_PV.wk='';A.GSK_PV.id='';A.gskEqChanged()}if(PV.on){PV.on=false;try{A.myCos()}catch(e){}}if(!keep){PV.tipo='';PV.id='';PV.wk=''}
+  if(H.prev&&keep&&A.me){const me=A.me;me.main=A.S.main;me.sec=A.S.sec;A.equip(me);H.prev=false}}
+function pvLive(){if(PV.raf)return;const f=()=>{PV.raf=0;const d=$('mlPv');if(!d||d.hidden||!d.classList.contains('gun')||PV.tipo!=='gsk')return;const now=performance.now();
+  if(now-PV.last>50){PV.last=now;A.GSKT.value=(now/1000)%3600;A.gpvDraw(PV.wk,A.gskLevel(PV.id)>=2&&A.gskOwned(PV.id)?PV.id+'~'+A.gskLevel(PV.id):PV.id,d.querySelector('canvas'),now/1300)}PV.raf=requestAnimationFrame(f)};PV.raf=requestAnimationFrame(f)}
 
 // ---------- fotos dos itens (no lugar das letras) ----------
 // 3D (asas, cabeças): desenhadas uma vez com o renderer do jogo numa textura fora da tela; 2D (espadas, finalizações, anúncio).
@@ -353,6 +439,7 @@ function draw2d(tipo,id,cv){const x=cv.getContext('2d'),W=cv.width,Hh=cv.height;
   else if(tipo==='fin'){const R=A.RARITY[(A.COSX.fin[id]||{}).r]||A.RARITY.comum;x.translate(W/2,Hh/2);x.shadowColor=R.c;x.shadowBlur=12;
     if(id==='arvore'){x.fillStyle='#6b4a2a';x.fillRect(-5,4,10,34);x.fillStyle='#3adb6a';for(const [a,b,r] of [[0,-16,24],[-18,-2,16],[18,-2,16],[0,-34,14]]){x.beginPath();x.arc(a,b,r,0,7);x.fill()}x.fillStyle='#d6ffb0';for(const [a,b] of [[-8,-20],[10,-12],[2,-34]]){x.beginPath();x.arc(a,b,3,0,7);x.fill()}}
     else if(id==='robo'){x.fillStyle='#7a828e';x.fillRect(-26,-26,52,44);x.fillStyle='#4a525e';x.fillRect(-18,18,36,14);x.fillStyle='#ff2a2a';x.shadowColor='#ff2a2a';x.fillRect(-18,-12,12,8);x.fillRect(6,-12,12,8);x.strokeStyle='#c0c8d0';x.lineWidth=4;x.beginPath();x.moveTo(0,-26);x.lineTo(0,-40);x.stroke();x.fillStyle='#ffc23a';x.beginPath();x.arc(0,-42,5,0,7);x.fill()}
+    else if(id==='dragao'){x.fillStyle='#d8321e';x.beginPath();x.moveTo(-30,8);x.lineTo(-6,-14);x.lineTo(14,-10);x.lineTo(26,-22);x.lineTo(34,-14);x.lineTo(20,-2);x.lineTo(6,10);x.closePath();x.fill();x.fillStyle='#a81e14';x.beginPath();x.moveTo(-8,-10);x.lineTo(-26,-40);x.lineTo(4,-16);x.closePath();x.fill();x.shadowColor='#ff7a1a';x.fillStyle='#ffb24a';x.beginPath();x.moveTo(32,-12);x.lineTo(46,20);x.lineTo(24,22);x.closePath();x.fill();x.fillStyle='#fff27a';x.beginPath();x.arc(26,-16,2.5,0,7);x.fill()}
     else if(id==='portal'){for(let i=0;i<4;i++){x.strokeStyle=['#ff5ad8','#b05aff','#5a8aff','#39e6ff'][i];x.lineWidth=5;x.beginPath();x.ellipse(0,0,40-i*9,30-i*7,0,i,i+5.2);x.stroke()}x.fillStyle='#fff';x.beginPath();x.arc(0,0,5,0,7);x.fill()}
     else{x.fillStyle='#cfd8dc';x.beginPath();x.arc(0,-6,24,0,7);x.fill();x.fillRect(-14,10,28,14);x.fillStyle='#1a2026';x.beginPath();x.arc(-9,-6,6,0,7);x.arc(9,-6,6,0,7);x.fill()}}
   else if(tipo==='anun'){const B=(window.EfAbate&&window.EfAbate.BANNERS||{})[id]||{c1:'#fff',c2:'#ffc23a',glow:'#ffb020'};x.translate(W/2,Hh/2);x.rotate(-.12);
@@ -378,6 +465,6 @@ window.MenuLoja={
   // para os testes: posição na tela de um objeto (id do TDEF) e a lista dos que estão ativos
   screenPos(id){const t=TG.find(q=>q.id===id);if(!t||!t.on)return null;const b=tBox(t);if(!b)return null;b.getCenter(V.e);if(t.d.hero)V.e.y=1.3;else if(t.d.p)V.e.y=b.min.y+(b.max.y-b.min.y)*.78;V.e.project(A.camera);return {x:(V.e.x+1)*innerWidth/2,y:(1-V.e.y)*innerHeight/2}},
   targets(){return TG.filter(t=>t.on).map(t=>t.id)},
-  offers(){return dailyOffers(Date.now())},featured(){return featured(Date.now())},bundle:c=>bundleInfo(c||featured(Date.now()))
+  offers(){return dailyOffers(Date.now())},preview:(t,id)=>pvSet(t,id),get pv(){return {tipo:PV.tipo,id:PV.id,wk:PV.wk,mode:PV.mode}},pvMode(m){PV.mode=m;pvApply();pvDom()},featured(){return featured(Date.now())},bundle:c=>bundleInfo(c||featured(Date.now()))
 };
 })();

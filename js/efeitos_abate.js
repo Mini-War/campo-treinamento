@@ -35,7 +35,8 @@ const validFin=id=>typeof id==='string'&&FIN[id]?id:'';
 // cosmético pago: o jogador só usa a finalização / o estilo do anúncio que TEM (comprou, grátis 'padrao' ou conta de teste). A.owns vem do game.js.
 const ownFin=id=>{id=validFin(id);return id&&(id==='padrao'||!A||!A.owns||A.owns('fin',id))?id:''};
 const ownKbs=id=>typeof id==='string'&&BANNERS[id]&&(id==='padrao'||!A||!A.owns||A.owns('anun',id))?id:'';
-const myFin=()=>ownFin(A.S.fin)||'padrao';
+// loja v2: a finalização vem da skin da arma do abate (coleção, nível 3 da skin). Sem isso, a avulsa comprada antes; senão a Padrão.
+const myFin=w=>{let f='';try{f=A.finFor?validFin(A.finFor(w||A.prim)):''}catch(e){}return f||ownFin(A.S.fin)||'padrao'};
 
 // ---------- estado ----------
 const REC=new Map();            // por matador: {n,last,life,round:Set,lifeSet:Set}
@@ -48,9 +49,9 @@ let dom={};
 function rec(id){let r=REC.get(id);if(!r){r={n:0,last:-1e9,life:0,round:new Set(),lifeSet:new Set()};REC.set(id,r)}return r}
 function hashId(s){let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)}
 function botFin(f){const L=FIN_IDS();return L[hashId(String(f.id||f.name||''))%L.length]}
-function finOf(f){
+function finOf(f,w){
   if(!f)return '';
-  if(f===A.me)return myFin();
+  if(f===A.me)return myFin(w);
   if(f.kind==='bot')return A.S.finBots===false?'padrao':(f.fin=f.fin&&FIN[f.fin]?f.fin:botFin(f));
   return validFin(f.fin)||'padrao';
 }
@@ -403,6 +404,70 @@ FIN.portal={name:'Portal Alienígena',rar:'ápice',color:'#c56bff',look:.5,camD:
     P.update(dt);
   },dispose(){ten.dispose&&ten.dispose()}}}};
 
+// ---------- finalização: Sopro do Dragão (coleção Dragão) ----------
+// dragão low-poly feito em código: chega voando, para no ar, cospe fogo no corpo por ~2 s e vai embora
+function dragonMesh(F){
+  const g=new T.Group(),red=own(F,stdMat(0xa8180c,{emissive:0x2a0400,emissiveIntensity:.3})),dark=own(F,stdMat(0x7a1410)),belly=own(F,stdMat(0xffb24a,{emissive:0x4a2000,emissiveIntensity:.3})),
+    horn=own(F,stdMat(0xfff0c8)),eyeM=own(F,addMat(0xfff27a,{opacity:1,blending:T.NormalBlending})),wingM=own(F,stdMat(0x6e0e08,{side:T.DoubleSide,emissive:0x3a0600,emissiveIntensity:.4}));
+  const body=mesh(F,new T.IcosahedronGeometry(.55,0),red);body.scale.set(.8,.75,1.35);g.add(body);
+  const bel=mesh(F,new T.IcosahedronGeometry(.45,0),belly);bel.scale.set(.62,.55,1.2);bel.position.set(0,-.18,.05);g.add(bel);
+  const neck=new T.Group();neck.position.set(0,.25,.62);g.add(neck);
+  const nk=mesh(F,new T.CylinderGeometry(.18,.26,.7,6),red);nk.rotation.x=-.9;nk.position.set(0,.18,.2);neck.add(nk);
+  const head=new T.Group();head.position.set(0,.42,.52);neck.add(head);
+  const hd=mesh(F,new T.BoxGeometry(.42,.34,.46),red);head.add(hd);
+  const snout=mesh(F,new T.BoxGeometry(.32,.2,.38),red);snout.position.set(0,-.04,.38);head.add(snout);
+  const jaw=new T.Group();jaw.position.set(0,-.12,.2);head.add(jaw);const jw=mesh(F,new T.BoxGeometry(.28,.08,.44),belly);jw.position.set(0,-.02,.18);jaw.add(jw);
+  for(const s of [-1,1]){const h=mesh(F,new T.ConeGeometry(.06,.34,5),horn);h.position.set(s*.13,.27,-.14);h.rotation.x=-.7;h.rotation.z=-s*.25;head.add(h);
+    const e=mesh(F,new T.SphereGeometry(.055,6,5),eyeM);e.position.set(s*.16,.08,.16);head.add(e);
+    const n=mesh(F,new T.SphereGeometry(.03,5,4),dark);n.position.set(s*.08,.03,.58);head.add(n)}
+  const spine=[];for(let i=0;i<5;i++){const sp=mesh(F,new T.ConeGeometry(.07,.2,4),dark);sp.position.set(0,.42-.02*i,.35-i*.28);sp.rotation.x=-.4;g.add(sp);spine.push(sp)}
+  // cauda: correntinha de cones que balança
+  const tail=[];let par=g;for(let i=0;i<5;i++){const t=new T.Group();t.position.set(0,0,i?-.32:-.62);par.add(t);const c=mesh(F,new T.ConeGeometry(.2-i*.035,.42,5),i===4?dark:red);c.rotation.x=-Math.PI/2;c.position.z=-.14;t.add(c);tail.push(t);par=t}
+  const tip=mesh(F,new T.ConeGeometry(.12,.22,3),dark);tip.rotation.x=-Math.PI/2;tip.position.z=-.36;par.add(tip);
+  // asas: membrana triangular + osso
+  const wings=[];for(const s of [-1,1]){const w=new T.Group();w.position.set(s*.3,.28,.1);g.add(w);
+    const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(1.7,.35);sh.lineTo(1.45,-.25);sh.lineTo(1.05,-.05);sh.lineTo(.8,-.55);sh.lineTo(.45,-.2);sh.lineTo(0,-.55);sh.lineTo(0,0);
+    const geo=own(F,new T.ShapeGeometry(sh));const m=new T.Mesh(geo,wingM);m.rotation.x=-Math.PI/2+.55;m.scale.x=s;w.add(m);
+    const bone=mesh(F,new T.CylinderGeometry(.035,.05,1.75,5),dark);bone.rotation.z=Math.PI/2;bone.position.set(s*.85,0,-.17);bone.rotation.y=s*-.2;w.add(bone);wings.push({w,s})}
+  // pernas
+  for(const s of [-1,1])for(const z of [.35,-.35]){const l=mesh(F,new T.CylinderGeometry(.08,.06,.4,5),red);l.position.set(s*.32,-.4,z);g.add(l)}
+  g.userData={head,jaw,neck,tail,wings};return g}
+FIN.dragao={name:'Sopro do Dragão',rar:'lendário',color:'#ff6a1a',look:1.8,camD:7.8,camH:2.2,spin:.1,build(F){
+  const G=F.g,side=freeSpot(F,2.6);const dr=dragonMesh(F);const U=dr.userData;dr.scale.setScalar(1.15);G.add(dr);
+  const hov=new T.Vector3(side.x,3.1,side.z),start=new T.Vector3(side.x*6+side.z*4,9,side.z*6-side.x*4),away=new T.Vector3(-side.x*5,12,-side.z*5);
+  // fogo: cone que tremula + muitas bolinhas de fogo da boca até o corpo
+  const flame=mesh(F,new T.ConeGeometry(.5,1,12,1,true),addMat(0xff7a1a,{opacity:0}));flame.visible=false;G.add(flame);
+  const core=mesh(F,new T.ConeGeometry(.22,1,10,1,true),addMat(0xfff0a0,{opacity:0}));core.visible=false;G.add(core);
+  const glow=mesh(F,new T.CircleGeometry(1.3,28),addMat(0xff5a0a,{opacity:0}));glow.rotation.x=-Math.PI/2;glow.position.y=.05;G.add(glow);
+  const scorch=mesh(F,new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x140804,transparent:true,opacity:0,depthWrite:false}));scorch.rotation.x=-Math.PI/2;scorch.position.y=.03;G.add(scorch);
+  const P=Parts(F,260,.3),E=Parts(F,120,.12);let acc=0,eacc=0;const mouth=new T.Vector3(),tgt=new T.Vector3(0,.35,0),tmp=new T.Vector3();
+  const s0=sp3(F.pos);if(s0){A.nz(s0,1.4,.12,'bandpass',300,1,0,0);for(let i=0;i<4;i++)A.nz(s0,.3,.18,'lowpass',400,0,.02,.25+i*.35)}
+  let roared=false,fired=false;
+  return {update(t,dt){
+    // voo: chega (0–1,6 s), paira cuspindo fogo (1,6–3,8 s), vai embora (3,8–5 s)
+    if(t<1.6){const k=ease(t/1.6);dr.position.lerpVectors(start,hov,k);dr.position.y+=Math.sin(k*Math.PI)*1.2}
+    else if(t<3.8){dr.position.copy(hov);dr.position.y+=Math.sin(t*3)*.12}
+    else{const k=ease((t-3.8)/1.2);dr.position.lerpVectors(hov,away,k*k)}
+    // olha para o corpo enquanto cospe; voando, olha para onde vai
+    tmp.set(-dr.position.x,0,-dr.position.z);const yaw=Math.atan2(tmp.x,tmp.z);dr.rotation.y=t>3.8?yaw+Math.PI*ease((t-3.8)/.5):yaw;
+    dr.rotation.x=t>1.4&&t<3.8?.35:t>=3.8?-.35:-.15;
+    const flap=t>1.6&&t<3.8?Math.sin(t*9)*.45:Math.sin(t*14)*.75;for(const w of U.wings)w.w.rotation.z=w.s*flap;
+    for(let i=0;i<U.tail.length;i++)U.tail[i].rotation.y=Math.sin(t*4-i*.7)*.25;
+    const breath=t>1.75&&t<3.65;U.jaw.rotation.x=breath?.55+Math.sin(t*30)*.06:.05;U.neck.rotation.x=breath?.55:0;
+    if(!roared&&t>1.5){roared=true;const s=sp3(F.pos);if(s){A.tn(s,180,70,.9,.3,'sawtooth');A.tn(s,120,50,.9,.2,'square');A.nz(s,.9,.25,'lowpass',700)}}
+    if(!fired&&breath){fired=true;const s=sp3(F.pos);if(s){A.nz(s,1.9,.35,'lowpass',900,0,.05,0);A.nz(s,1.9,.15,'bandpass',2200,1,.05,0)}}
+    dr.updateMatrixWorld(true);U.head.localToWorld(mouth.set(0,-.05,.62));G.worldToLocal(mouth);
+    if(breath){const L=mouth.distanceTo(tgt);flame.visible=core.visible=true;for(const m of [flame,core]){m.position.copy(mouth).lerp(tgt,.5);m.scale.set(1+Math.random()*.25,L,1+Math.random()*.25);m.lookAt(tmp.copy(tgt).add(G.position));m.rotateX(-Math.PI/2)}
+      flame.material.opacity=.6+Math.random()*.25;core.material.opacity=.4;
+      acc+=dt*(IS_LOW()?70:120);while(acc>1){acc--;const k=Math.random();P.add({x:mouth.x,y:mouth.y,z:mouth.z,vx:(tgt.x-mouth.x)*rnd(1.6,2.2)+rnd(-.4,.4),vy:(tgt.y-mouth.y)*rnd(1.6,2.2),vz:(tgt.z-mouth.z)*rnd(1.6,2.2)+rnd(-.4,.4),life:rnd(.45,.7),color:k<.3?0xfff0a0:k<.75?0xff7a1a:0xff3a0a,floor:.05})}}
+    else{flame.visible=core.visible=false}
+    // corpo queimando: brilho no chão, brasas subindo, mancha preta que fica
+    const burn=ease((t-1.9)/.4)*(1-ease((t-4.2)/.8));glow.material.opacity=.45*burn*(.8+Math.random()*.2);scorch.material.opacity=.75*ease((t-2)/1)*(1-ease((t-4.5)/.5));scorch.scale.setScalar(.6+ease((t-2)/1.5)*.8);
+    eacc+=dt*(t>1.9&&t<4.6?40:0);while(eacc>1){eacc--;E.add({x:rnd(-.5,.5),y:rnd(.05,.6),z:rnd(-.5,.5),vx:rnd(-.2,.2),vy:rnd(1,2.4),vz:rnd(-.2,.2),sway:1.2,life:rnd(.7,1.3),color:Math.random()<.5?0xffa040:0xff5010})}
+    if(F.proxy&&t>2.6){const k=ease((t-2.6)/1.6);F.proxy.scale.set(F.proxyBase.s*(1-k*.3),F.proxyBase.s*(1-k*.85),F.proxyBase.s*(1-k*.3));if(t>4.3)F.proxy.visible=false}
+    P.update(dt);E.update(dt);
+  }}}};
+
 // ---------- tela de configurações: escolhe entre as finalizações e estilos do anúncio que você TEM ----------
 // (os outros se compram na Loja → Finalizações / Anúncio de abates; a conta de teste libera tudo pelo Painel de teste)
 let cfgSig='';
@@ -416,7 +481,7 @@ function settingsUi(){
   const mk=(id,txt,on)=>{const l=document.createElement('label');l.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';l.textContent=txt+' ';const s=document.createElement('select');s.id=id;s.addEventListener('change',()=>on(s.value));s.addEventListener('focus',cfgFill);l.appendChild(s);wrap.appendChild(l);return s};
   mk('sFin','Finalização:',v=>{v=ownFin(v)||'padrao';A.S.fin=v;A.me.fin=v;A.save();if(v==='robo')loadRobo()});
   mk('sKbs','Estilo do anúncio de abates:',v=>{v=ownKbs(v)||'padrao';A.S.kbs=v;A.save();showBanner(2)});
-  const hint=document.createElement('small');hint.className='whint';hint.textContent='Aqui aparecem só as que você tem. Outras estão na Loja (Finalizações e Anúncio de abates).';wrap.appendChild(hint);
+  const hint=document.createElement('small');hint.className='whint';hint.textContent='Finalização: a skin da arma do abate manda (coleção, nível 3 da skin). Esta escolha vale quando a arma não tem finalização. Estilos do anúncio: Loja → Anúncio de abates.';wrap.appendChild(hint);
   const c=document.createElement('label');c.className='chk';const ci=document.createElement('input');ci.type='checkbox';ci.id='sFinCam';ci.checked=A.S.finCam!==false;ci.addEventListener('change',()=>{A.S.finCam=ci.checked;A.save()});c.append(ci,' Câmera da finalização no fim da rodada');wrap.appendChild(c);
   lab.after(wrap);cfgSig='';cfgFill();
 }

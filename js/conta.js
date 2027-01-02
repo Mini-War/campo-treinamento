@@ -88,7 +88,7 @@
     const G = window.__mw; if (!G || !st || !st.perfil) return; const P = G.P, f = st.perfil;
     API.estado = st;
     P.lvl = f.nivel; P.xp = f.xp; P.gold = f.ouro; P.dia = f.diamante; P.games = f.partidas; P.wins = f.vitorias; P.kills = f.abates;
-    const own = { chars: [], wing: [], hat: [], sword: ['ciano'], perks: {}, gsk: [], fin: [], anun: [] };
+    const own = { chars: [], wing: [], hat: [], sword: ['ciano'], perks: {}, gsk: [], fin: [], anun: [], item: [] };   // item: itens da partida liberados (0010_itens_loja.sql)
     for (const i of st.inventario || []) { if (i.tipo === 'perks') own.perks[i.item] = i.nivel; else if (own[i.tipo] && !own[i.tipo].includes(i.item)) own[i.tipo].push(i.item) }
     P.own = own;
     if (f.equipado) P.eq = Object.assign({ wing: '', hat: '', sword: 'ciano', perks: ['', ''], gsk: {} }, f.equipado);
@@ -119,7 +119,7 @@
   function base() { const P = window.__mw.P, S = window.__mw.S; ult.eq = JSON.stringify(P.eq); ult.nome = S.name; ult.av = P.av || '' }
   function exportar() {
     const P = window.__mw.P, it = [];
-    for (const t of ['chars', 'wing', 'hat', 'sword', 'gsk', 'fin', 'anun']) for (const i of (P.own[t] || [])) if (!(t === 'sword' && i === 'ciano')) it.push({ tipo: t, item: i, nivel: 0 });
+    for (const t of ['chars', 'wing', 'hat', 'sword', 'gsk', 'fin', 'anun', 'item']) for (const i of (P.own[t] || [])) if (!(t === 'sword' && i === 'ciano')) it.push({ tipo: t, item: i, nivel: 0 });
     for (const k in (P.own.perks || {})) it.push({ tipo: 'perks', item: k, nivel: P.own.perks[k] });
     return { lvl: P.lvl, xp: P.xp, gold: P.gold, dia: P.dia, games: P.games, wins: P.wins, kills: P.kills, itens: it, eq: P.eq };
   }
@@ -249,7 +249,7 @@
   function zerarLocal() {
     const G = window.__mw; if (!G) return; const P = G.P;
     Object.assign(P, { lvl: 1, xp: 0, gold: 300, dia: 20, av: '', games: 0, wins: 0, kills: 0, daily: null,
-      own: { chars: [], wing: [], hat: [], sword: ['ciano'], perks: {}, gsk: [], fin: [], anun: [] }, eq: { wing: '', hat: '', sword: 'ciano', perks: ['', ''], gsk: {} } });
+      own: { chars: [], wing: [], hat: [], sword: ['ciano'], perks: {}, gsk: [], fin: [], anun: [], item: [] }, eq: { wing: '', hat: '', sword: 'ciano', perks: ['', ''], gsk: {} } });
     G.save();
   }
   function painelTeste() {

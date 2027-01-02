@@ -238,7 +238,7 @@ body:not(.desk) #tutCard .tc{width:min(560px,72vw);padding:12px 14px}body:not(.d
       const p = A.PERKS[k], b = el('button'); b.type = 'button'; b.dataset.k = k; b.append(el('b', null, p.n), el('span', null, p.d(p.lv[0])));
       b.addEventListener('click', () => { sel = k; for (const o of d.children) o.classList.toggle('sel', o === b); const g = $('tutPerkGo'); if (g) g.disabled = false }); d.append(b);
     }
-    showCard({ title: 'Habilidades', html: '<p>Habilidades dão uma ajudinha a mais: correr mais rápido, mais vida, recarregar rápido... Você equipa <b>2</b> na <b>Mochila</b> e compra na <b>Loja</b> com ouro.</p><p><b>Escolha uma para testar agora</b> (só durante o tutorial):</p>', node: d,
+    showCard({ title: 'Habilidades', html: '<p>Habilidades dão uma ajudinha a mais: correr mais rápido, mais vida, recarregar rápido... Quem comprou antes equipa <b>2</b> na <b>Mochila</b>. Agora a <b>Loja</b> vende <b>Itens</b> da partida no lugar delas.</p><p><b>Escolha uma para testar agora</b> (só durante o tutorial):</p>', node: d,
       buttons: [{ t: 'Equipar e testar', id: 'tutPerkGo', fn: () => { if (!sel) return; Tut.perk = sel; try { A.applyFx(A.me) } catch (e) { } hideCard(false); A.sub('Habilidade de teste: ' + A.PERKS[sel].n, 2.5); next() } }] });
     const g = $('tutPerkGo'); if (g) g.disabled = true;
   }

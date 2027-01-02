@@ -1453,8 +1453,8 @@ function dummyHit(f,dmg,head,by){if(dumArm()){f.armor=100;f.helmet=dumArm()>=2}i
   const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(1.6,.8,1);sp.renderOrder=999;sp.position.set(f.pos.x+rnd(-.4,.4),f.pos.y+(head?1.9:1.3),f.pos.z+rnd(-.4,.4));scene.add(sp);
   const t0=performance.now();const up=()=>{const k=(performance.now()-t0)/900;if(k>=1||!mode){scene.remove(sp);sp.material.map.dispose();sp.material.dispose();return}sp.position.y+=.012;sp.material.opacity=1-k;requestAnimationFrame(up)};up();
   if(by===me)sub('Dano: '+Math.round(dmg)+(head?' na cabeça':''),.8)}
-function openCampoItems(){unlock();const el=$('campoItBody');let h='';for(const c in CLASSES){h+='<h4 style="color:'+CLASSES[c].c+'">'+CLASSES[c].n+'</h4><div class="itrow">';for(const id of classItems(c)){const it=ITEMS[id],R_=RAR[it.r];h+='<button type="button" class="itb sel" data-i="'+id+'" style="--rc:'+R_[2]+'"><i>'+icoH(id)+'</i><b>'+it.n+'</b><em>'+R_[0]+'</em><span>'+it.d+'</span></button>'}h+='</div>'}
-  el.innerHTML=h;for(const b of el.querySelectorAll('.itb'))b.onclick=()=>{const id=b.dataset.i;if(me.use)endUse(me);me.inv=(me.inv||[]).filter(x=>x!==id);me.inv.unshift(id);me.inv=me.inv.slice(0,MAXHOLD);itemHud();hideAll();paused=false;lockMouse();sub('Item: '+ITEMS[id].n+' ('+keyName(KEYB('item'))+' / '+keyName(KEYB('item2'))+' para usar)',2)};show('campoIt')}
+function openCampoItems(){unlock();const el=$('campoItBody');let h='';for(const c in CLASSES){h+='<h4 style="color:'+CLASSES[c].c+'">'+CLASSES[c].n+'</h4><div class="itrow">';for(const id of classItems(c))h+=itCard(id,true,false);h+='</div>'}
+  el.innerHTML=h;accBind(el);for(const b of el.querySelectorAll('.itb'))b.onclick=()=>{const id=b.dataset.i;if(me.use)endUse(me);me.inv=(me.inv||[]).filter(x=>x!==id);me.inv.unshift(id);me.inv=me.inv.slice(0,MAXHOLD);itemHud();hideAll();paused=false;lockMouse();sub('Item: '+ITEMS[id].n+' ('+keyName(KEYB('item'))+' / '+keyName(KEYB('item2'))+' para usar)',2)};show('campoIt')}
 // nascimentos sempre num ponto livre do mesmo andar (não em cima de escada ou caixa)
 function vespSnap(){if(!NAV)return;
   const free=q=>{let b=null,bd=1e9;for(const n of NAV.mainNodes){if(Math.abs(n.y-q.y)>.3)continue;const d=(n.x-q.x)**2+(n.z-q.z)**2;if(d<bd&&!blockedAt(n.x,n.z,n.y,.45)){bd=d;b=n}}return b?{x:b.x,y:b.y,z:b.z}:q};
@@ -4550,67 +4550,86 @@ function makeLabel(text,color){
 /* ---- cores de roupa e de arma ---- */
 const TINTS=['','#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#ff7ac8','#1abc9c','#ecf0f1','#2c2f36'];
 /* ===== skins de arma (cosmético, não muda nada no jogo) =====
-   RARITY: as 5 raridades (nome, cor, brilho). GSK: as skins. Cada skin:
-     n: nome · r: raridade · gold ou dia: preço (sem preço = grátis) · w: '*' (todas as armas) ou lista de armas (chaves de WEAP)
+   RARITY: as 5 raridades (nome, cor, brilho). GSK: as skins. Cada skin vale para UMA arma (desde a loja v2):
+     n: nome · r: raridade · gold ou dia: preço (sem preço = grátis) · w: lista com a arma (chave de WEAP)
      p: desenho do shader (0 tinta, 1 camuflagem antiga, 2 camuflagem, 3 degradê, 4 espelho/metal, 5 carbono, 6 holograma, 7 energia,
         8 lava, 9 gelo, 10 galáxia, 11 glitch, 12 linhas neon, 13 arco-íris ápice, 14 listras)
      c: até 4 cores · f: tamanho do desenho · mix: força (desenho 0 e 4) · e: brilho extra · m: [metal, aspereza]
-     leg: 1 = skin antiga ("Cor da arma"), grátis para todos
      fx (futuro, pacotes premium): {fire(f), reload(f), inspect(f), cross:'id da mira'}. Sem fx nada muda (ver gskFx).
+   A coleção/evento de cada skin fica em COLECOES (ex.: "Dragão — parte 1"). Evolução: nível 1 (cor), 2 (brilho) e 3 (finalização da coleção),
+   por abates com a skin (GSK_LV) ou comprando o pacote da coleção (que traz a finalização).
    GSK precisa ser só números, textos e listas: tools/gerar_catalogo.js lê esta tabela para os preços do servidor (tipo 'gsk').
-   A antiga "Cor da arma" (S.gskin) virou as skins grátis de raridade Comum; quem tinha uma escolhida passa a usar em todas as armas. */
+   Antes da v2 quase todas valiam para "todas as armas": quem comprou continua com a skin, agora na arma que ela ganhou aqui.
+   A antiga "Cor da arma" (skins grátis Dourada simples, Camuflada simples...) saiu: quem usava volta para a Original. */
 const RARITY={comum:{n:'Comum',c:'#b0bec5',glow:'rgba(176,190,197,.35)'},rara:{n:'Rara',c:'#4aa8ff',glow:'rgba(74,168,255,.45)'},epica:{n:'Épica',c:'#b36bff',glow:'rgba(179,107,255,.5)'},
   lendaria:{n:'Lendária',c:'#ffc23a',glow:'rgba(255,194,58,.55)'},apice:{n:'Ápice',c:'#ff3b5c',glow:'rgba(255,59,92,.6)',anim:1}};
 const RAR_ORD=['comum','rara','epica','lendaria','apice'];
 const GSK={
-  ouro:{n:'Dourada simples',r:'comum',w:'*',p:0,c:[0xffc93a],mix:.75,m:[.85,.25],leg:1},
-  camo:{n:'Camuflada simples',r:'comum',w:'*',p:1,c:[0x8a8a5a,0x5a6b3a,0x3a3a2a],leg:1},
-  neon:{n:'Neon simples',r:'comum',w:'*',p:0,c:[0x14202a],mix:.7,e:0x0c5a6c,leg:1},
-  gelo:{n:'Gelo simples',r:'comum',w:'*',p:0,c:[0xcfefff],mix:.7,m:[.3,.15],leg:1},
-  rosa:{n:'Rosa',r:'comum',w:'*',p:0,c:[0xff6ab8],mix:.65,leg:1},
-  noite:{n:'Noite',r:'comum',w:'*',p:0,c:[0x000000],mix:.65,leg:1},
-  selva:{n:'Selva',r:'comum',gold:600,w:'*',p:2,c:[0x3b4a22,0x5d6b33,0x2a2f1c,0x7a6a45],f:7},
-  deserto:{n:'Deserto',r:'comum',gold:600,w:'*',p:2,c:[0xc8a870,0x9a7a48,0x6e5434,0xe6d2a0],f:7},
-  urbana:{n:'Urbana',r:'comum',gold:700,w:'*',p:2,c:[0x6a6e72,0x45484c,0x2a2c2e,0xa6aaae],f:8},
-  neve:{n:'Neve',r:'comum',gold:700,w:'*',p:2,c:[0xe8eef2,0xa8b4c0,0x5e6a76,0xffffff],f:7},
-  oceano:{n:'Oceano',r:'rara',gold:1500,w:'*',p:3,c:[0x0a3a6a,0x2ad0e0],m:[.4,.35]},
-  poente:{n:'Pôr do sol',r:'rara',gold:1500,w:'*',p:3,c:[0xd8283a,0xffc04a],m:[.3,.4]},
-  carbono:{n:'Fibra de carbono',r:'rara',gold:2200,w:'*',p:5,c:[0x16181c,0x34383e,0x8aa0b0],f:46,m:[.3,.32]},
-  tigre:{n:'Tigre',r:'rara',gold:1800,w:['sniper','awm','hunt','dmr'],p:14,c:[0xf08a1a,0x15110c],f:7},
-  cromado:{n:'Cromado',r:'epica',dia:40,w:'*',p:4,c:[0xeef4ff,0x343a44,0xffffff],mix:1,m:[.6,.18]},
-  circuito:{n:'Circuito neon',r:'epica',dia:50,w:'*',p:12,c:[0x0a0e14,0x20e8ff],f:13},
-  cristal:{n:'Cristal de gelo',r:'epica',dia:45,w:'*',p:9,c:[0x9fd8ff,0x2f78c0,0x9ff0ff],f:7,m:[.2,.12]},
-  glitch:{n:'Pixel glitch',r:'epica',dia:55,w:'*',p:11,c:[0x16161e,0x5a2ad8,0x39e6ff],f:18},
-  dragao:{n:'Dragão',r:'epica',dia:60,w:['rifle','m4','semi'],p:7,c:[0x1a0806,0xff3a10],f:6},
-  rubi:{n:'Rubi',r:'epica',dia:45,w:['pistol','revolver','revolver_s','dual','silenciosa','mini'],p:4,c:[0xff3a5a,0x3a0410,0xffd0d8],mix:.9,m:[.55,.2]},
-  ouro24:{n:'Ouro 24K',r:'lendaria',dia:90,w:'*',p:4,c:[0xffd060,0x4a2a04,0xfff4c0],mix:.9,m:[.75,.2]},
-  magma:{n:'Magma',r:'lendaria',dia:100,w:'*',p:8,c:[0x1a1210,0x2e2420,0xff4a0a,0xffd04a],f:5.5},
-  holo:{n:'Holograma',r:'lendaria',dia:110,w:'*',p:6,c:[0x20304a],f:30},
-  galaxia:{n:'Galáxia',r:'lendaria',dia:120,w:'*',p:10,c:[0x05051a,0x2a1060,0xff5ad8],f:4.5},
-  pulso:{n:'Energia pulsante',r:'apice',dia:180,w:'*',p:7,c:[0x07060e,0xb040ff],f:6},
-  prisma:{n:'Prisma Ápice',r:'apice',dia:250,w:'*',p:13,f:3}
+  selva:{n:'Selva',r:'comum',gold:600,w:['lmg'],p:2,c:[0x3b4a22,0x5d6b33,0x2a2f1c,0x7a6a45],f:7},
+  deserto:{n:'Deserto',r:'comum',gold:600,w:['semi'],p:2,c:[0xc8a870,0x9a7a48,0x6e5434,0xe6d2a0],f:7},
+  urbana:{n:'Urbana',r:'comum',gold:700,w:['uzi'],p:2,c:[0x6a6e72,0x45484c,0x2a2c2e,0xa6aaae],f:8},
+  neve:{n:'Neve',r:'comum',gold:700,w:['dmr'],p:2,c:[0xe8eef2,0xa8b4c0,0x5e6a76,0xffffff],f:7},
+  oceano:{n:'Oceano',r:'rara',gold:1500,w:['dual'],p:3,c:[0x0a3a6a,0x2ad0e0],m:[.4,.35]},
+  poente:{n:'Pôr do sol',r:'rara',gold:1500,w:['auto12'],p:3,c:[0xd8283a,0xffc04a],m:[.3,.4]},
+  carbono:{n:'Fibra de carbono',r:'rara',gold:2200,w:['smg'],p:5,c:[0x16181c,0x34383e,0x8aa0b0],f:46,m:[.3,.32]},
+  tigre:{n:'Tigre',r:'rara',gold:1800,w:['hunt'],p:14,c:[0xf08a1a,0x15110c],f:7},
+  cromado:{n:'Cromado',r:'epica',dia:40,w:['pistol'],p:4,c:[0xeef4ff,0x343a44,0xffffff],mix:1,m:[.6,.18]},
+  circuito:{n:'Circuito neon',r:'epica',dia:50,w:['p90'],p:12,c:[0x0a0e14,0x20e8ff],f:13},
+  cristal:{n:'Cristal de gelo',r:'epica',dia:45,w:['silenciosa'],p:9,c:[0x9fd8ff,0x2f78c0,0x9ff0ff],f:7,m:[.2,.12]},
+  glitch:{n:'Pixel glitch',r:'epica',dia:55,w:['thompson'],p:11,c:[0x16161e,0x5a2ad8,0x39e6ff],f:18},
+  dragao:{n:'Dragão',r:'epica',dia:60,w:['rifle'],p:7,c:[0x1a0806,0xff3a10],f:6},
+  dragao_sn:{n:'Dragão',r:'lendaria',dia:90,w:['sniper'],p:8,c:[0x1a0806,0x3a0a04,0xff3a10,0xffc24a],f:5},
+  rubi:{n:'Rubi',r:'epica',dia:45,w:['revolver'],p:4,c:[0xff3a5a,0x3a0410,0xffd0d8],mix:.9,m:[.55,.2]},
+  ouro24:{n:'Ouro 24K',r:'lendaria',dia:90,w:['awm'],p:4,c:[0xffd060,0x4a2a04,0xfff4c0],mix:.9,m:[.75,.2]},
+  magma:{n:'Magma',r:'lendaria',dia:100,w:['shotgun'],p:8,c:[0x1a1210,0x2e2420,0xff4a0a,0xffd04a],f:5.5},
+  holo:{n:'Holograma',r:'lendaria',dia:110,w:['minigun'],p:6,c:[0x20304a],f:30},
+  galaxia:{n:'Galáxia',r:'lendaria',dia:120,w:['m4'],p:10,c:[0x05051a,0x2a1060,0xff5ad8],f:4.5},
+  pulso:{n:'Energia pulsante',r:'apice',dia:180,w:['rifle'],p:7,c:[0x07060e,0xb040ff],f:6},
+  prisma:{n:'Prisma Ápice',r:'apice',dia:250,w:['awm'],p:13,f:3}
 };
-// outros cosméticos que vão virar itens pagos (o Configurações de teste continua escolhendo a finalização por enquanto):
-// fin = finalizações (js/efeitos_abate.js) · anun = estilo do anúncio DOUBLE KILL/ACE... Mesmo formato de preço da GSK. Só números e textos (gerar_catalogo.js lê).
+// outros cosméticos pagos: fin = finalizações (js/efeitos_abate.js) · anun = estilo do anúncio DOUBLE KILL/ACE... Mesmo formato de preço da GSK. Só números e textos (gerar_catalogo.js lê).
+// Desde a loja v2 as finalizações NÃO se vendem sozinhas: cada uma é da sua coleção (vem no pacote ou no nível 3 da skin). Quem comprou antes continua usando.
 const COSX={
-  fin:{padrao:{n:'Padrão',r:'comum'},arvore:{n:'Árvore da Vida',r:'epica',dia:60},robo:{n:'Robô Exterminador',r:'lendaria',dia:120},portal:{n:'Portal Alienígena',r:'apice',dia:200}},
+  fin:{padrao:{n:'Padrão',r:'comum'},arvore:{n:'Árvore da Vida',r:'epica',dia:60},robo:{n:'Robô Exterminador',r:'lendaria',dia:120},portal:{n:'Portal Alienígena',r:'apice',dia:200},dragao:{n:'Sopro do Dragão',r:'lendaria',dia:120}},
   anun:{padrao:{n:'Padrão',r:'comum'},raro:{n:'Gelo',r:'rara',gold:2500},epico:{n:'Plasma',r:'epica',dia:40},lendario:{n:'Inferno',r:'lendaria',dia:90},apice:{n:'Ápice',r:'apice',dia:160}}
 };
-// coleções (pacote de lançamento em destaque na loja): nome e itens [tipo, id]
+// coleções / eventos: nome, evento e parte, finalização da coleção (fin) e itens [tipo, id] (o pacote da loja).
+// Evento com várias partes: mesmo "ev", parte 1, 2... ("Dragão — parte 2" entra aqui com ev:'dragao', parte:2 e as skins novas).
+// O servidor tem a mesma lista na tabela pacotes (0006 e 0010).
 const COLECOES={
-  vulcao:{n:'Coleção Vulcão',itens:[['gsk','magma'],['sword','vermelha'],['fin','robo'],['anun','lendario']]},
-  cosmos:{n:'Coleção Cosmos',itens:[['gsk','galaxia'],['sword','roxa'],['fin','portal'],['anun','apice']]}
+  dragao:{n:'Dragão — parte 1',ev:'dragao',parte:1,fin:'dragao',itens:[['gsk','dragao'],['gsk','dragao_sn'],['fin','dragao']]},
+  vulcao:{n:'Coleção Vulcão',ev:'vulcao',parte:1,fin:'',itens:[['gsk','magma'],['gsk','poente'],['sword','vermelha'],['anun','lendario']]},
+  cosmos:{n:'Coleção Cosmos',ev:'cosmos',parte:1,fin:'portal',itens:[['gsk','galaxia'],['sword','roxa'],['fin','portal'],['anun','apice']]},
+  tecno:{n:'Coleção Tecnologia',ev:'tecno',parte:1,fin:'robo',itens:[['gsk','circuito'],['gsk','glitch'],['gsk','cromado'],['gsk','carbono'],['fin','robo']]},
+  selva:{n:'Coleção Selva',ev:'selva',parte:1,fin:'arvore',itens:[['gsk','selva'],['gsk','tigre'],['fin','arvore']]}
 };
-const GSKINS={'':'Original'};for(const k in GSK)if(GSK[k].leg)GSKINS[k]=GSK[k].n;   // compatibilidade: as cores antigas
+// evolução da skin: abates com ela para chegar no nível 2 e 3 (o pacote da coleção já dá o nível 3)
+const GSK_LV=[0,10,25];
 let GSK_READY=false,GSK_N=0,GSK_EQV=0;   // GSK_N: muda quando uma arma termina de carregar · GSK_EQV: muda quando eu troco de skin
 const GSKT={value:0};                      // tempo das skins animadas (um só para todas)
-const gskFits=(id,k)=>{const d=GSK[id];return !!d&&(d.w==='*'||d.w.includes(k))};
+// 'id~2' / 'id~3' = a mesma skin com o brilho da evolução (nível 2 e 3). Só visual; a compra e o equipar usam o id sem o ~.
+const gskBase=id=>typeof id==='string'?id.split('~')[0]:'';
+const GSKV={};   // variações de brilho criadas na hora (não entram no catálogo)
+function gskDef(id){if(GSK[id])return GSK[id];if(GSKV[id])return GSKV[id];const b=gskBase(id),n=+(id.split('~')[1]||0),d=GSK[b];if(!d||(n!==2&&n!==3))return null;
+  const c=new T.Color((d.c&&d.c[d.c.length>1?1:0])!=null?d.c[d.c.length>1?1:0]:0xffffff),k=n===3?.42:.24;return GSKV[id]=Object.assign({},d,{e:c.multiplyScalar(k).getHex(),lvv:n})}
+const gskFits=(id,k)=>{const d=GSK[gskBase(id)];return !!d&&(d.w==='*'||d.w.includes(k))};
 const gskFree=id=>!!GSK[id]&&!GSK[id].gold&&!GSK[id].dia;
 function gskOwned(id){if(!GSK[id])return false;if(gskFree(id))return true;return GSK_READY&&Array.isArray(P.own.gsk)&&P.own.gsk.includes(id)}
 // skin que EU uso nessa arma: a da arma; se não tiver, a de "todas as armas"
 const _gsHas=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);   // sem '*' guardado, vale S.gskin (a cor antiga, que fica na config)
-function gskEq(k){if(!GSK_READY||!k)return '';const e=P.eq.gsk||{};let id=_gsHas(e,k)?e[k]:_gsHas(e,'*')?e['*']:(S.gskin||'');return id&&gskOwned(id)&&gskFits(id,k)?id:''}
-function gskFor(f,k){if(f===me||f===twin)return gskEq(k);return (f.gskM&&f.gskM[k])||''}
+function gskEq(k){if(!GSK_READY||!k)return '';const e=P.eq.gsk||{};let id=_gsHas(e,k)?e[k]:_gsHas(e,'*')?e['*']:'';return id&&gskOwned(id)&&gskFits(id,k)?id:''}
+// evolução: abates com cada skin (S.gskK, vai junto com a configuração para a nuvem). Nível 3 também com a finalização da coleção (pacote).
+function gskCol(id){id=gskBase(id);for(const c in COLECOES)if(COLECOES[c].itens.some(([t,i])=>t==='gsk'&&i===id))return c;return ''}
+function gskKills(id){const K=S.gskK;return K&&typeof K==='object'?(K[gskBase(id)]|0):0}
+function gskLevel(id){id=gskBase(id);if(!GSK[id])return 0;const c=COLECOES[gskCol(id)];if(c&&c.fin&&lojaTem('fin',c.fin)&&COSX.fin[c.fin].dia)return 3;const n=gskKills(id);return n>=GSK_LV[2]?3:n>=GSK_LV[1]?2:1}
+function gskVis(id){if(!id)return '';const l=gskLevel(id);return l>=2?id+'~'+l:id}
+function gskKill(w){if(!GSK_READY||!WEAP[w]||mode==='editor')return;const id=gskEq(w);if(!id)return;if(!S.gskK||typeof S.gskK!=='object')S.gskK={};const l0=gskLevel(id);S.gskK[id]=(S.gskK[id]|0)+1;const l1=gskLevel(id);
+  if(l1>l0){GSK_EQV++;sub('Skin '+GSK[id].n+' subiu para o nível '+l1+(l1===3&&COLECOES[gskCol(id)]&&COLECOES[gskCol(id)].fin?': finalização liberada!':': brilho liberado!'),2.6)}save()}
+// finalização de um abate feito com a arma wk: a da coleção da skin (nível 3); senão a avulsa que você comprou antes; senão a Padrão
+function finFor(wk){const id=wk?gskEq(wk):'';if(id){const c=COLECOES[gskCol(id)];if(c&&c.fin&&gskLevel(id)>=3)return c.fin}return ''}
+// prévia da loja: a arma do boneco mostra a skin escolhida (sem comprar)
+const GSK_PV={wk:'',id:''};
+function gskFor(f,k){if(f===me||f===twin){if(GSK_PV.wk&&GSK_PV.wk===k)return GSK_PV.id;return gskVis(gskEq(k))}return (f.gskM&&f.gskM[k])||''}
 function gskEqChanged(){GSK_EQV++}
 window.__gskEqChanged=gskEqChanged;
 // gancho para os futuros pacotes premium (recarga/inspeção/tiro/mira próprios). Sem fx na skin: não faz nada.
@@ -4664,7 +4683,7 @@ const GSK_FB=`#include <emissivemap_fragment>
 const GSKM=new Map();   // materiais prontos (skin + material original + tamanho): nunca cria um por quadro nem por troca de arma
 const _gsC=new T.Color();
 function gskBaseKey(m){if(m.userData.gbk)return m.userData.gbk;return m.userData.gbk=(m.map?m.map.uuid:'-')+(m.normalMap?m.normalMap.uuid:'')+m.color.getHexString()+m.side+(m.vertexColors?'v':'')+(m.emissive?m.emissive.getHexString():'')+m.metalness.toFixed(2)+m.roughness.toFixed(2)}
-function gskMat(base,geo,id){const d=GSK[id];if(!geo.boundingSphere)geo.computeBoundingSphere();const bs=geo.boundingSphere,b=Math.round(Math.log2(Math.max(bs.radius,1e-4))*3),rr=Math.pow(2,b/3),q=rr*.25;
+function gskMat(base,geo,id){const d=gskDef(id);if(!geo.boundingSphere)geo.computeBoundingSphere();const bs=geo.boundingSphere,b=Math.round(Math.log2(Math.max(bs.radius,1e-4))*3),rr=Math.pow(2,b/3),q=rr*.25;
   const ox=Math.round(bs.center.x/q)*q,oy=Math.round(bs.center.y/q)*q,oz=Math.round(bs.center.z/q)*q,key=id+'|'+gskBaseKey(base)+'|'+b+'|'+ox+','+oy+','+oz;
   let m=GSKM.get(key);if(m)return m;
   m=base.clone();m.userData={gsk:id};if(d.m){m.metalness=d.m[0];m.roughness=d.m[1]}
@@ -4678,7 +4697,7 @@ function gskMat(base,geo,id){const d=GSK[id];if(!geo.boundingSphere)geo.computeB
   GSKM.set(key,m);return m}
 // põe (ou tira, com id vazio) a skin numa arma montada. Guarda o material original de cada pedaço.
 const GSKB=new WeakMap();   // pedaço da arma -> material original (fora do userData: clone() copia o userData em JSON)
-function gskApply(root,id){if(!root)return;const d=id&&GSK[id]?id:'';root.userData.gskS=d;
+function gskApply(root,id){if(!root)return;const d=id&&gskDef(id)?id:'';root.userData.gskS=d;
   root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.isSkinnedMesh)return;let base=GSKB.get(o);const cur=o.material;
     if(!base||(cur!==base&&!(cur.userData&&cur.userData.gsk))){if(!cur.isMeshStandardMaterial||cur.transparent||(cur.userData&&cur.userData.gsk))return;base=cur;GSKB.set(o,base)}
     const want=d?gskMat(base,o.geometry,d):base;if(o.material!==want)o.material=want})}
@@ -4696,13 +4715,13 @@ function gskTickF(f){const h=f.model;if(!h||!h.guns)return;const v=(f===me||f===
   for(const k in h.guns)gskApply(h.guns[k],gskFor(f,k));if(h.dualL)gskApply(h.dualL,gskFor(f,'dual'));if(h.dualLs)for(const q in h.dualLs)gskApply(h.dualLs[q],gskFor(f,q));
   if(h.backG)gskApply(h.backG,gskFor(f,h.backG.userData.k));if(h.holG)gskApply(h.holG,gskFor(f,h.holG.userData.k))}
 // primeira pessoa + nome da skin ao inspecionar (Z / "Ver arma")
-function gskFpv(){GSKT.value=(performance.now()/1000)%3600;const k=FPV.k||'',wk=k.startsWith('v2:')||k.startsWith('g:')?k.split(':')[1]:'',id=wk?gskEq(wk):'';
+function gskFpv(){GSKT.value=(performance.now()/1000)%3600;const k=FPV.k||'',wk=k.startsWith('v2:')||k.startsWith('g:')?k.split(':')[1]:'',id=wk?gskFor(me,wk):'';
   if(FPV.g&&(FPV._gk!==k||FPV._gs!==id||FPV._gn!==GSK_N||FPV._gv!==GSK_EQV)){FPV._gk=k;FPV._gs=id;FPV._gn=GSK_N;FPV._gv=GSK_EQV;
     if(wk){if(FPV.sm)gskApply(FPV.sm,id);if(FPV.smL)gskApply(FPV.smL,id);if(k.startsWith('g:'))for(const c of FPV.g.children)gskApply(c,id)}}
   {const xc=gskFx('cross',me)||'';if(xc!==GSKL.xc){GSKL.xc=xc;const c=$('cross');if(c)c.dataset.skin=xc}}   // pacote premium: mira própria (CSS em #cross[data-skin=...])
   const on=!!(INSP.on&&!INSP.mel&&!INSP.stop&&INSP.t>.25&&wk&&mode);let el=GSKL.el;
   if(on||el){if(!el){el=GSKL.el=document.createElement('div');el.id='gskLbl';document.body.appendChild(el)}
-    const key=on?wk+'|'+id+'|'+fSide(me):'';if(key!==GSKL.k){GSKL.k=key;if(on){const d=GSK[id],R=RARITY[d?d.r:'comum'];el.textContent='';const em=document.createElement('em');em.textContent=d?R.n:'Padrão';em.style.color=d?R.c:'#cfd8dc';
+    const key=on?wk+'|'+id+'|'+fSide(me):'';if(key!==GSKL.k){GSKL.k=key;if(on){const d=GSK[gskBase(id)],R=RARITY[d?d.r:'comum'];el.textContent='';const em=document.createElement('em');em.textContent=d?R.n:'Padrão';em.style.color=d?R.c:'#cfd8dc';
       const b=document.createElement('b');b.textContent=d?d.n:'Original';const s=document.createElement('small');s.textContent=WEAP[wk]?WEAP[wk].name:'';el.append(em,b,s);{const tr=weapTraitsEl(wk,fSide(me));if(tr)el.append(tr)}el.style.setProperty('--rc',d?R.c:'#cfd8dc');el.classList.toggle('apice',!!(d&&R.anim))}
       el.classList.toggle('show',on)}}}
 const GSKL={el:null,k:'',xc:''};
@@ -5062,7 +5081,8 @@ function killFighter(v,by,head,w){
   if(bombMode())dropOnDeath(v);
   v.hp=0;v.alive=false;v.deaths++;if(itemsOn()){itemDeathClean(v);if(cdMode()){const k_=v.inv;v.inv=[];dropItems(v);v.inv=k_}else dropItems(v)}if(v===me&&DRN.on)droneEnd();if(shopMode()&&!bombMode())v.money=(v.money||0)+150;if(bombMode()&&v.owned){v.owned=new Set(['pistol']);v.nadesKeep=null}v.roundDead=true;v.deadT=0;v.zoom=false;v.cloneT=0;v.protect=0;
   burst(_c.set(v.pos.x,v.pos.y+1,v.pos.z).clone(),0xff5a3a,14,5);
-  const fz=window.EfAbate&&by?EfAbate.finOf(by):'';
+  if(by===me&&v!==me)gskKill(w);   // evolução da skin da arma usada
+  const fz=window.EfAbate&&by?EfAbate.finOf(by,w):'';
   onKill(v.id,v.name,v.team,by?by.id:'',by?by.name:'',by?by.team:-1,head,fz);
   if(mode==='mp')netSend({t:'kill',v:v.id,vn:v.name,vt:v.team,by:by?by.id:'',bn:by?by.name:'',bt:by?by.team:-1,hd:head?1:0,fz});
   if(arenaMode()&&v.bot)v.bot.respawn=rnd(BOT_RESPAWN[0],BOT_RESPAWN[1]);
@@ -6254,7 +6274,7 @@ function fighterById(id){return fighters.find(f=>f.id===id)}
 function dropRemote(id){const f=remoteOf(id);if(f){feed(f.name,'saiu da sala',false,true);removeFighter(f)}}
 function cleanCfg(c){const o=copy(DEF_CFG);if(!c||typeof c!=='object')return o;o.mode=MODES.includes(c.mode)?c.mode:'tdm';o.side=c.side==1?1:0;o.map=MAPS.includes(c.map)?c.map:'praia';o.limit=num(c.limit,0,999)|0;o.time=num(c.time,0,3600)|0;o.size=num(c.size,1,6)|0||3;o.bots=num(c.bots,0,9)|0;o.fill=c.fill?1:0;o.inf=!!c.inf;o.gren=!!c.gren;o.fly=!!c.fly;o.diff=DIFFS.includes(c.diff)?c.diff:'medio';if(!mapsFor(o.mode).includes(o.map))o.map=mapsFor(o.mode)[0];if(o.map==='custom'){o.cm=cleanCustom(c.cm);if(!o.cm)o.map=mapsFor(o.mode)[0]==='custom'?'praia':mapsFor(o.mode)[0]}return o}
 function stateOf(f){const sl_=f.slide&&f.slide.t>0;return {sl:sl_?1:0,sa:sl_?+slideAng(f).toFixed(2):0,t:'st',id:f.id,n:f.name,av:f===me?(P.av||''):'',af:f===me?(P.avf||''):'',ch:f.char,tm:f.team,x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yw:+f.yaw.toFixed(3),pt:+f.pitch.toFixed(3),
-  w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,kt:f.kit?1:0,cw:f.wing||'',hh:f.hat||'',cs:f.swordC||'',tn:f.tint||'',gk:f===me?gskEq(f.prim):f.gskin||'',pg:f===me?Math.round(me.ping||0):0,iv:f.invis>0?1:0,si:f.shieldItem?1:0,fz:f.fin||''}}
+  w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,kt:f.kit?1:0,cw:f.wing||'',hh:f.hat||'',cs:f.swordC||'',tn:f.tint||'',gk:f===me?gskVis(gskEq(f.prim)):f.gskin||'',pg:f===me?Math.round(me.ping||0):0,iv:f.invis>0?1:0,si:f.shieldItem?1:0,fz:f.fin||''}}
 function onNet(d,from){
   if(!d||typeof d!=='object'||typeof d.t!=='string')return;
   try{
@@ -6306,6 +6326,7 @@ function onNet(d,from){
     applyDamage(target,num(d.dmg,0,999),by,!!d.hd,str(d.w,10),inf);
   }else if(d.t==='kill'){
     const v=remoteOf(str(d.v,64));if(v){v.alive=false;v.model.g.visible=false;v.shadow.visible=false}
+    if(str(d.by,64)===me.id&&str(d.v,64)!==me.id)gskKill(me.prim);   // abate meu confirmado por outro aparelho: conta para a skin da arma na mão
     onKill(str(d.v,64),str(d.vn,14),num(d.vt,-1,1)|0,str(d.by,64),str(d.bn,14),num(d.bt,-1,1)|0,!!d.hd,str(d.fz,12));
   }else if(d.t==='tm'){
     if(NET.host)return;if(Array.isArray(d.s))TS=[num(d.s[0],0,9999)|0,num(d.s[1],0,9999)|0];matchT=num(d.mt,0,3600);if(d.pp!=null&&!LOBBY){const pp=num(d.pp,0,25);if(pp>0)prepT=pp;else if(prepT>0&&prepT<1.2)prepT=.01}
@@ -6501,7 +6522,8 @@ function srvEvent(e){
     burst(_c.set(v.pos.x,v.pos.y+1,v.pos.z).clone(),0xff5a3a,14,5);
     if(by&&by.kind==='remote')by.kills++;else if(by===me){SRV.stats.kills++;const lim=performance.now()-SRV.stats.rtt;SRV.stats.postumos+=SRV.stats.lhT.filter(t=>t>lim).length;SRV.stats.lhT.length=0}   // medição: tiros que saíram depois do abate (a notícia ainda vinha)
     if(teamMode()&&by&&by.team>=0&&by.team!==v.team&&SRV.started)TS[by.team]++;
-    const fz=window.EfAbate&&by?EfAbate.finOf(by):'';
+    if(by===me)gskKill(w);
+    const fz=window.EfAbate&&by?EfAbate.finOf(by,w):'';
     onKill(v.id,v.name,v.team,by?by.id:'',by?by.name:'',by?by.team:-1,!!e.hd,fz);
   }else if(e.k==='shot'){
     const f=SRV.ents.get(e.a);if(!f||!f.alive||!f.model.g.visible)return;const w=srvWeapIds()[e.w]||'rifle';
@@ -7158,10 +7180,10 @@ const PERKS={velo:{n:'Corredor',d:v=>'corre '+Math.round(v*100)+'% mais rápido'
   recarga:{n:'Mãos rápidas',d:v=>'recarrega '+Math.round((1-v)*100)+'% mais rápido',lv:[.9,.82,.74,.65]},pulo:{n:'Mola',d:v=>'pula '+Math.round((v-1)*100)+'% mais alto',lv:[1.08,1.15,1.22,1.3]},
   regen:{n:'Regeneração',d:v=>'recupera vida '+Math.round((v-1)*100)+'% mais rápido',lv:[1.25,1.5,1.8,2.2]},mira:{n:'Mão firme',d:v=>'tiro espalha '+Math.round((1-v)*100)+'% menos',lv:[.92,.85,.78,.7]},
   gran:{n:'Granadeiro',d:v=>'+'+v+' granada'+(v>1?'s':''),lv:[1,1,2,2]}};
-const PDEF={lvl:1,xp:0,gold:300,dia:20,av:'',avf:'',games:0,wins:0,kills:0,own:{chars:[],wing:[],hat:[],sword:['ciano'],perks:{},gsk:[],fin:[],anun:[]},eq:{wing:'',hat:'',sword:'ciano',perks:['',''],gsk:{}},daily:null};
+const PDEF={lvl:1,xp:0,gold:300,dia:20,av:'',avf:'',games:0,wins:0,kills:0,own:{chars:[],wing:[],hat:[],sword:['ciano'],perks:{},gsk:[],fin:[],anun:[],item:[]},eq:{wing:'',hat:'',sword:'ciano',perks:['',''],gsk:{}},daily:null};
 const P=S.prof=Object.assign(copy(PDEF),S.prof||{});P.own=Object.assign(copy(PDEF.own),P.own||{});P.eq=Object.assign(copy(PDEF.eq),P.eq||{});
 // skins de arma: P.own.gsk = compradas · P.eq.gsk = {arma: skin, '*': skin de todas as armas}. A "Cor da arma" antiga (S.gskin) vira a skin de todas.
-for(const t of ['gsk','fin','anun'])if(!Array.isArray(P.own[t]))P.own[t]=[];if(!P.eq.gsk||typeof P.eq.gsk!=='object'||Array.isArray(P.eq.gsk))P.eq.gsk={};if(S.gskin&&GSK[S.gskin]&&!('*' in P.eq.gsk))P.eq.gsk['*']=S.gskin;GSK_READY=true;
+for(const t of ['gsk','fin','anun','item'])if(!Array.isArray(P.own[t]))P.own[t]=[];if(!P.eq.gsk||typeof P.eq.gsk!=='object'||Array.isArray(P.eq.gsk))P.eq.gsk={};S.gskin='';{const e=P.eq.gsk,all=e['*'];delete e['*'];if(all&&GSK[all]){const w=GSK[all].w[0];if(!_gsHas(e,w))e[w]=all}for(const k of Object.keys(e))if(e[k]&&!GSK[e[k]])e[k]=''}GSK_READY=true;   // loja v2: skin de "todas as armas" vai para a arma dela; as cores antigas somem (Original)
 // cosmético pago só fica equipado se for seu (asas, cabeça, espada). O que já foi comprado continua seu.
 if(P.eq.wing&&!P.own.wing.includes(P.eq.wing))P.eq.wing='';if(P.eq.hat&&!P.own.hat.includes(P.eq.hat))P.eq.hat='';if(P.eq.sword!=='ciano'&&!P.own.sword.includes(P.eq.sword))P.eq.sword='ciano';
 const xpNeed=l=>200+l*40;
@@ -7287,7 +7309,7 @@ function renderProf(){
     b.addEventListener('click',()=>{P.av=id;save();renderProf();renderTop()});g.append(b)}
 }
 function renderMiss(){
-  const D=daily(),el=$('pMissL');el.textContent='';$('pMissT').textContent='Novas missões todo dia. Complete as 3 para ganhar um bônus de ◆ 15 + ● '+MISS_BONUS_GOLD+'. O ouro compra as Habilidades na Loja.';
+  const D=daily(),el=$('pMissL');el.textContent='';$('pMissT').textContent='Novas missões todo dia. Complete as 3 para ganhar um bônus de ◆ 15 + ● '+MISS_BONUS_GOLD+'. O ouro libera Itens na Loja.';
   for(const m of D.list){const r=document.createElement('div');r.className='mrow'+(m.claimed?' done':'');const t=document.createElement('div');t.innerHTML='';const b_=document.createElement('b');b_.textContent=missText(m);const s_=document.createElement('small');s_.textContent='+'+m.xp+' XP · +'+m.gold+' de ouro';
     const bar=document.createElement('i');bar.className='xpbar';const fi=document.createElement('i');fi.style.width=Math.round(m.prog/m.goal*100)+'%';bar.append(fi);const pr=document.createElement('span');pr.textContent=m.prog+'/'+m.goal;t.append(b_,s_,bar,pr);
     const btn=document.createElement('button');btn.type='button';btn.className='btn'+(m.prog>=m.goal&&!m.claimed?'':' g');btn.textContent=m.claimed?'Recebido':m.prog>=m.goal?'Receber':'Em andamento';btn.disabled=m.claimed||m.prog<m.goal;
@@ -7311,7 +7333,8 @@ function renderChars(){
 let shopTab='dest';
 function renderShop(){
   const ML=window.MenuLoja;if(!ML&&shopTab==='dest')shopTab='wing';
-  const tabs=$('pShopT');tabs.textContent='';for(const [k,l] of (ML?[['dest','Destaque']]:[]).concat([['gsk','Skins de arma'],['wing','Asas'],['hat','Cabeças'],['sword','Espadas']],ML?[['fin','Finalizações'],['anun','Anúncio de abates']]:[],[['perk','Habilidades']])){const b=document.createElement('button');b.type='button';b.textContent=l;if(shopTab===k)b.className='sel';b.addEventListener('click',()=>{shopTab=k;renderShop()});tabs.append(b)}
+  const tabs=$('pShopT');tabs.textContent='';if(shopTab==='fin')shopTab=ML?'col':'wing';if(shopTab==='perk')shopTab=ML?'item':'wing';   // loja v2: finalizações vêm nas coleções; habilidades viraram itens
+  for(const [k,l] of (ML?[['dest','Destaque'],['gsk','Skins de arma'],['col','Coleções'],['item','Itens']]:[['gsk','Skins de arma']]).concat([['wing','Asas'],['hat','Cabeças'],['sword','Espadas']],ML?[['anun','Anúncio de abates']]:[])){const b=document.createElement('button');b.type='button';b.textContent=l;if(shopTab===k)b.className='sel';b.addEventListener('click',()=>{shopTab=k;renderShop()});tabs.append(b)}
   $('gskTop').hidden=true;if(ML&&ML.shopTab(shopTab,$('pShopG'),$('pShopH')))return;if(shopTab==='gsk'){$('pShopH').textContent='Só muda o visual da arma (todo mundo vê, também online). Escolha a arma, compre e toque em Usar.';renderGsk();return}
   const g=$('pShopG');g.textContent='';$('pShopH').textContent=shopTab==='perk'?'Habilidades se compram só com ouro (ganho nas partidas e nas missões diárias). Cada compra melhora: Comum, Raro, Épico e Lendário. Coloque na Mochila para usar.':'Depois de comprar, coloque no Visual.';
   if(shopTab==='perk'){for(const k in PERKS){const p=PERKS[k],t=P.own.perks[k],next=t==null?0:t+1,c=document.createElement('div');c.className='ccard';
@@ -7357,7 +7380,7 @@ function gpvLive(){GSHOP.raf=0;const cv=$('gskBig');if(!cv||!cv.isConnected||!$(
   if(now-GSHOP.last>50){GSHOP.last=now;GSKT.value=(now/1000)%3600;gpvDraw(GSHOP.wk,GSHOP.sel,cv,-.3+Math.sin(now/1600)*.4)}GSHOP.raf=requestAnimationFrame(gpvLive)}
 window.__gsk={GSK,RARITY,COSX,COLECOES,lojaItens,lojaTem,gpvDraw,gskApply,gskEq,gskFor,get N(){return GSK_N},get EQV(){return GSK_EQV},mats:GSKM};   // para os testes
 const gskList=wk=>Object.keys(GSK).filter(id=>gskFits(id,wk)).sort((a,b)=>RAR_ORD.indexOf(GSK[a].r)-RAR_ORD.indexOf(GSK[b].r)||((GSK[a].dia||0)*60+(GSK[a].gold||0))-((GSK[b].dia||0)*60+(GSK[b].gold||0)));
-const gskWhere=d=>d.w==='*'?'Todas as armas':'Só: '+d.w.map(k=>WEAP[k]?WEAP[k].name:k).join(', ');
+const gskWhere=d=>d.w==='*'?'Todas as armas':'Arma: '+d.w.map(k=>WEAP[k]?WEAP[k].name:k).join(', ');
 function gskEquip(wk,id,all){const e=P.eq.gsk;if(all){e['*']=id;for(const k of Object.keys(e))if(k!=='*')delete e[k]}else e[wk]=id;save();gskEqChanged()}
 function renderGsk(){
   const top=$('gskTop');top.hidden=false;if(!GSHOP.wk||!WEAP[GSHOP.wk])GSHOP.wk=WEAP[me.prim]&&!me.zombie?me.prim:(WEAP[S.main]?S.main:'rifle');const wk=GSHOP.wk;
@@ -7376,19 +7399,24 @@ function renderGsk(){
     if(own&&id&&d.w==='*'){const b2=document.createElement('button');b2.type='button';b2.className='btn sm g gskall';b2.textContent='Usar em todas';b2.addEventListener('click',ev=>{ev.stopPropagation();gskEquip(wk,id,true);GSHOP.sel=id;sfx.pick();renderShop()});c.append(b2)}
     c.addEventListener('click',()=>{GSHOP.sel=id;renderShop()});g.append(c);gpvQueue(wk,id,cv)}
   if(!GSHOP.raf)GSHOP.raf=requestAnimationFrame(gpvLive)}
+// Mochila (loja v2): seus itens liberados + as habilidades de quem comprou antes (continuam valendo, mas não se vendem mais)
 function renderBag(){
-  const sl=$('pBagSlots');sl.textContent='';P.eq.perks.forEach((k,i)=>{const d=document.createElement('div');d.className='bslot';d.textContent=k&&PERKS[k]?PERKS[k].n+' · '+TIERS[P.own.perks[k]]:'Espaço vazio';if(k&&PERKS[k])d.style.borderColor=TIER_COL[P.own.perks[k]];sl.append(d)});
-  const g=$('pBagG');g.textContent='';const owned=Object.keys(P.own.perks).filter(k=>PERKS[k]);
-  if(!owned.length){const p=document.createElement('p');p.className='whint';p.textContent='Você ainda não tem habilidades. Compre na Loja.';g.append(p)}
+  const sl=$('pBagSlots'),g=$('pBagG');g.parentNode.insertBefore(sl,g);sl.textContent='';g.textContent='';const owned=Object.keys(P.own.perks).filter(k=>PERKS[k]);
+  const h=document.createElement('p');h.className='whint';h.textContent='Itens liberados: '+ITEM_IDS.filter(itemOwned).length+' de '+ITEM_IDS.length+'. Escolha os 4 da partida na aba Itens; libere mais na Loja → Itens.';g.append(h);
+  const ir=document.createElement('div');ir.className='itrow bagit';ir.innerHTML=ITEM_IDS.filter(itemOwned).map(id=>itCard(id,S.kit4.includes(id))).join('');accBind(ir);for(const b of ir.querySelectorAll('.itb'))b.onclick=()=>{const id=b.dataset.i;S.kit4[ITEMS[id].r]=id;S.kit4=fixKit(S.kit4);save();renderBag()};g.append(ir);
+  if(!owned.length)return;
+  const t=document.createElement('p');t.className='whint';t.textContent='Habilidades (compradas antes da loja nova; continuam funcionando, não se vendem mais):';g.append(t);
+  P.eq.perks.forEach((k,i)=>{const d=document.createElement('div');d.className='bslot';d.textContent=k&&PERKS[k]?PERKS[k].n+' · '+TIERS[P.own.perks[k]]:'Espaço vazio';if(k&&PERKS[k])d.style.borderColor=TIER_COL[P.own.perks[k]];sl.append(d)});
+  const pg=document.createElement('div');pg.className='cgrid';g.append(sl,pg);
   for(const k of owned){const t=P.own.perks[k],on=P.eq.perks.includes(k),c=document.createElement('div');c.className='ccard'+(on?' sel':'');const n=document.createElement('b');n.textContent=PERKS[k].n;const r=document.createElement('em');r.className='tier';r.textContent=TIERS[t];r.style.color=TIER_COL[t];
     const d=document.createElement('small');d.textContent=PERKS[k].d(PERKS[k].lv[t]);const btn=document.createElement('button');btn.type='button';btn.className='btn sm'+(on?' g':'');btn.textContent=on?'Tirar':'Usar';
     btn.addEventListener('click',()=>{if(on)P.eq.perks[P.eq.perks.indexOf(k)]='';else{const i=P.eq.perks.indexOf('');if(i<0){sub('Os 2 espaços estão ocupados. Tire uma primeiro.',1.6);return}P.eq.perks[i]=k}save();renderBag()});
-    c.append(n,r,d,btn);g.append(c)}
+    c.append(n,r,d,btn);pg.append(c)}
 }
 let looksTab='wing';
 function renderLooks(){
   const tabs=$('pLooksT');tabs.textContent='';for(const [k,l] of [['wing','Asas'],['hat','Cabeça'],['sword','Espada'],['cor','Cores']]){const b=document.createElement('button');b.type='button';b.textContent=l;if(looksTab===k)b.className='sel';b.addEventListener('click',()=>{looksTab=k;renderLooks()});tabs.append(b)}
-  $('lkTint').style.display=$('lkGun').style.display=looksTab==='cor'?'':'none';const box_=$('pLooksB');box_.textContent='';if(looksTab==='cor'){syncSkin();return}
+  $('lkTint').style.display=looksTab==='cor'?'':'none';const box_=$('pLooksB');box_.textContent='';if(looksTab==='cor'){syncSkin();return}
   const T_=looksTab==='wing'?WINGS:looksTab==='hat'?HATS:SWORDS,list=looksTab==='sword'?Object.keys(SWORDS).filter(k=>k==='ciano'||P.own.sword.includes(k)):[''].concat(P.own[looksTab]);
   const g=document.createElement('div');g.className='cgrid';
   for(const k of list){const it=k?T_[k]:{n:'Nenhum'},on=(P.eq[looksTab]||'')===k,c=document.createElement('button');c.type='button';c.className='ccard'+(on?' sel':'');const n=document.createElement('b');n.textContent=it.n;if(k&&window.MenuLoja){const th=document.createElement('i');th.className='swatch';MenuLoja.thumbInto(th,looksTab,k);c.append(th)}c.append(n);
@@ -7884,10 +7912,7 @@ function setChar(d,sd){const x=homeX(),L=PLAY_CHARS.filter(id=>charOwned(id)&&(x
    b.addEventListener('click',()=>{S.tint=c;save();me.tint=c;applySkin(me);syncSkin()});tb.append(b)}
 }
 // "Cor da arma" (Visual → Cores): escolhe a skin de TODAS as armas entre as grátis e as de todas as armas que você tem. Skins por arma: Loja → Skins de arma.
-function syncSkin(){for(const b of $('tintSel').children)b.classList.toggle('sel',b.dataset.c===(S.tint||''));
-  const gb=$('gskSel'),cur=(P.eq.gsk||{})['*']||'',ids=[''].concat(Object.keys(GSK).filter(k=>GSK[k].w==='*'&&gskOwned(k)));gb.textContent='';
-  for(const k of ids){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=k?GSK[k].n:'Original';if(k&&!GSK[k].leg)b.style.color=RARITY[GSK[k].r].c;b.classList.toggle('sel',k===cur);
-    b.addEventListener('click',()=>{P.eq.gsk['*']=k;S.gskin=k;save();gskEqChanged();syncSkin()});gb.append(b)}}
+function syncSkin(){for(const b of $('tintSel').children)b.classList.toggle('sel',b.dataset.c===(S.tint||''))}   // a "Cor da arma" saiu (loja v2): o visual da arma é só pelas skins de arma
 syncSkin();
 for(const b of document.querySelectorAll('.lvtest button'))b.addEventListener('click',()=>{const d=+b.dataset.l;P.lvl=d===100?100:Math.max(1,Math.min(100,P.lvl+d));P.xp=0;
   if(!charOwned(S.char))S.char='sold1';if(!charOwned(S.charR))S.charR='alien1';save();menuModels();renderTop();renderProf()});
@@ -8237,7 +8262,16 @@ const ITEM_IDS=Object.keys(ITEMS);
 const itemPrice=id=>RAR[ITEMS[id].r][1];
 const classItems=c=>ITEM_IDS.filter(k=>ITEMS[k].c===c);
 // kit: exatamente 1 item de cada raridade (comum, raro, épico, lendário), na ordem da raridade
-function fixKit(k){const out=[null,null,null,null];for(const id of (Array.isArray(k)?k:[]))if(ITEMS[id]&&!out[ITEMS[id].r])out[ITEMS[id].r]=id;const D=['sapatos','barreira','drone','portal'];for(let r=0;r<4;r++)if(!out[r])out[r]=D[r];return out}
+// loja v2: itens se liberam com ouro na Loja (aba Itens). Preço pela raridade (a mesma tabela das antigas habilidades).
+// Grátis para todos: os 5 Comuns + Barreira, Drone e Arma de portais (o kit padrão), para ninguém ficar travado.
+// Quem já tinha outro item no kit antes da v2 continua com ele (S.itKeep, guardado na configuração).
+// Servidor: tipo 'item' na tabela catalogo (0010_itens_loja.sql; tools/gerar_catalogo.js lê ITEM_FREE e ITEM_GOLD).
+const ITEM_FREE=['cura','caixavel','sapatos','flashparede','fios','barreira','drone','portal'];
+const ITEM_GOLD=[600,2000,4000,7000];
+const itemGold=id=>({gold:ITEM_GOLD[ITEMS[id].r]});
+function itemOwned(id){if(!ITEMS[id])return false;if(ITEM_FREE.includes(id))return true;if(Array.isArray(P.own.item)&&P.own.item.includes(id))return true;return Array.isArray(S.itKeep)&&S.itKeep.includes(id)}
+if(!Array.isArray(S.itKeep))S.itKeep=(Array.isArray(S.kit4)?S.kit4:[]).filter(id=>ITEMS[id]&&!ITEM_FREE.includes(id));
+function fixKit(k){const out=[null,null,null,null];for(const id of (Array.isArray(k)?k:[]))if(ITEMS[id]&&itemOwned(id)&&!out[ITEMS[id].r])out[ITEMS[id].r]=id;const D=['sapatos','barreira','drone','portal'];for(let r=0;r<4;r++)if(!out[r])out[r]=D[r];return out}
 S.kit4=fixKit(S.kit4);const MAXHOLD=2;
 const itemsOn=()=>!SRV.on&&((bombMode()||G.mode==='campo'||arenaMode())&&mode==='local'||arenaMode()&&mode==='mp');
 const IOBJ=[],IDROPS=[],TEAMPACK=[[],[]],DRN={on:false};let TAB=null,PORTALS=null;const PAIRS=[];
@@ -8623,10 +8657,16 @@ function itemHudT(){const n_=performance.now();if(n_-_ihT<200)return;_ihT=n_;ite
 
 /* ---- escolha de classe (1:30) e catálogo ---- */
 let CLS_T=0,clsTimer=null,clsAfter=null;
-function classUI(el){let h='<div class="kitrow">'+S.kit4.map((id,r)=>'<span style="--rc:'+RAR[r][2]+'"><em>'+RAR[r][0]+'</em><b>'+icoH(id)+' '+ITEMS[id].n+'</b></span>').join('')+'</div><p class="whint">Você leva <b>1 item de cada raridade</b>: toque num item para trocar o da mesma raridade. Na partida você compra esses à vontade e pode ter até '+MAXHOLD+' ao mesmo tempo (um em cada botão). Comum $300 · Raro $500 · Épico $1000 · Lendário $1500.</p>';
-  for(const c in CLASSES){const C=CLASSES[c];h+='<h4 style="color:'+C.c+';margin:10px 0 4px">'+C.n+' <span style="opacity:.6;font-weight:400;font-size:12px">'+C.d+'</span></h4><div class="itrow">';
-    for(const id of classItems(c)){const it=ITEMS[id],R_=RAR[it.r],on=S.kit4.includes(id);h+='<button type="button" class="itb'+(on?' sel':'')+'" data-i="'+id+'" style="--rc:'+R_[2]+'"><i>'+icoH(id)+'</i><b>'+it.n+'</b><em>'+R_[0]+' · $ '+R_[1]+'</em><span>'+it.d+'</span></button>'}h+='</div>'}
-  el.innerHTML=h;for(const b of el.querySelectorAll('.itb'))b.onclick=()=>{const id=b.dataset.i;S.kit4[ITEMS[id].r]=id;S.kit4=fixKit(S.kit4);save();classUI(el)}}
+// cartão de item: ícone, nome, raridade e preço; a setinha ▼ abre/fecha o texto (acordeão)
+function itCard(id,sel,price){const it=ITEMS[id],R_=RAR[it.r];return '<button type="button" class="itb acc'+(sel?' sel':'')+'" data-i="'+id+'" style="--rc:'+R_[2]+'"><i>'+icoH(id)+'</i><b>'+it.n+'</b><em>'+R_[0]+(price!==false?' · $ '+R_[1]:'')+'</em><span class="itd">'+it.d+'</span><s class="itx" role="button" tabindex="0" aria-label="Ver detalhes" aria-expanded="false">▼</s></button>'}
+function accBind(el){if(el._acc)return;el._acc=1;el.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.itx,.mlx');if(!x||!el.contains(x))return;e.preventDefault();e.stopImmediatePropagation();const c=x.parentElement;const o=c.classList.toggle('open');x.setAttribute('aria-expanded',o?'true':'false')},true)}
+function classUI(el){let h='<div class="kitrow">'+S.kit4.map((id,r)=>'<span style="--rc:'+RAR[r][2]+'"><em>'+RAR[r][0]+'</em><b>'+icoH(id)+' '+ITEMS[id].n+'</b></span>').join('')+'</div><p class="whint">Você leva <b>1 item de cada raridade</b>: toque num item para trocar o da mesma raridade. Na partida você compra esses à vontade e pode ter até '+MAXHOLD+' ao mesmo tempo (um em cada botão). Comum $300 · Raro $500 · Épico $1000 · Lendário $1500. Toque em ▼ para ver o que cada item faz.</p>';
+  const lock=ITEM_IDS.filter(id=>!itemOwned(id)).length;
+  for(const c in CLASSES){const C=CLASSES[c],L=classItems(c).filter(itemOwned);if(!L.length)continue;h+='<h4 style="color:'+C.c+';margin:10px 0 4px">'+C.n+' <span style="opacity:.6;font-weight:400;font-size:12px">'+C.d+'</span></h4><div class="itrow">';
+    for(const id of L)h+=itCard(id,S.kit4.includes(id));h+='</div>'}
+  if(lock)h+='<p class="whint itlock">🔒 Mais '+lock+' ite'+(lock>1?'ns':'m')+' para liberar com ouro na <b>Loja → Itens</b>.'+(el.id==='equipBody'&&window.MenuLoja?' <button type="button" class="btn sm" id="itGoShop">Ver na Loja</button>':'')+'</p>';
+  el.innerHTML=h;accBind(el);for(const b of el.querySelectorAll('.itb'))b.onclick=()=>{const id=b.dataset.i;S.kit4[ITEMS[id].r]=id;S.kit4=fixKit(S.kit4);save();classUI(el)};
+  const gs=el.querySelector('#itGoShop');if(gs)gs.onclick=()=>{shopTab='item';MenuLoja.open('loja')}}
 function openEquip(){classUI($('equipBody'));show('pEquip')}
 function equipBack(){S.kit4=fixKit(S.kit4);save();if(S.x1Back){S.x1Back=0;openX1();return}show('menu')}
 function openClassPick(after){clsAfter=after;CLS_T=90;paused=true;unlock();classUI($('clsBody'));show('clsOv');clearInterval(clsTimer);
@@ -8818,9 +8858,10 @@ function loop(now){
 // navegador sem aceleração da placa de vídeo: aviso uma vez
 if(QL.sw&&!S.swTip&&!navigator.webdriver){S.swTip=1;save();setTimeout(()=>{const d=document.createElement('div');d.id='swTip';d.innerHTML='<b>O jogo está sem a placa de vídeo</b><br>O navegador está desenhando só com o processador, por isso fica lento. Ative a aceleração: no Chrome, Configurações → Sistema → "Usar aceleração gráfica quando disponível", e reinicie o navegador.<br><button class="btn sm">Entendi</button>';document.body.appendChild(d);d.querySelector('button').onclick=()=>d.remove();setTimeout(()=>d.remove(),30000)},1500)}
 fpsBox();
-if(window.EfAbate)EfAbate.init({owns:(t,id)=>lojaTem(t,id),T,get scene(){return scene},get world(){return world},get camera(){return camera},me,fighters,get S(){return S},save,get AC(){return AC},OUT,tn,nz,spot,say,feed,get gm(){return G.mode},get mode(){return mode},teamMode,roundMode,arenaMode,fighterById,groundAt,rayWorld,overlayOpen,get isTouch(){return isTouch}});
+if(window.EfAbate)EfAbate.init({owns:(t,id)=>lojaTem(t,id),finFor:wk=>finFor(wk),get prim(){return me.prim},T,get scene(){return scene},get world(){return world},get camera(){return camera},me,fighters,get S(){return S},save,get AC(){return AC},OUT,tn,nz,spot,say,feed,get gm(){return G.mode},get mode(){return mode},teamMode,roundMode,arenaMode,fighterById,groundAt,rayWorld,overlayOpen,get isTouch(){return isTouch}});
 if(window.MenuLoja)try{MenuLoja.init({weapTraitsEl,T,get scene(){return scene},get world(){return world},get camera(){return camera},get renderer(){return renderer},me,twin,S,P,save,MENU,$,show,openPanel,openEquip,renderTop,renderShop,renderBag,renderLooks,renderChars,homeX,homeB,sideOf,equip,menuModels,startGesture,sub,sfx,
     WEAP,GSK,RARITY,RAR_ORD,COLECOES,COSX,WINGS,HATS,SWORDS,lojaItens,lojaTem,gskList,gskEquip,gskEq,gskOwned,gskFits,gskWhere,gpvDraw,gpvQueue,GPV,GSKT,pay,canPay,priceTxt,mwEv,cosWing,cosHat,myCos,M,Basic,boxGeo,kProp,
+    ITEMS,ITEM_IDS,CLASSES,RAR,ITEM_GOLD,itemOwned,itemGold,icoH,itCard,accBind,applyCos,GSK_PV,gskCol,gskLevel,gskKills,GSK_LV,gskEqChanged,get kit4(){return S.kit4},
     get mode(){return mode},get mapName(){return mapName},get looksTab(){return looksTab},set looksTab(v){looksTab=v},get shopTab(){return shopTab},set shopTab(v){shopTab=v}})}catch(e){console.warn('[menu] ',e)}
 resize();buildMenuScene();if(me.char!==S.char){me.char=S.char;rebuildModel(me)}me.main=S.main;me.sec=S.sec;equip(me);applySkin(me);menuModels();applySkin(twin);myCos();syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
